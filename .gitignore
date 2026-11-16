@@ -1,0 +1,14 @@
+# Dependencias y versión compilada (se regeneran con npm install / npm run build)
+node_modules/
+dist/
+
+# Recursos de pdf.js que se copian solos al ejecutar la app (npm run assets)
+public/pdfjs/
+
+# Archivos de prueba (se regeneran con npm run test-files) y capturas de diagnóstico
+test-files/
+_diagnostico/
+
+# Varios
+*.log
+.claude/settings.local.json

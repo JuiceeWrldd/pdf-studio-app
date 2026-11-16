@@ -1,0 +1,17 @@
+// Copia los recursos locales de pdf.js (mapas de caracteres, fuentes estándar,
+// decodificadores WebAssembly y perfiles de color) a public/pdfjs/ para que la
+// app los cargue desde su propia carpeta y nunca desde internet.
+import { cp, mkdir, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const source = join(root, 'node_modules', 'pdfjs-dist');
+const target = join(root, 'public', 'pdfjs');
+
+await rm(target, { recursive: true, force: true });
+await mkdir(target, { recursive: true });
+for (const folder of ['cmaps', 'standard_fonts', 'wasm', 'iccs']) {
+  await cp(join(source, folder), join(target, folder), { recursive: true });
+}
+console.log('Recursos de pdf.js copiados a public/pdfjs/');

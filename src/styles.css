@@ -1,0 +1,1174 @@
+/* PDF Studio · estilos propios (sin frameworks ni fuentes remotas) */
+
+:root {
+  /* Modo claro (por defecto). El modo oscuro redefine estas variables más abajo. */
+  color-scheme: light;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #fafbfc;
+  --surface-3: #eef0f4;
+  --hover: #eceff3;
+  --track: #e3e7ee;
+  --stage: #e3e6ec;
+  --input-bg: #ffffff;
+  --text: #1c2430;
+  --muted: #5b6676;
+  --placeholder: #7a8494;
+  --border: #dfe3ea;
+  --border-strong: #aab4c2;
+  --border-hover: #9fb3c8;
+  --focus: #2563eb;
+  --primary: #0f766e;
+  --primary-dark: #0b5a54;
+  --primary-soft: #e6f4f2;
+  --primary-softer: #f7fcfb;
+  --primary-border: #c4e3df;
+  --primary-ring: rgba(15, 118, 110, 0.18);
+  --on-primary: #ffffff;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --danger-border: #f5c6c1;
+  --ok: #17663a;
+  --ok-soft: #e7f6ec;
+  --ok-border: #bfe5cb;
+  --ok-panel-bg: #f6fcf8;
+  --warn: #8a5300;
+  --warn-soft: #fff4de;
+  --warn-border: #f3dba8;
+  --warn-panel-bg: #fffaf0;
+  --info: #1d4f91;
+  --info-soft: #eaf2fd;
+  --info-border: #c5d9f5;
+  --info-panel-bg: #f7faff;
+  --temp-bg: #fffdf5;
+  --swatch-border: rgba(0, 0, 0, 0.2);
+  /* Colores de las 5 secciones del inicio. */
+  --sec-organizar: #1d4ed8;
+  --sec-organizar-soft: #e4ecfd;
+  --sec-optimizar: #15803d;
+  --sec-optimizar-soft: #dff5e6;
+  --sec-convertir: #b45309;
+  --sec-convertir-soft: #fdefd3;
+  --sec-editar: #6d28d9;
+  --sec-editar-soft: #ece5fd;
+  --sec-seguridad: #be123c;
+  --sec-seguridad-soft: #fde4ea;
+  /* Editor: selección y manijas. Van sobre la página (que siempre es blanca). */
+  --sel: #2563eb;
+  --sel-soft: rgba(37, 99, 235, 0.55);
+  --sel-fill: rgba(37, 99, 235, 0.06);
+  --sel-glow: rgba(37, 99, 235, 0.9);
+  --ed-danger: #b42318;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 14px rgba(16, 24, 40, 0.06);
+  --shadow-hover: 0 2px 4px rgba(16, 24, 40, 0.06), 0 10px 24px rgba(16, 24, 40, 0.1);
+  --shadow-lift: 0 8px 24px rgba(16, 24, 40, 0.2);
+  --shadow-paper: 0 2px 12px rgba(16, 24, 40, 0.22);
+  --shadow-paper-small: 0 1px 3px rgba(16, 24, 40, 0.12);
+  --radius: 14px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+/* --- Modo oscuro -----------------------------------------------------------
+   Sigue al sistema (prefers-color-scheme) salvo que la persona elija otro modo
+   con el botón de arriba; esa elección solo vive en la pestaña (atributo
+   data-theme en <html>), no se guarda en ningún lado.
+   Las páginas de los PDF, miniaturas y vistas previas NO cambian: siempre se
+   ven con sus colores reales sobre papel blanco. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #11151b;
+    --surface: #1a2028;
+    --surface-2: #1f2630;
+    --surface-3: #283039;
+    --hover: #2a323d;
+    --track: #2c3540;
+    --stage: #0c0f13;
+    --input-bg: #11151b;
+    --text: #e7eaef;
+    --muted: #a6b0bd;
+    --placeholder: #8792a1;
+    --border: #323b47;
+    --border-strong: #4d5867;
+    --border-hover: #6b7a8d;
+    --focus: #7cb3ff;
+    --primary: #2dd4bf;
+    --primary-dark: #5eead4;
+    --primary-soft: #11302d;
+    --primary-softer: #142624;
+    --primary-border: #1d4a45;
+    --primary-ring: rgba(45, 212, 191, 0.25);
+    --on-primary: #042f2b;
+    --danger: #ff8a80;
+    --danger-soft: #3a1917;
+    --danger-border: #6e2a25;
+    --ok: #6ee7a0;
+    --ok-soft: #12301f;
+    --ok-border: #22573a;
+    --ok-panel-bg: #142219;
+    --warn: #fcc66b;
+    --warn-soft: #33270f;
+    --warn-border: #5e4819;
+    --warn-panel-bg: #241e12;
+    --info: #9cc4ff;
+    --info-soft: #162740;
+    --info-border: #2b4a75;
+    --info-panel-bg: #151f2d;
+    --temp-bg: #201d13;
+    --swatch-border: rgba(255, 255, 255, 0.45);
+    --sec-organizar: #8fb2ff;
+    --sec-organizar-soft: #1b2a4a;
+    --sec-optimizar: #6ee7a0;
+    --sec-optimizar-soft: #143222;
+    --sec-convertir: #fbbf6a;
+    --sec-convertir-soft: #3a2a12;
+    --sec-editar: #c3adff;
+    --sec-editar-soft: #2c2150;
+    --sec-seguridad: #ff8fab;
+    --sec-seguridad-soft: #43182a;
+    --sel: #3b82f6;
+    --sel-soft: rgba(96, 165, 250, 0.75);
+    --sel-fill: rgba(59, 130, 246, 0.08);
+    --sel-glow: rgba(59, 130, 246, 0.95);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.25);
+    --shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.4), 0 10px 24px rgba(0, 0, 0, 0.4);
+    --shadow-lift: 0 8px 24px rgba(0, 0, 0, 0.55);
+    --shadow-paper: 0 2px 12px rgba(0, 0, 0, 0.6);
+    --shadow-paper-small: 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #11151b;
+  --surface: #1a2028;
+  --surface-2: #1f2630;
+  --surface-3: #283039;
+  --hover: #2a323d;
+  --track: #2c3540;
+  --stage: #0c0f13;
+  --input-bg: #11151b;
+  --text: #e7eaef;
+  --muted: #a6b0bd;
+  --placeholder: #8792a1;
+  --border: #323b47;
+  --border-strong: #4d5867;
+  --border-hover: #6b7a8d;
+  --focus: #7cb3ff;
+  --primary: #2dd4bf;
+  --primary-dark: #5eead4;
+  --primary-soft: #11302d;
+  --primary-softer: #142624;
+  --primary-border: #1d4a45;
+  --primary-ring: rgba(45, 212, 191, 0.25);
+  --on-primary: #042f2b;
+  --danger: #ff8a80;
+  --danger-soft: #3a1917;
+  --danger-border: #6e2a25;
+  --ok: #6ee7a0;
+  --ok-soft: #12301f;
+  --ok-border: #22573a;
+  --ok-panel-bg: #142219;
+  --warn: #fcc66b;
+  --warn-soft: #33270f;
+  --warn-border: #5e4819;
+  --warn-panel-bg: #241e12;
+  --info: #9cc4ff;
+  --info-soft: #162740;
+  --info-border: #2b4a75;
+  --info-panel-bg: #151f2d;
+  --temp-bg: #201d13;
+  --swatch-border: rgba(255, 255, 255, 0.45);
+  --sec-organizar: #8fb2ff;
+  --sec-organizar-soft: #1b2a4a;
+  --sec-optimizar: #6ee7a0;
+  --sec-optimizar-soft: #143222;
+  --sec-convertir: #fbbf6a;
+  --sec-convertir-soft: #3a2a12;
+  --sec-editar: #c3adff;
+  --sec-editar-soft: #2c2150;
+  --sec-seguridad: #ff8fab;
+  --sec-seguridad-soft: #43182a;
+  --sel: #3b82f6;
+  --sel-soft: rgba(96, 165, 250, 0.75);
+  --sel-fill: rgba(59, 130, 246, 0.08);
+  --sel-glow: rgba(59, 130, 246, 0.95);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.25);
+  --shadow-hover: 0 2px 4px rgba(0, 0, 0, 0.4), 0 10px 24px rgba(0, 0, 0, 0.4);
+  --shadow-lift: 0 8px 24px rgba(0, 0, 0, 0.55);
+  --shadow-paper: 0 2px 12px rgba(0, 0, 0, 0.6);
+  --shadow-paper-small: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  min-height: 100vh;
+}
+
+h1, h2, h3, p, figure { margin: 0; }
+
+[hidden] { display: none !important; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.icon { display: inline-flex; width: 1.25em; height: 1.25em; flex: none; }
+.icon svg, .tool-icon svg, .dropzone-icon svg { width: 100%; height: 100%; display: block; }
+
+/* --- Barra superior y aviso de privacidad -------------------------------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 8px;
+}
+.brand-logo { border-radius: 8px; }
+
+.privacy-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border-bottom: 1px solid var(--primary-border);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+/* --- Inicio --------------------------------------------------------------- */
+
+.hero { text-align: center; margin-bottom: 28px; }
+.hero h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.2; }
+.hero p { color: var(--muted); margin-top: 8px; }
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.tool-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  min-height: 150px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.tool-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary);
+  box-shadow: var(--shadow-hover);
+}
+.tool-card.is-soon { box-shadow: none; }
+.tool-card.is-soon .tool-icon { background: var(--surface-3); color: var(--muted); }
+.tool-card.is-temporary { border-style: dashed; background: var(--temp-bg); }
+
+.tool-icon {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  padding: 11px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  flex: none;
+}
+.tool-text { display: flex; flex-direction: column; gap: 4px; }
+.tool-title { font-weight: 700; font-size: 1.08rem; }
+.tool-desc { color: var(--muted); font-size: 0.92rem; line-height: 1.4; }
+
+.badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.badge-temp { background: var(--warn-soft); color: var(--warn); }
+
+/* --- Botones -------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+.btn-secondary { background: var(--surface); color: var(--primary-dark); border-color: var(--primary); }
+.btn-secondary:hover:not(:disabled) { background: var(--primary-soft); }
+.btn-ghost { background: transparent; color: var(--text); border-color: var(--border); }
+.btn-ghost:hover:not(:disabled) { background: var(--hover); }
+.btn-large { min-height: 54px; padding: 12px 26px; font-size: 1.06rem; }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+.icon-btn:hover { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
+
+/* --- Vista de herramienta ------------------------------------------------- */
+
+.tool-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+.tool-heading { flex: 1; min-width: 200px; }
+.tool-heading h1 { font-size: 1.55rem; line-height: 1.2; }
+.tool-heading p { color: var(--muted); font-size: 0.95rem; margin-top: 2px; }
+
+.tool-body { display: flex; flex-direction: column; gap: 18px; }
+
+.soon-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 20px;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--muted);
+}
+.soon-panel h2 { color: var(--text); }
+
+/* --- Zona de carga -------------------------------------------------------- */
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 44px 20px;
+  background: var(--surface);
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.dropzone:hover { border-color: var(--primary); }
+.dropzone.is-dragover { border-color: var(--primary); background: var(--primary-soft); }
+.dropzone-icon { display: inline-flex; width: 52px; height: 52px; color: var(--primary); }
+.dropzone-title { font-size: 1.2rem; font-weight: 700; }
+.dropzone-hint { color: var(--muted); font-size: 0.9rem; }
+.dropzone-formats { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+
+.dropzone.is-compact { flex-direction: row; flex-wrap: wrap; justify-content: center; padding: 14px 18px; gap: 14px; }
+.dropzone.is-compact .dropzone-icon { width: 30px; height: 30px; }
+.dropzone.is-compact .dropzone-title { font-size: 1rem; }
+.dropzone.is-compact .dropzone-hint,
+.dropzone.is-compact .dropzone-formats { display: none; }
+
+/* --- Mensajes ------------------------------------------------------------- */
+
+.messages { display: flex; flex-direction: column; gap: 8px; }
+.messages:empty { display: none; }
+
+.notice {
+  padding: 12px 16px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.notice-error { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+.notice-ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-border); }
+.notice-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+.notice-info { background: var(--info-soft); color: var(--info); border-color: var(--info-border); }
+
+/* --- Archivos y miniaturas ------------------------------------------------ */
+
+.results { display: flex; flex-direction: column; gap: 18px; }
+.section-title { font-size: 1.05rem; overflow-wrap: anywhere; }
+
+.file-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.file-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.file-card.is-selected { border-color: var(--primary); background: var(--primary-softer); }
+.file-card .thumb { width: 72px; min-height: 90px; flex: none; }
+.file-info { flex: 1; min-width: 0; }
+.file-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-meta { color: var(--muted); font-size: 0.88rem; }
+
+.thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.thumb canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: var(--shadow-paper-small);
+}
+.thumb.is-loading {
+  border-radius: 6px;
+  background: linear-gradient(100deg, var(--hover) 40%, var(--bg) 50%, var(--hover) 60%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.page-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.page-card { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.page-card .thumb { width: 100%; }
+.page-card figcaption { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+
+/* --- Acciones y progreso -------------------------------------------------- */
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+
+.progress { display: flex; flex-direction: column; gap: 6px; }
+.progress-track { height: 12px; background: var(--track); border-radius: 999px; overflow: hidden; }
+.progress-bar { height: 100%; width: 0; background: var(--primary); border-radius: 999px; transition: width 0.15s ease; }
+.progress-label { color: var(--muted); font-size: 0.88rem; text-align: center; }
+
+/* --- Pantallas pequeñas --------------------------------------------------- */
+
+@media (max-width: 600px) {
+  :root { font-size: 16px; }
+  .main { padding: 20px 14px 48px; }
+  .tool-grid { grid-template-columns: 1fr; }
+  .tool-card { flex-direction: row; align-items: center; min-height: 0; padding: 16px; }
+  .badge { position: static; margin-left: auto; flex: none; }
+  .privacy-banner { font-size: 0.82rem; }
+  .actions .btn { width: 100%; }
+  .page-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); padding: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* === Etapa 2: unir, separar y organizar =================================== */
+
+.summary { font-weight: 600; overflow-wrap: anywhere; }
+.hint { color: var(--muted); font-size: 0.9rem; }
+.empty-note {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.btn-small { min-height: 38px; padding: 6px 14px; font-size: 0.9rem; }
+.icon-btn-small { width: 36px; height: 36px; border-radius: 8px; }
+.icon-btn-small .icon { width: 1.1em; height: 1.1em; }
+.icon-btn.is-neutral:hover { color: var(--primary-dark); border-color: var(--primary); background: var(--primary-soft); }
+
+.toolbar, .inline-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* --- Panel de opciones ---------------------------------------------------- */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.panel-title { font-size: 1.05rem; }
+
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  min-height: 64px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.choice:hover { border-color: var(--border-hover); }
+.choice.is-selected { border-color: var(--primary); background: var(--primary-soft); }
+.choice:disabled { opacity: 0.6; cursor: not-allowed; }
+.choice-title { font-weight: 700; }
+.choice-desc { color: var(--muted); font-size: 0.86rem; line-height: 1.35; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-weight: 600; }
+.text-input {
+  width: 100%;
+  max-width: 480px;
+  min-height: 46px;
+  padding: 8px 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--input-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+.text-input:focus { border-color: var(--primary); }
+.field-error { color: var(--danger); font-size: 0.92rem; font-weight: 600; }
+.field-error:empty { display: none; }
+
+/* --- Tarjetas arrastrables y seleccionables ------------------------------- */
+
+.is-draggable { cursor: grab; user-select: none; -webkit-user-select: none; }
+.is-draggable:active { cursor: grabbing; }
+.is-drag-ghost { opacity: 0.35; }
+.is-drag-chosen { box-shadow: var(--shadow-lift); }
+
+.page-card {
+  position: relative;
+  padding: 8px;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  color: inherit;
+}
+.page-card .thumb canvas { margin: 0 auto; }
+.page-number { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+
+button.page-card.is-selectable { cursor: pointer; }
+button.page-card.is-selectable:hover { border-color: var(--border-hover); }
+.page-card.is-selected { border-color: var(--primary); background: var(--primary-soft); }
+.page-card .check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.page-card.is-selected .check { display: flex; }
+.page-grid.is-readonly button.page-card { cursor: default; }
+.page-grid.is-readonly button.page-card:hover { border-color: transparent; }
+
+/* En "Organizar", el número de posición se calcula solo con un contador CSS. */
+.page-grid.is-numbered { counter-reset: page; }
+.page-grid.is-numbered .page-card { counter-increment: page; background: var(--surface-2); border-color: var(--border); }
+.page-position::before { content: counter(page); font-weight: 700; color: var(--text); }
+.page-card figcaption { display: flex; align-items: baseline; gap: 6px; }
+.page-origin { font-size: 0.75rem; font-weight: 400; }
+.page-tools { display: flex; gap: 6px; justify-content: center; }
+
+@media (max-width: 600px) {
+  .toolbar .btn { flex: 1 1 45%; padding: 8px 10px; font-size: 0.9rem; }
+  .text-input { max-width: none; }
+}
+
+/* --- Contraseña de PDF protegidos ----------------------------------------- */
+
+.password-panel { border-color: var(--info-border); background: var(--info-panel-bg); }
+.password-file { font-weight: 600; overflow-wrap: anywhere; }
+.password-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.password-row .text-input { flex: 1 1 220px; }
+
+/* === Etapa 3: imágenes ==================================================== */
+
+.options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 24px; }
+
+.segmented { display: flex; flex-wrap: wrap; gap: 6px; }
+.segment {
+  min-height: 42px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 0.93rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.segment:hover:not(:disabled) { border-color: var(--border-hover); }
+.segment.is-selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+.segment:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.slider-row { display: flex; align-items: center; gap: 12px; }
+.slider { flex: 1; max-width: 320px; height: 32px; accent-color: var(--primary); }
+.slider-value { min-width: 3.5em; font-weight: 700; }
+
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 14px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.image-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  background: var(--surface-2);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+}
+.image-card .thumb { min-height: 120px; width: 100%; }
+.image-card .thumb canvas { max-height: 160px; width: auto; max-width: 100%; }
+.image-card figcaption { display: flex; flex-direction: column; width: 100%; text-align: center; font-size: 0.85rem; }
+.image-remove { position: absolute; top: 6px; right: 6px; }
+
+.page-picker { display: flex; flex-direction: column; gap: 14px; }
+.page-picker .inline-actions { align-items: center; }
+button.page-card:disabled { cursor: default; opacity: 0.7; }
+
+@media (max-width: 600px) {
+  .image-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); padding: 10px; }
+  .segment { flex: 1 1 auto; }
+}
+
+/* === Etapa 4: marca de agua y numeración ================================== */
+
+.split-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.preview-panel { position: sticky; top: 56px; align-items: center; }
+.preview-panel .panel-title { align-self: flex-start; }
+.preview-stage {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 12px;
+  background: var(--surface-3);
+  border-radius: 10px;
+}
+.preview-canvas { max-width: 100%; height: auto; background: #fff; box-shadow: var(--shadow-paper); }
+.preview-pager { display: flex; align-items: center; gap: 12px; }
+.preview-page { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.checkbox-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.checkbox { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--primary); }
+.text-input.is-short { max-width: 140px; }
+
+.swatch { display: inline-flex; align-items: center; gap: 8px; }
+.swatch-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--swatch-border); }
+.color-input { width: 46px; height: 42px; padding: 2px; border: 2px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; }
+
+.position-grid .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 520px; }
+
+@media (max-width: 860px) {
+  .split-layout { grid-template-columns: 1fr; }
+  .preview-panel { position: static; }
+}
+
+/* === Etapa 5: inicio por secciones, íconos a color y buscador ============= */
+
+/* Color de cada sección: --accent para el ícono y --accent-soft para su fondo. */
+[data-section='organizar'] { --accent: var(--sec-organizar); --accent-soft: var(--sec-organizar-soft); }
+[data-section='optimizar'] { --accent: var(--sec-optimizar); --accent-soft: var(--sec-optimizar-soft); }
+[data-section='convertir'] { --accent: var(--sec-convertir); --accent-soft: var(--sec-convertir-soft); }
+[data-section='editar'] { --accent: var(--sec-editar); --accent-soft: var(--sec-editar-soft); }
+[data-section='seguridad'] { --accent: var(--sec-seguridad); --accent-soft: var(--sec-seguridad-soft); }
+
+.tool-icon svg, .search-icon svg, .search-empty-icon svg { width: 100%; height: 100%; display: block; }
+.tool-icon { background: var(--accent-soft, var(--primary-soft)); color: var(--accent, var(--primary)); }
+.tool-card.is-soon .tool-icon { background: var(--accent-soft, var(--surface-3)); color: var(--accent, var(--muted)); opacity: 0.65; }
+.tool-card:hover { border-color: var(--accent, var(--primary)); box-shadow: var(--shadow-hover); }
+.tool-icon-small { width: 44px; height: 44px; padding: 10px; }
+
+.hero { margin-bottom: 30px; }
+
+.search {
+  position: relative;
+  max-width: 620px;
+  margin: 20px auto 0;
+}
+.search-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 16px 10px 48px;
+  font: inherit;
+  font-size: 1.02rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+}
+.search-input::placeholder { color: var(--placeholder); }
+.search-input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 4px var(--primary-ring); }
+
+.tool-section { margin-bottom: 30px; }
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  padding-left: 12px;
+  border-left: 5px solid var(--accent);
+}
+.section-heading h2 { font-size: 1.3rem; line-height: 1.3; color: var(--accent); }
+.section-heading p { color: var(--muted); font-size: 0.93rem; }
+
+.search-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 44px 20px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+.search-empty-icon { width: 44px; height: 44px; color: var(--muted); }
+.search-empty-title { font-weight: 700; overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  .search-input { font-size: 1rem; padding-right: 12px; }
+  .tool-header .tool-icon-small { display: none; }
+}
+
+/* === Etapa 6: comprimir, reparar y proteger =============================== */
+
+.result-panel { border-color: var(--ok-border); background: var(--ok-panel-bg); }
+.result-panel.is-worse { border-color: var(--warn-border); background: var(--warn-panel-bg); }
+.size-compare { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 20px; }
+.size-box { display: flex; flex-direction: column; align-items: center; min-width: 120px; }
+.size-label { color: var(--muted); font-size: 0.85rem; }
+.size-value { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.size-arrow { font-size: 1.6rem; color: var(--muted); }
+.size-change {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.size-change.is-worse { background: var(--warn-soft); color: var(--warn); }
+.result-panel .hint { text-align: center; }
+
+/* === Etapa 7: editor visual de páginas ==================================== */
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.editor:focus-visible { outline-offset: -3px; }
+.editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.editor-group { display: flex; align-items: center; gap: 8px; }
+.editor-label { min-width: 4.5em; text-align: center; font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+
+.editor-stage {
+  max-height: 78vh;
+  min-height: 320px;
+  overflow: auto;
+  padding: 16px;
+  background: var(--stage);
+  /* Reserva el espacio de la barra de desplazamiento: así el ancho no cambia cuando aparece. */
+  scrollbar-gutter: stable;
+  /* Permite desplazarse con el dedo, pero no hacer zoom con dos dedos por accidente. */
+  touch-action: pan-x pan-y;
+}
+.editor-page {
+  position: relative;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: var(--shadow-paper);
+}
+.editor-canvas { position: absolute; inset: 0; }
+.editor-canvas canvas { display: block; }
+/* Los elementos no pueden salir de la página; las asas y el botón de borrar sí asoman por el borde. */
+.editor-layer { position: absolute; inset: 0; }
+.editor-layer.is-placing { cursor: crosshair; }
+
+/* Elementos colocados sobre la página */
+.ed-el {
+  position: absolute;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: 1px dashed transparent;
+  outline-offset: 3px;
+}
+.ed-el:hover { outline-color: var(--sel-soft); }
+.ed-el.is-selected { outline: 2px solid var(--sel); }
+.ed-el.is-editing { cursor: text; user-select: text; -webkit-user-select: text; outline: 2px solid var(--sel); background: var(--sel-fill); }
+
+.ed-text {
+  min-width: 0.6em;
+  min-height: 1.2em;
+  margin: 0;
+  padding: 0;
+  line-height: 1.2;
+  white-space: pre;
+  outline: none;
+}
+
+.ed-handle {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border: 2px solid var(--sel);
+  border-radius: 50%;
+  touch-action: none;
+}
+.ed-handle-nw { left: -11px; top: -11px; cursor: nwse-resize; }
+.ed-handle-ne { right: -11px; top: -11px; cursor: nesw-resize; }
+.ed-handle-sw { left: -11px; bottom: -11px; cursor: nesw-resize; }
+.ed-handle-se { right: -11px; bottom: -11px; cursor: nwse-resize; }
+
+.ed-delete {
+  position: absolute;
+  right: -14px;
+  top: -34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border: none;
+  border-radius: 50%;
+  background: var(--ed-danger);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.ed-delete .icon { width: 100%; height: 100%; }
+.ed-el.is-editing .ed-delete, .ed-el.is-editing .ed-handle { display: none; }
+
+/* Barra de herramientas de "Editar PDF" */
+.editor-toolbar { align-items: center; }
+.toolbar-gap { flex: 1; }
+.tool-btn.is-active { background: var(--accent-soft, var(--primary-soft)); border-color: var(--accent, var(--primary)); color: var(--accent, var(--primary-dark)); }
+.editor-hint { color: var(--muted); font-size: 0.93rem; }
+.editor-options { gap: 10px; padding: 14px 18px; }
+
+@media (max-width: 600px) {
+  .editor-stage { padding: 8px; max-height: 70vh; }
+  .toolbar-gap { display: none; }
+  .ed-handle { width: 22px; height: 22px; }
+  .ed-handle-se { right: -15px; bottom: -15px; }
+}
+
+/* Opciones del editor en una franja compacta, para que la página quede a la vista. */
+.editor-options { padding: 10px 14px; }
+.editor-options .panel-title { display: none; }
+.editor-options .options-grid { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 24px; }
+.editor-options .field { gap: 3px; }
+.editor-options .field-label { font-size: 0.82rem; color: var(--muted); }
+.editor-options .segment { min-height: 36px; padding: 4px 10px; font-size: 0.88rem; }
+.editor-options .segmented { flex-wrap: nowrap; }
+.editor-options .slider { width: 150px; height: 28px; }
+.editor-options .color-input { width: 40px; height: 36px; }
+.editor-options .checkbox-row { align-items: center; min-height: 36px; }
+.editor-options .checkbox-row .field-label { font-size: 0.95rem; color: var(--text); }
+.editor-toolbar .btn { min-height: 40px; padding: 6px 14px; }
+@media (max-width: 600px) {
+  .editor-options .segmented { flex-wrap: wrap; }
+}
+
+.ed-el.is-near-top .ed-delete { top: auto; bottom: -34px; }
+
+/* --- Cuadros de texto con ajuste de línea --------------------------------- */
+
+/* Vista normal: cada línea y cada trozo van exactamente donde los calculó text-layout.ts. */
+.ed-text { position: relative; }
+.ed-line { position: relative; white-space: pre; }
+.ed-seg { position: absolute; top: 0; white-space: pre; }
+/* Igual que en el PDF: ligaduras comunes sí, ajuste de pares (kerning) no. */
+.ed-text { font-variant-ligatures: common-ligatures; font-kerning: none; }
+
+/* Mientras se escribe con ancho fijo, el navegador acomoda el texto. */
+.ed-text.is-wrapping { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; text-align-last: left; }
+
+/* Manijas laterales: cambian solo el ancho del cuadro. */
+.ed-handle-side { width: 12px; height: 26px; top: 50%; margin-top: -13px; border-radius: 6px; cursor: ew-resize; }
+.ed-handle-e { right: -9px; }
+.ed-handle-w { left: -9px; }
+
+@media (max-width: 600px), (pointer: coarse) {
+  /* Con el dedo: manijas más grandes, fáciles de tocar. */
+  .ed-handle { width: 22px; height: 22px; }
+  .ed-handle-nw { left: -15px; top: -15px; }
+  .ed-handle-ne { right: -15px; top: -15px; }
+  .ed-handle-sw { left: -15px; bottom: -15px; }
+  .ed-handle-se { right: -15px; bottom: -15px; }
+  .ed-handle-side { width: 18px; height: 36px; margin-top: -18px; }
+  .ed-handle-e { right: -13px; }
+  .ed-handle-w { left: -13px; }
+}
+
+/* --- Imágenes y formas en el editor --------------------------------------- */
+
+.ed-image { display: block; width: 100%; height: 100%; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.ed-shape { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+
+/* Líneas y flechas: solo se tocan sobre la línea, no en toda su caja. */
+.ed-el-line { pointer-events: none; }
+.ed-el-line, .ed-el-line:hover, .ed-el-line.is-selected { outline: none; }
+.ed-el-line .ed-line-svg { pointer-events: none; }
+.ed-el-line .ed-hit { stroke: transparent; pointer-events: stroke; cursor: move; }
+.ed-el-line .ed-handle, .ed-el-line .ed-delete { pointer-events: auto; }
+.ed-el-line.is-selected .ed-line-svg line:not(.ed-hit) { filter: drop-shadow(0 0 2px var(--sel-glow)); }
+
+/* Manijas de los extremos de una línea: centradas sobre cada extremo. */
+.ed-handle-point { transform: translate(-50%, -50%); cursor: crosshair; }
+.ed-el .ed-handle.ed-handle-point { left: 0; top: 0; right: auto; bottom: auto; margin: 0; }
+
+/* Espacio fijo para las opciones del editor: los paneles se apilan en la misma
+   celda y los que no se usan solo se vuelven invisibles. Así el espacio mide
+   siempre lo del panel más alto y la página no salta al cambiar de herramienta. */
+.editor-options-slot { display: grid; }
+.editor-options-slot > * { grid-area: 1 / 1; }
+.editor-options-slot > .is-off { visibility: hidden; }
+.editor-options-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+/* La ayuda de cada herramienta ocupa siempre dos líneas: la página no salta al cambiar de herramienta. */
+.editor-hint { min-height: 3em; line-height: 1.5; }
+
+/* --- Giro y recorte ----------------------------------------------------------- */
+
+.ed-el { transform-origin: 50% 50%; }
+
+/* Manija de giro: un círculo arriba del elemento, unido por una línea. */
+.ed-rotate {
+  position: absolute;
+  left: 50%;
+  top: -34px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border: 2px solid var(--sel);
+  border-radius: 50%;
+  background: #fff;
+  cursor: grab;
+  touch-action: none;
+}
+.ed-rotate::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  background: var(--sel);
+}
+.ed-rotate:active { cursor: grabbing; }
+.ed-el.is-near-top .ed-rotate { top: auto; bottom: -34px; }
+.ed-el.is-near-top .ed-rotate::after { top: -16px; }
+.ed-el.is-near-top .ed-delete { right: -46px; }
+.ed-el.is-editing .ed-rotate { display: none; }
+
+/* Imagen recortada: la caja tapa lo que queda afuera. */
+.ed-image-clip { position: absolute; inset: 0; overflow: hidden; }
+.ed-image-clip .ed-image { position: absolute; max-width: none; width: auto; height: auto; }
+
+/* Modo recorte: la imagen completa, lo de afuera oscurecido y un marco ajustable. */
+.ed-el.is-cropping { outline: none; cursor: default; z-index: 5; }
+.ed-crop-stage { position: absolute; overflow: hidden; pointer-events: none; }
+.ed-crop-image { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; user-select: none; -webkit-user-drag: none; }
+.ed-crop-frame { position: absolute; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55); }
+.ed-crop-controls { position: absolute; }
+.ed-crop-outline { position: absolute; outline: 2px solid #fff; box-shadow: 0 0 0 3px var(--sel-glow); cursor: move; touch-action: none; }
+.ed-crop-handle {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  background: #fff;
+  border: 2px solid var(--sel);
+  border-radius: 3px;
+  touch-action: none;
+}
+.ed-crop-nw { left: 0; top: 0; cursor: nwse-resize; }
+.ed-crop-n { left: 50%; top: 0; cursor: ns-resize; }
+.ed-crop-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.ed-crop-e { left: 100%; top: 50%; cursor: ew-resize; }
+.ed-crop-se { left: 100%; top: 100%; cursor: nwse-resize; }
+.ed-crop-s { left: 50%; top: 100%; cursor: ns-resize; }
+.ed-crop-sw { left: 0; top: 100%; cursor: nesw-resize; }
+.ed-crop-w { left: 0; top: 50%; cursor: ew-resize; }
+/* Con una proporción fija solo se usan las esquinas. */
+.ed-crop-controls.is-locked .ed-crop-n,
+.ed-crop-controls.is-locked .ed-crop-e,
+.ed-crop-controls.is-locked .ed-crop-s,
+.ed-crop-controls.is-locked .ed-crop-w { display: none; }
+
+.crop-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 24px; }
+.rotation-row { display: flex; align-items: center; gap: 6px; }
+.text-input.is-angle { width: 84px; min-height: 36px; padding: 4px 8px; text-align: right; }
+.rotation-unit { font-weight: 700; color: var(--muted); }
+
+@media (max-width: 600px), (pointer: coarse) {
+  .ed-rotate { width: 26px; height: 26px; margin-left: -13px; top: -42px; }
+  .ed-rotate::after { top: 24px; height: 18px; }
+  .ed-crop-handle { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+}
+
+/* === Modo oscuro: botón de la barra superior ============================== */
+
+.theme-toggle { flex: none; }
+.theme-to-dark, .theme-to-light { display: inline-flex; align-items: center; gap: 8px; }
+/* Claro: se ofrece el oscuro. Oscuro (por el sistema o elegido): se ofrece el claro. */
+.theme-to-light { display: none; }
+:root[data-theme='dark'] .theme-to-dark { display: none; }
+:root[data-theme='dark'] .theme-to-light { display: inline-flex; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .theme-to-dark { display: none; }
+  :root:not([data-theme='light']) .theme-to-light { display: inline-flex; }
+}
+@media (max-width: 600px) {
+  /* En el celular solo el ícono; el nombre sigue disponible para lectores de pantalla. */
+  .theme-toggle { width: 44px; min-height: 44px; padding: 0; }
+  .theme-toggle-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

@@ -1,0 +1,349 @@
+# Proyecto: "PDF Studio", herramientas PDF 100 % privadas y locales
+
+## Objetivo
+Construir una aplicación web tipo iLovePDF que funcione **completamente en el navegador del usuario**, sin enviar ningún archivo a ningún servidor. La usuaria la usará con documentos personales (cédula, contratos, extractos bancarios, documentos laborales), así que la privacidad es el requisito número uno.
+
+La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
+
+> **Estado (15/11/2026):** etapas 1 a 6 terminadas; etapa 7 (Editar PDF) en curso, con las partes 1 y 2 terminadas y la parte 3 pendiente. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+
+---
+
+## 1. Reglas de privacidad (obligatorias, no negociables)
+
+1. **Cero red.** Ningún archivo, nombre de archivo ni dato del usuario sale del navegador. Prohibido: `fetch`/XHR con datos, analítica, telemetría, reporte de errores externo, fuentes de Google, CDNs o íconos remotos.
+2. **Todas las librerías se instalan con npm y quedan empaquetadas localmente** (incluidos el *worker* de pdf.js, el WebAssembly de qpdf, las fuentes TTF y los íconos). Nada se carga desde internet en tiempo de ejecución.
+3. **Content Security Policy** estricta en `index.html`:
+   ```html
+   <meta http-equiv="Content-Security-Policy"
+     content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+   ```
+   Único ajuste frente a la política original: `'wasm-unsafe-eval'` en `script-src`, necesario para ejecutar el WebAssembly **local** de pdf.js (imágenes JBIG2/JPEG 2000 de PDF escaneados) y de qpdf. No permite `eval()` ni código remoto. Cualquier otro ajuste debe justificarse y documentarse aquí.
+4. **No guardar nada**: nada en localStorage, IndexedDB, cookies ni service workers con caché de archivos del usuario. Al cerrar la pestaña no debe quedar rastro.
+5. Liberar memoria: `URL.revokeObjectURL` después de cada descarga, y limpiar los archivos cargados (incluidas las imágenes insertadas en el editor) al presionar "Empezar de nuevo" o al salir de la herramienta.
+6. Aviso visible y permanente: **"🔒 Tus archivos nunca salen de este computador. Puedes desconectar el internet y la app sigue funcionando."**
+7. La app debe **funcionar sin conexión a internet** una vez abierta. Por eso las piezas pesadas (qpdf, conversor HEIC, fuentes, worker de pdf.js) se cargan en memoria al abrir la app.
+8. **Contraseñas** (abrir y proteger PDF): solo viven en memoria mientras se usan. No se guardan, no aparecen en mensajes de error ni en la consola, y los campos se vacían al terminar.
+9. **Lo que se oculta debe desaparecer de verdad** cuando la herramienta lo promete:
+   - Al **recortar una imagen** en el editor, el PDF descargado incrusta **solo la parte visible** (una imagen nueva con esos píxeles), nunca la imagen completa escondida.
+   - "Tapar datos" convierte en imagen las páginas censuradas (sección 4.10).
+   - Cuando algo solo oculta a la vista (corrector blanco, Recortar PDF), la interfaz debe advertirlo.
+10. **Metadatos**: los PDF generados salen sin título, autor, asunto ni palabras clave; con "PDF Studio" como creador y productor; con fecha de creación y modificación del momento de guardar; y sin el bloque XMP. Excepción: **Reparar PDF** conserva el documento lo más parecido posible al original.
+
+---
+
+## 2. Stack técnico
+
+- **Vite + TypeScript, sin framework** (DOM directo con utilidades propias en `src/ui/dom.ts`).
+- **pdf-lib**: crear y modificar PDF (unir, dividir, rotar, marca de agua, numeración, editor).
+- **@pdf-lib/fontkit**: incrustar fuentes TTF para que funcionen tildes, ñ, ¿ y ¡.
+- **pdfjs-dist** (compilación *legacy*, para más navegadores): leer y dibujar páginas. El worker va empaquetado con `?url` de Vite y los recursos (mapas de caracteres, fuentes estándar, WebAssembly, perfiles de color) se copian a `public/pdfjs/` con `npm run assets`.
+- **qpdf compilado a WebAssembly** (`@neslinesli93/qpdf-wasm`): abrir PDF con contraseña, quitar restricciones, poner contraseña (AES-256), reparar y comprimir sin pérdida.
+- **heic-to** (su versión `heic-to/csp`, compatible con la CSP estricta): convertir fotos HEIC de iPhone. Reemplazó a `heic2any`, que usa `eval` y la CSP lo bloquea.
+- **JSZip**: descargar varios archivos en un .zip.
+- **SortableJS**: reordenar arrastrando, también con el dedo.
+- **Lucide** (`lucide`, instalado con npm): íconos de la pantalla de inicio.
+- **Fuentes TTF locales**, todas con licencia libre: Liberation Sans (viene con pdf.js), PT Serif y Courier Prime (`@expo-google-fonts/*`).
+- CSS propio, sin frameworks remotos.
+- Solo para pruebas (no van en la app): **@cantoo/pdf-lib** (genera los PDF de prueba con contraseña) y **@napi-rs/canvas** (viene con pdfjs-dist; dibuja PDF en Node para las pruebas automáticas).
+
+### Cómo se ejecuta
+- `npm install` y luego `npm run dev` → `http://localhost:5190` (puerto fijo, con `strictPort: true`, para no compartir almacenamiento con otros proyectos).
+- `npm run build` → genera `dist/` (antes revisa los tipos con `tsc --noEmit`).
+- `npm run start` → sirve `dist/` en `http://localhost:4173`.
+- `npm run test-files` → crea los archivos de prueba en `test-files/`.
+- `npm run test:fonts` → prueba automática de fuentes (sección 7).
+- **Bonus pendiente (etapa 12):** versión de **un solo archivo HTML** (`vite-plugin-singlefile`) que se abra con doble clic. Verificar que pdf.js y qpdf funcionen en ese modo; si no es posible, documentarlo en el README.
+
+---
+
+## 3. Diseño de la interfaz
+
+- Pantalla de inicio con **tarjetas grandes**, agrupadas en **secciones de color**:
+  - **Organizar** (azul): Unir PDF, Separar PDF, Organizar páginas, Comparar PDF.
+  - **Optimizar** (verde): Comprimir PDF, Reparar PDF.
+  - **Convertir** (naranja): Imágenes a PDF, PDF a imágenes, PDF a texto/Markdown, Escanear con cámara, Mejorar fotos de documentos.
+  - **Editar** (violeta): Editar PDF, Marca de agua, Numerar páginas, Recortar PDF, Firmar PDF, Rellenar formularios, Crear formularios.
+  - **Seguridad** (rojo): Proteger PDF, Tapar datos.
+- **Íconos a color** de Lucide, con el color de su sección. **No copiar los íconos de iLovePDF** ni de otros servicios. Las herramientas sin terminar aparecen como "Próximamente".
+- **Buscador de herramientas** arriba: filtra mientras se escribe por nombre, descripción, sección y sinónimos, sin distinguir tildes ni mayúsculas. Enter abre la primera coincidencia y Esc limpia. Lo escrito no se guarda ni se envía.
+- Cada herramienta tiene: zona para **arrastrar y soltar** (y botón "Seleccionar archivos"), **miniaturas**, opciones, botón principal grande, barra de progreso, "← Volver" y "Empezar de nuevo".
+- Diseño limpio, responsive y táctil, buen contraste, letra legible.
+- **Modo claro y oscuro** ✅ (pedido después de la etapa 7, parte 2):
+  - Por defecto sigue el modo del sistema (Windows o celular) con `prefers-color-scheme` y cambia solo cuando el sistema cambia.
+  - Botón en la barra superior ("Modo oscuro" / "Modo claro"; en el celular, solo el ícono de luna o sol) para cambiarlo a mano. La elección **dura solo mientras la pestaña está abierta**: no se guarda en localStorage ni en ningún otro lado, y al recargar se vuelve al modo del sistema.
+  - **Solo cambia la interfaz.** Las páginas de los PDF, las miniaturas, las vistas previas y la página del editor se ven siempre con sus colores reales sobre papel blanco, sin invertir.
+  - Las 5 secciones, los íconos, botones, mensajes (error, aviso, éxito, información) y el editor (selección, manijas, marco de recorte) tienen colores propios en oscuro con buen contraste.
+- Archivos descargados: nombre original + sufijo (`contrato_unido.pdf`, `cedula_marca-agua.pdf`, `documento_editado.pdf`…).
+- Mensajes de error amables en español.
+- **En el editor, la página no debe moverse al cambiar de herramienta**: el espacio de las opciones y el texto de ayuda tienen alto fijo (si la página saltara, el siguiente clic caería en otro lugar).
+
+---
+
+## 4. Herramientas y requisitos funcionales
+
+Todas cumplen las reglas de privacidad de la sección 1 sin excepciones.
+
+### 4.1 Unir PDF ✅
+- Cargar varios PDF; tarjetas con miniatura de la primera página, nombre, páginas y tamaño.
+- Reordenar arrastrando; quitar cada uno. Resultado: un solo PDF.
+
+### 4.2 Separar / extraer páginas ✅
+- Miniaturas de todas las páginas. Modos:
+  - **Extraer páginas** (clic en miniaturas o rangos tipo `1-3, 5, 8-10`; se respeta el orden escrito) → un PDF.
+  - **Dividir por rangos** → un PDF por rango, en .zip.
+  - **Cada página por separado** → un PDF por página, en .zip.
+- Rangos validados con mensajes claros (página inexistente, rango al revés, texto inválido).
+
+### 4.3 Organizar: rotar, reordenar y eliminar páginas ✅
+- Cuadrícula de miniaturas; en cada una: rotar a la izquierda, a la derecha y eliminar. Reordenar arrastrando.
+- "Rotar todas", "Deshacer" (varios pasos) y "Restablecer". La rotación se ve en la miniatura.
+
+### 4.4 Imágenes a PDF ✅
+- JPG, PNG, WEBP y HEIC; reordenar y quitar. **Respeta la orientación EXIF.**
+- Tamaño de página (Carta, A4, Oficio, ajustar a la imagen), orientación, márgenes y calidad (alta, media o baja).
+
+### 4.5 PDF a imágenes ✅
+- Elegir páginas; JPG o PNG; 72, 150 o 300 DPI; calidad JPG. Una página → descarga directa; varias → .zip.
+- Páginas enormes se reducen para no agotar la memoria, con aviso.
+
+### 4.6 Marca de agua ✅
+- Texto con tildes y ñ; tamaño, color, opacidad, rotación (0°, 45° o personalizada).
+- Posición: centro, **mosaico** (ideal para cédulas), arriba o abajo. Todas las páginas o un rango.
+- **"No removible"**: las páginas marcadas se convierten en imagen (150 DPI, JPEG 0,85); el texto deja de ser seleccionable (se avisa).
+- Vista previa en vivo con paginador.
+
+### 4.7 Numerar páginas ✅
+- Seis posiciones; formatos `1`, `Página 1`, `Página 1 de N`, `1/N`; número inicial; omitir la portada (ni se numera ni se cuenta); tamaño de letra y distancia al borde.
+- Correcto en páginas rotadas. Vista previa.
+
+### 4.8 Comprimir PDF ✅
+- **Ligera (sin pérdida):** pdf-lib + qpdf con compresión máxima; se conserva el resultado más pequeño.
+- **Recomendada:** páginas a imagen a 150 DPI, JPEG 0,7. **Máxima:** 100 DPI, JPEG 0,5. Se avisa que el texto deja de ser seleccionable.
+- Muestra **tamaño original → nuevo y % de reducción** antes de descargar. Si ahorra menos de 1 % o pesa más, lo avisa y recomienda conservar el original ("Descargar de todas formas").
+
+### 4.9 Firmar PDF (etapa 8)
+- Crear la firma **subiendo una foto** (quitar el fondo blanco con umbral ajustable y recortar bordes) o **dibujándola** con mouse o dedo (grosor; negro o azul).
+- Colocarla con el **editor visual** (4.12): mover, cambiar de tamaño con proporción, **girar y recortar** (heredado del editor), varias firmas o la misma en varias páginas.
+- Texto opcional debajo (nombre, cédula o fecha).
+- **No guardar la firma** entre sesiones. Aclarar que es una firma escaneada (imagen), no una firma digital certificada.
+
+### 4.10 Tapar datos (etapa 8)
+- Dibujar **rectángulos negros** (o blancos) con el editor visual; moverlos, redimensionarlos y borrarlos.
+- **Al aplicar, las páginas con rectángulos se convierten en imagen** (200 DPI, rectángulos pintados) para eliminar de verdad el texto de debajo. Las demás páginas quedan intactas.
+- Advertir: "Las páginas censuradas se convierten en imagen; su texto dejará de ser seleccionable."
+- Prueba obligatoria: el texto tapado no debe aparecer al extraer el texto del PDF resultante.
+
+### 4.11 Rellenar formularios PDF (etapa 9)
+- Detectar campos con `pdf-lib` (`getForm()`): texto, casillas, radio y listas.
+- Campos editables sobre el PDF o formulario lateral. Opción **"Aplanar el formulario"**.
+- Sin campos: "Este PDF no tiene campos para llenar. Usa la herramienta 'Editar PDF'."
+
+### 4.12 Editar PDF (etapa 7; reemplaza a "Agregar texto y fecha")
+Editor visual sobre las páginas, construido como **componente reutilizable** (`src/editor/`) que también usarán Firmar, Tapar datos y Recortar PDF.
+
+**Común a todos los elementos** ✅
+- Seleccionar, mover, cambiar de tamaño y borrar (✕, tecla Suprimir o botón Borrar). **Deshacer** de varios pasos (botón y Ctrl+Z).
+- **Nada se puede sacar de la página**: ni moviendo, ni agrandando, ni cuando un texto crece; las manijas asoman por el borde en vez de quedar cortadas.
+- Cambiar de página y zoom (50 % a 300 %). Funciona con mouse y con el dedo (manijas más grandes en pantallas táctiles).
+- Las opciones (color, tamaño…) valen para el elemento seleccionado y quedan como punto de partida del siguiente.
+
+**Cuadros de texto** ✅
+- Clic en la página para escribir; Enter respeta los saltos de línea. Doble clic (o Enter con el cuadro seleccionado) para cambiarlo.
+- Tres fuentes: **Sencilla** (Liberation Sans), **Clásica** (PT Serif) y **Máquina de escribir** (Courier Prime); tamaño, color, negrita.
+- **Fecha de hoy** (`dd/mm/aaaa`) con un botón.
+- **Ancho ajustable, como en Word:**
+  - Manijas **laterales** (izquierda y derecha): cambian solo el ancho; el texto se acomoda en varias líneas y el alto se ajusta solo.
+  - Manijas de las **esquinas**: agrandan o achican la letra (con ancho fijo, el ancho crece en la misma proporción y los cortes de línea no cambian).
+  - Un cuadro sin ancho fijo que llega al borde derecho pasa solo a tener ancho fijo hasta ese borde (mínimo 2 pulgadas) y sigue en varias líneas desde donde se hizo clic.
+  - Palabras que no caben se parten letra por letra. Ancho mínimo: el de la letra más ancha del texto. El cuadro no se angosta más si su alto ya no cabe en la página.
+- **Alineación:** izquierda, centro, derecha y justificado (la última línea de cada párrafo, a la izquierda).
+- **El PDF queda idéntico al editor:** mismos cortes de línea en los mismos lugares (ver sección 10).
+
+**Imágenes** ✅
+- JPG, PNG, WEBP y HEIC. Orientación EXIF respetada, transparencia del PNG conservada, fotos de más de 2500 px reducidas. Aparecen en el centro de la página; se redimensionan manteniendo la proporción.
+- **Recortar:** doble clic o botón "Recortar". Marco ajustable con manijas en bordes y esquinas; lo de afuera se ve oscurecido. Proporciones: libre, cuadrada, 4:3, 16:9 y original (con proporción fija solo se usan las esquinas). "Aplicar" y "Cancelar" (también Esc; un clic afuera aplica). El recorte se puede volver a ajustar porque la app conserva la imagen completa mientras se edita.
+- **Privacidad:** al descargar, se incrusta **solo la parte recortada** (regla 1.9).
+
+**Formas** ✅
+- Rectángulo y círculo/óvalo (se dibujan arrastrando; color, grosor y relleno opcional).
+- Línea y flecha (se dibujan arrastrando; una manija en cada extremo; se tocan solo sobre la línea, no en toda su caja).
+
+**Girar** ✅ (imágenes, rectángulos, círculos y cuadros de texto; las líneas y flechas se giran moviendo sus extremos)
+- Manija de giro (un círculo arriba del elemento) para girarlo alrededor de su centro.
+- Se pega a 0°, 45°, 90°… si está a menos de 4°; con **Shift**, de 15° en 15°.
+- Campo con el **ángulo exacto** y botones para girar **90°** a la izquierda y a la derecha.
+- Las manijas de tamaño funcionan bien con el elemento girado (la esquina o lado opuesto queda fijo) y se selecciona haciendo clic sobre su forma girada.
+- El PDF queda idéntico al editor, también en páginas que ya vienen rotadas (ver sección 10).
+
+**Parte 3 (pendiente)**
+- **Dibujo a mano alzada** con mouse o dedo (color y grosor).
+- **Resaltador:** franja semitransparente (amarillo por defecto).
+- **Corrector blanco:** rectángulo blanco opaco. Advertir que **solo tapa a la vista**; para eliminar información de verdad se usa "Tapar datos".
+
+### 4.13 Mejorar fotos de documentos (etapa 10)
+- Integrado en Imágenes a PDF ("Mejorar foto") y como herramienta independiente.
+- Recortar con 4 esquinas y **corregir la perspectiva** (homografía en canvas, sin librerías remotas; si se usa OpenCV.js, empaquetado localmente).
+- Rotar 90° y enderezar. Filtros: Original, Documento a color, Blanco y negro tipo escáner (umbral adaptativo), Escala de grises. Vista previa antes y después.
+
+### 4.14 Proteger PDF ✅
+- Contraseña de apertura con qpdf, **AES de 256 bits**. Escribirla dos veces (mostrar/ocultar); mínimo 6 caracteres, se recomiendan 10 o más.
+- Opcional: no permitir imprimir, copiar ni modificar, con una **contraseña de permisos distinta** (se aclara que no es una barrera fuerte).
+- Antes de descargar, se comprueba que el archivo abre con la contraseña elegida.
+- Advertencia: si se olvida la contraseña, no hay forma de recuperar el archivo.
+
+### 4.15 Recortar PDF (etapa 8)
+- Recuadro con el área a conservar (editor visual); página actual, todas o un rango; páginas rotadas.
+- Advertir: cambia el área visible (CropBox); lo de afuera se oculta pero sigue en el archivo.
+
+### 4.16 Reparar PDF ✅
+- Primero qpdf (reconstruye la estructura); si no puede, el lector tolerante de pdf-lib. Se comprueba que el resultado abre.
+- Resultado claro (sin daños, reparado con posibles faltantes, o no se pudo) y miniaturas antes de descargar. Pide la contraseña si hace falta.
+
+### 4.17 Crear formularios (etapa 9)
+- Campos de texto, casilla, radio y lista desplegable dibujados con el editor visual; nombre, mover, redimensionar, borrar.
+
+### 4.18 Comparar PDF (etapa 11)
+- Dos PDF lado a lado con desplazamiento sincronizado; diferencias de texto resaltadas (quitado/agregado) y resumen. Avisar si son escaneados.
+
+### 4.19 PDF a texto / Markdown (etapa 11)
+- Texto con pdf.js a `.txt` o `.md` (separador por página, títulos por tamaño de letra). Vista previa y copiar. Avisar si no hay texto (haría falta OCR).
+
+### 4.20 Escanear con cámara (etapa 10)
+- Fotos con la cámara → Mejorar fotos → Imágenes a PDF. Si no hay cámara en vivo, usar el botón del sistema.
+- Las fotos solo existen en memoria. La cámara en vivo solo funciona en `https` o `localhost`; documentarlo.
+
+---
+
+## 5. Requisitos generales
+
+- Mostrar el tamaño de cada archivo cargado.
+- Archivos de al menos 100 MB y 300 páginas sin bloquear la interfaz (por lotes, cediendo el control y con progreso; miniaturas que se dibujan solo al verse).
+- **PDF protegidos, en todas las herramientas** ✅:
+  - **Contraseña de apertura:** campo para escribirla (mostrar/ocultar) y descifrado local con qpdf. Contraseña incorrecta → mensaje amable y nuevo intento; también se puede omitir el archivo. Nunca se intenta adivinarla.
+  - **Protegido solo contra cambios** (típico de extractos bancarios): la restricción se quita sola, con aviso.
+  - Se trabaja con los bytes descifrados en memoria; al descargar se avisa: "El PDF resultante no tiene contraseña."
+- Metadatos según la regla 1.10.
+- Código organizado:
+  - `src/tools/<herramienta>/` (una carpeta por herramienta: `merge`, `split`, `organize`, `images-to-pdf`, `pdf-to-images`, `watermark`, `page-numbers`, `compress`, `repair`, `protect`, `edit`; y más adelante `sign`, `redact`, `crop`, `fill-form`, `create-form`, `scan-enhance`, `camera-scan`, `compare`, `pdf-to-text`).
+  - `src/editor/`: el editor visual reutilizable (`page-editor.ts`, `types.ts`, `text-layout.ts`, `pdf-geometry.ts`, `export.ts` y los elementos en `kinds/`).
+  - `src/lib/`: utilidades (`pdf.ts`, `download.ts`, `thumbnails.ts`, `text-marks.ts`, `font-subset.ts`, `qpdf.ts`, `unlock.ts`, `images.ts`, `rasterize.ts`, `ranges.ts`, `errors.ts`).
+  - `src/ui/`: componentes de interfaz (zona de carga, controles, contraseña, giro, selector de páginas, vista previa…).
+  - `scripts/`: archivos de prueba y pruebas automáticas.
+
+---
+
+## 6. Orden de trabajo (por etapas)
+
+Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria antes de seguir:
+
+1. ✅ Esqueleto del proyecto, CSP, pantalla de inicio, carga de archivos, miniaturas y descargas.
+2. ✅ Unir, Separar y Organizar.
+3. ✅ Imágenes a PDF y PDF a imágenes. **Además:** abrir PDF protegidos en todas las herramientas (qpdf).
+4. ✅ Marca de agua y Numerar páginas.
+5. ✅ Nueva pantalla de inicio: secciones con color, íconos de Lucide y buscador.
+6. ✅ Comprimir, Reparar PDF y Proteger PDF.
+7. ⏳ Editar PDF, por partes:
+   - ✅ Parte 1: editor reutilizable, texto y fecha. **Cambios pedidos después:** PT Serif sin subconjunto y prueba automática de fuentes; elementos que no salen de la página; cuadros de texto con ancho ajustable, ajuste de línea y alineación.
+   - ✅ Parte 2: imágenes y formas. **Cambio pedido después:** girar elementos y recortar imágenes.
+   - ⬜ Parte 3: dibujo a mano alzada, resaltador y corrector blanco.
+8. ⬜ Firmar, Tapar datos y Recortar PDF (reutilizan el editor, incluidos giro y recorte).
+9. ⬜ Rellenar formularios y Crear formularios.
+10. ⬜ Mejorar fotos de documentos y Escanear con cámara.
+11. ⬜ Comparar PDF y PDF a texto/Markdown.
+12. ⬜ Pulido visual, mensajes de error, README final, base de PWA, pruebas finales y versión de un solo archivo HTML.
+
+---
+
+## 7. Verificación
+
+**Cómo se ha verificado cada etapa (mantener):**
+- **Descargas reales** a la carpeta del equipo, no solo interceptadas por código, y **abrir los PDF resultantes** (con pdf.js) para revisarlos.
+- **Comparar el editor con el PDF descargado** con números, no solo a la vista: posiciones de texto (inicio, fin, línea base) y las 4 esquinas de cada imagen, en páginas normales y rotadas. Resultado actual: diferencias menores a 0,15 pt en texto y a 0,01 pt en imágenes.
+- **Extraer las imágenes incrustadas** del PDF para confirmar que una imagen recortada solo contiene la parte visible.
+- **Privacidad:** sin peticiones a dominios externos y nada guardado en el navegador (localStorage, sessionStorage, IndexedDB, cookies).
+- Después de probar con código dentro de la página, **recargar la pestaña** para no dejar nada alterado.
+- `npm run build` sin errores ni advertencias.
+
+**Archivos de prueba** (`npm run test-files`, carpeta `test-files/`): PDF de 1, 4 (rotadas 0°/90°/180°/270°), 5 y 300 páginas; con contraseña (`prueba123`); protegido contra cambios; con metadatos y fechas antiguas; con fotos (para comprimir); dañado recuperable y dañado sin arreglo; fotos JPG horizontal, con EXIF girada y grande; PNG transparente; un archivo que no es imagen.
+
+**Pruebas automáticas:**
+- ✅ `npm run test:fonts`: genera un PDF con cada fuente y peso (texto "Prueba con tildes y ñ. 14/11/2026" y textos de marca de agua y numeración), lo dibuja con pdf.js y compara **letra por letra** contra la misma letra dibujada desde el archivo TTF. Detecta letras ausentes o reemplazadas por recuadros, no solo si el texto se puede extraer. También informa qué fuentes se dañarían si se incrustaran en subconjunto.
+- ⬜ Playwright: al menos una prueba por herramienta y una que falle si hay cualquier petición a un dominio externo (etapa 12).
+- ⬜ Prueba sin conexión de toda la app (etapa 12).
+
+---
+
+## 8. Entregables
+
+- Código fuente completo.
+- `README.md` en español con: instalación y ejecución, versión de un solo archivo HTML, por qué es privada y cómo comprobarlo, limitaciones conocidas, próximos pasos y funciones para la versión 2.
+
+---
+
+## 9. Preparar el proyecto para el futuro (no implementar ahora)
+
+La primera versión es **solo local**. Más adelante se decidirá entre **Firebase Hosting (plan gratuito)** o **app para celular y computador**:
+
+- **Todo estático**: sin backend. `dist/` usa rutas relativas y se puede subir tal cual a cualquier hosting estático.
+- **Base de una PWA** (etapa 12): manifest "PDF Studio", íconos y colores, y un service worker que **solo guarde en caché los archivos de la app** (nunca los documentos). También resolverá que algunos recursos de pdf.js para PDF poco comunes se pidan al servidor la primera vez que se usan.
+- **Diseño responsive y táctil** desde el principio.
+- Probar en Chrome y Edge, y si es posible en Safari y Firefox.
+- README, sección "Próximos pasos":
+  - **Firebase Hosting**: `firebase init hosting` apuntando a `dist/`. Solo Hosting, sin Analytics, Storage, Firestore ni Authentication.
+  - **App de celular**: PWA instalable o Capacitor (Android/iOS).
+  - **App de escritorio**: Tauri o Electron (Windows/Mac).
+- **Versión 2** (solo listar): **OCR**. Abrir PDF con contraseña, quitar la protección y poner contraseña ya forman parte de la versión actual.
+
+---
+
+## 10. Decisiones técnicas tomadas
+
+**Texto y fuentes**
+- **PT Serif se incrusta completa (sin subconjunto)**, en normal y negrita. Motivo: pdf-lib/fontkit daña PT Serif normal al hacer el subconjunto (en el PDF faltaban todas las letras). Las demás fuentes sí van en subconjunto. La configuración vive en `src/lib/font-subset.ts`, que comparten la app y la prueba `test:fonts`. Costo: unos 100–120 KB más por cada peso de PT Serif usado.
+- **Medición del texto con pdf-lib:** el ancho de cada palabra se mide con `widthOfTextAtSize` de la **misma fuente** (mismo archivo y misma forma de incrustarla) que se usa al generar el PDF, en un documento de trabajo que nunca se guarda (`textMeasure` en `text-marks.ts`).
+- **Un solo cálculo de líneas** (`src/editor/text-layout.ts`) para la vista y para la exportación. La vista dibuja cada línea y cada palabra en la posición calculada; el navegador no decide los cortes. Mientras se escribe, el navegador acomoda el texto para poder mover el cursor; al terminar se vuelve a dibujar con el cálculo propio.
+- En pantalla: ligaduras comunes sí y ajuste de pares (kerning) no, igual que pdf-lib.
+- La línea base del texto en el PDF se calcula con las métricas de la fuente del navegador para que coincida con la pantalla (diferencia medida menor a 0,1 pt).
+
+**Coordenadas, rotación y páginas rotadas**
+- Todo el editor trabaja en **coordenadas visuales** (puntos desde la esquina superior izquierda de la página tal como se ve, Y hacia abajo). `visualToPdf` las convierte al PDF teniendo en cuenta la rotación de la página.
+- Los elementos giran alrededor de su centro. pdf-lib gira imágenes y rectángulos desde su **esquina inferior izquierda**: se le pasa esa esquina ya girada y el ángulo `giro de la página − giro del elemento`. Las elipses sí giran desde su centro. Todo está en `src/editor/pdf-geometry.ts`.
+- Al cambiar de tamaño un elemento girado, el arrastre se convierte al sistema del elemento y luego se corre la caja para que la esquina o el lado opuesto quede fijo.
+
+**Imágenes**
+- Las imágenes del editor se guardan **una sola vez en memoria** (no dentro de cada paso de Deshacer) y se borran al salir.
+- Se dejan derechas según EXIF; las de más de 2500 px se reducen; PNG y WEBP conservan la transparencia.
+- Recorte: se guarda como fracciones de la imagen completa; al exportar se genera una imagen nueva con los píxeles visibles.
+
+**PDF protegidos y qpdf**
+- Un solo worker de qpdf, creado al abrir la app, con el programa en memoria; una copia nueva de qpdf por archivo, que se descarta al terminar.
+- Los mensajes de qpdf se redirigen a memoria dentro del worker (antes llegaban a la consola); el worker solo responde con un estado.
+- Detección de cifrado: búsqueda rápida de `/Encrypt` en los bytes y confirmación con pdf-lib.
+
+**Funcionamiento sin conexión y rendimiento**
+- Al abrir la app se cargan en memoria el worker de pdf.js (uno compartido), qpdf, el conversor HEIC y las fuentes. Así siguen funcionando aunque luego no responda el servidor.
+- Las páginas se dibujan con `intent: 'print'` para que pdf.js no dependa de que la pestaña esté visible.
+- Vite reemplaza `fs`, `path` y `crypto` de Node por un módulo vacío (los menciona qpdf-wasm, pero solo los usa fuera del navegador).
+
+**Modo oscuro**
+- Todos los colores de la interfaz son variables CSS en `:root` (`src/styles.css`). El modo oscuro las redefine dos veces: dentro de `@media (prefers-color-scheme: dark)` para `:root:not([data-theme='light'])` (sigue al sistema) y para `:root[data-theme='dark']` (elegido con el botón). No hay colores fijos fuera de esas variables, salvo el blanco del papel y el relleno de las manijas.
+- El botón (`src/ui/theme-toggle.ts`) solo cambia el atributo `data-theme` de `<html>`. Trae los dos textos y el CSS muestra el que corresponde con la misma regla que pinta los colores, así nunca queda desfasado aunque el navegador no avise que el sistema cambió.
+- `color-scheme` hace que los controles del navegador (casillas, campos de número, selector de color, barras de desplazamiento) también se vean oscuros. El color de la barra del navegador en el celular (`theme-color`) tiene una versión para cada modo en `index.html`.
+- En oscuro el color principal es un verde azulado claro con texto oscuro encima (el original con texto blanco tenía poco contraste sobre fondo oscuro).
+- Verificado con un cálculo automático de contraste sobre todos los textos visibles de cada herramienta (mínimo 4,5:1, o 3:1 en letra grande), en oscuro y en claro, en computador y en vista de celular, con archivos cargados, avisos y errores a la vista. Íconos, selección del editor y foco: más de 3:1.
+
+**Interfaz del editor**
+- El campo de ángulo solo aplica lo que la persona escribió (antes, al salir del campo, el número podía aplicarse a otro elemento recién seleccionado).
+- Al entrar al modo de edición (por ejemplo, Recortar desde su botón) el foco pasa al editor para que funcionen Esc y Ctrl+Z.
+
+---
+
+## 11. Pendientes y problemas conocidos
+
+- **Sin verificar** después de los últimos cambios (el entorno de pruebas quedó muy lento): Esc para cancelar un recorte, Deshacer de un recorte aplicado, girar con Shift (paso de 15°) y el uso con el dedo en un celular real.
+- **HEIC** no se ha probado con una foto real de iPhone.
+- **Peticiones internas `blob:`:** en la pestaña Red aparecen muchas lecturas `blob:` del mismo sitio, también en la versión compilada. No salen a internet ni afectan la privacidad, pero no se ha encontrado su origen. Investigar en la etapa 12 con el panel del navegador visible.
+- En el panel del navegador de la app de escritorio, las descargas pueden quedar un rato como archivo `.tmp` antes de completarse.
+- Algunos recursos de pdf.js para PDF poco comunes se cargan del servidor la primera vez que se usan (se resolverá con el service worker).
+- Versión de un solo archivo HTML, base de PWA y pruebas con Playwright: etapa 12.

@@ -1,0 +1,153 @@
+# PDF Studio
+
+Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
+
+> El proyecto se construye por etapas. Estado actual: etapas 1 a 6 terminadas y etapa 7 (Editar PDF) en curso. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
+
+## Cómo instalar y ejecutar
+
+Necesitas [Node.js](https://nodejs.org) instalado. En una terminal, dentro de la carpeta del proyecto:
+
+```bash
+npm install
+```
+
+Para usar la app mientras se desarrolla (se abre en `http://localhost:5190`):
+
+```bash
+npm run dev
+```
+
+Para generar la versión final en la carpeta `dist/`:
+
+```bash
+npm run build
+```
+
+Para abrir esa versión final en `http://localhost:4173`:
+
+```bash
+npm run start
+```
+
+Para crear los archivos de prueba en la carpeta `test-files/`:
+
+```bash
+npm run test-files
+```
+
+Para comprobar que todas las fuentes salen completas en los PDF:
+
+```bash
+npm run test:fonts
+```
+
+## Herramientas
+
+| Sección | Herramienta | Estado |
+|---|---|---|
+| Organizar | Unir PDF | Lista |
+| Organizar | Separar PDF (extraer, por rangos, cada página) | Lista |
+| Organizar | Organizar páginas (rotar, reordenar, eliminar) | Lista |
+| Organizar | Comparar PDF | Pendiente |
+| Optimizar | Comprimir PDF (ligera, recomendada, máxima) | Lista |
+| Optimizar | Reparar PDF | Lista |
+| Convertir | Imágenes a PDF (JPG, PNG, WEBP, HEIC) | Lista |
+| Convertir | PDF a imágenes (JPG o PNG; 72, 150 o 300 DPI) | Lista |
+| Convertir | PDF a texto, Escanear con cámara, Mejorar fotos de documentos | Pendientes |
+| Editar | Editar PDF: textos, fecha, imágenes, formas, girar y recortar | Lista (falta dibujo, resaltador y corrector blanco) |
+| Editar | Marca de agua (con opción no removible) | Lista |
+| Editar | Numerar páginas | Lista |
+| Editar | Recortar PDF, Firmar PDF, Rellenar y Crear formularios | Pendientes |
+| Seguridad | Proteger PDF (poner contraseña) | Lista |
+| Seguridad | Tapar datos | Pendiente |
+| Todas | Abrir PDF protegidos (contraseña o protección contra cambios) | Lista |
+
+**Modo oscuro:** la app usa el mismo modo que tu Windows o tu celular y cambia sola si el sistema cambia. Con el botón de arriba a la derecha (luna o sol) puedes cambiarlo a mano; esa elección dura mientras la pestaña esté abierta y no se guarda en ningún lado. Las páginas de tus PDF se ven siempre con sus colores reales.
+
+En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("firmar", "cédula", "foto", "contraseña") y presiona Enter.
+
+## Cómo usar Editar PDF
+
+- **Elegir una herramienta:** Texto, Fecha de hoy, Imagen, Rectángulo, Círculo, Línea o Flecha. Después de colocar algo, la app vuelve sola a "Seleccionar".
+- **Mover:** arrastra el elemento. Nada se puede sacar de la página.
+- **Texto:** haz clic en la página y escribe; Enter hace un salto de línea; haz clic afuera para terminar. Doble clic para volver a cambiarlo.
+  - Los óvalos de los **lados** cambian el ancho del cuadro (el texto se acomoda en varias líneas).
+  - Los círculos de las **esquinas** cambian el tamaño de la letra.
+  - Hay tres fuentes, colores, negrita y alineación: izquierda, centro, derecha y justificado.
+- **Girar:** arrastra el círculo que aparece arriba del elemento (con Shift, de 15° en 15°), escribe el ángulo exacto en "Giro" o usa los botones de 90°.
+- **Recortar una imagen:** doble clic sobre ella o botón "Recortar". Ajusta el marco, elige una proporción si quieres y presiona "Aplicar" (o Esc para cancelar).
+- **Deshacer:** botón "Deshacer" o Ctrl+Z. **Borrar:** la ✕ roja, la tecla Suprimir o el botón "Borrar".
+- **Guardar:** "Guardar cambios y descargar". El PDF queda igual a lo que ves en el editor.
+
+## PDF protegidos
+
+- **Con contraseña de apertura:** la app muestra un campo para escribirla. El PDF se descifra aquí mismo con qpdf (incluido en la app). Si la contraseña no es correcta, puedes intentarlo otra vez u omitir el archivo.
+- **Protegidos solo contra cambios** (típico de extractos bancarios): la restricción se quita automáticamente y la app te avisa.
+- **La contraseña no se guarda.** Solo existe en la memoria mientras se descifra el archivo.
+- **El PDF que descargas no tiene contraseña.** La app te lo recuerda. Si quieres volver a protegerlo, usa "Proteger PDF".
+- La app no adivina ni rompe contraseñas: necesitas conocerla.
+
+## Por qué es privada y cómo comprobarlo
+
+- No hay servidor: la app son solo archivos que se ejecutan en tu navegador.
+- Una política de seguridad (CSP) en `index.html` hace que el navegador bloquee cualquier conexión hacia afuera.
+- Todo viene dentro de la app: las librerías (pdf-lib, pdf.js, qpdf, heic-to, JSZip, SortableJS), las fuentes y los íconos. Nada se descarga de internet al usarla.
+- No se guarda nada en el navegador: ni localStorage, ni IndexedDB, ni cookies. Las imágenes que insertas en el editor se borran al salir.
+- Los PDF que generas salen sin autor ni título, con fechas nuevas y con "PDF Studio" como programa creador.
+- Si **recortas una imagen** en el editor, el PDF guarda solo la parte que se ve; lo recortado no queda escondido dentro del archivo.
+
+Para comprobarlo tú misma:
+
+1. Abre la app, presiona `F12` y ve a la pestaña **Red** (Network).
+2. Carga y procesa un archivo. No debe aparecer ninguna petición a direcciones distintas de `localhost`. (Las líneas que empiezan con `blob:` son lecturas de la memoria del propio navegador, no conexiones a internet.)
+3. Desconecta el internet y vuelve a usar la app: debe seguir funcionando.
+
+## Limitaciones conocidas
+
+- No convierte PDF a Word ni hace reconocimiento de texto (OCR).
+- La compresión es menor que la de servicios en línea. Los niveles Recomendada y Máxima convierten las páginas en imagen (el texto deja de ser seleccionable).
+- Al unir, separar u organizar, los campos de formulario rellenables del PDF original pueden perderse.
+- La fuente "Clásica" (PT Serif) hace que el PDF pese unos 100 KB más, porque se incrusta completa (ver notas técnicas).
+- Archivos muy grandes dependen de la memoria disponible en tu computador.
+
+## Próximos pasos
+
+- **Publicar en Firebase Hosting (gratis):** `firebase init hosting` apuntando a la carpeta `dist/`. Usar **solo Hosting**, sin activar Analytics, Storage, Firestore ni Authentication.
+- **App de celular:** PWA instalable o empaquetado con Capacitor (Android/iOS). La cámara en vivo de "Escanear con cámara" necesita que la app esté publicada (`https`) o instalada.
+- **App de escritorio:** empaquetado con Tauri o Electron (Windows/Mac).
+
+## Funciones para una versión 2
+
+- Reconocimiento de texto (OCR) en PDF escaneados y fotos.
+
+---
+
+## Notas técnicas (para quien mantenga el código)
+
+### Estructura
+- `src/tools/<herramienta>/`: una carpeta por herramienta.
+- `src/editor/`: editor visual reutilizable. Lo usa Editar PDF y lo usarán Firmar, Tapar datos y Recortar PDF.
+  - `page-editor.ts`: página, zoom, seleccionar, mover, manijas de tamaño y de giro, Deshacer, límites de la página.
+  - `kinds/`: cada tipo de elemento (texto, imagen, formas) sabe dibujarse en pantalla y exportarse al PDF.
+  - `text-layout.ts`: cálculo de líneas de los cuadros de texto.
+  - `pdf-geometry.ts`: conversión de cajas giradas a coordenadas del PDF.
+- `src/lib/`: utilidades (abrir y guardar PDF, descargas, miniaturas, fuentes, qpdf, imágenes…).
+- `src/ui/`: componentes de interfaz.
+- `scripts/`: archivos de prueba y pruebas automáticas.
+
+### Decisiones importantes
+- **PT Serif sin subconjunto.** pdf-lib/fontkit daña PT Serif normal al incrustarla solo con las letras usadas (en el PDF faltaban todas las letras). Por eso PT Serif (normal y negrita) se incrusta completa y las demás fuentes en subconjunto. La configuración está en `src/lib/font-subset.ts` y la comparten la app y la prueba de fuentes.
+- **Medición de texto con pdf-lib.** Para que los cortes de línea sean iguales en el editor y en el PDF, el ancho de cada palabra se mide con `widthOfTextAtSize` de la misma fuente que se incrusta, y un único cálculo (`text-layout.ts`) sirve a la vista y a la exportación.
+- **Giro y páginas rotadas.** El editor trabaja en coordenadas de la página tal como se ve y gira cada elemento alrededor de su centro. pdf-lib gira imágenes y rectángulos desde su esquina inferior izquierda, así que se le pasa esa esquina ya girada y se suma el giro propio de la página (`pdf-geometry.ts`).
+- **Recorte privado.** La imagen completa solo vive en memoria mientras se edita; al exportar se incrusta una imagen nueva con los píxeles visibles.
+- **PDF protegidos con qpdf (WebAssembly)** en un worker que se carga al abrir la app y no escribe nada en la consola.
+- **Sin conexión.** Al abrir la app se cargan en memoria qpdf, el conversor HEIC, las fuentes y el worker de pdf.js.
+- **Modo oscuro:** todos los colores son variables CSS en `src/styles.css`; el modo oscuro las redefine con `prefers-color-scheme` o con el atributo `data-theme` que pone el botón (`src/ui/theme-toggle.ts`). Nada se guarda. Las páginas de PDF, miniaturas y vistas previas no cambian de color.
+- **CSP:** la única excepción es `'wasm-unsafe-eval'`, necesaria para el WebAssembly local de pdf.js y qpdf. Por eso se usa `heic-to/csp` en vez de `heic2any`, que necesita `eval`.
+
+### Pruebas
+- `npm run test:fonts`: genera un PDF con cada fuente y peso, lo dibuja con pdf.js y compara **letra por letra** contra el archivo de la fuente. Falla si alguna letra no aparece o sale como un recuadro.
+- `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas) y fotos (horizontal, con EXIF girada, grande, PNG transparente).
+- Cada etapa se ha verificado con descargas reales y comparando con números el editor contra el PDF descargado (posiciones de texto y esquinas de imágenes, en páginas normales y rotadas).
+- Pendientes (etapa 12): pruebas con Playwright y prueba sin conexión de toda la app.
