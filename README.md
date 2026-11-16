@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> El proyecto se construye por etapas. Estado actual: etapas 1 a 7 terminadas (la parte 3 de Editar PDF espera revisión) y modo oscuro. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
+> El proyecto se construye por etapas. Estado actual: etapas 1 a 8 terminadas (la etapa 8 espera revisión) y modo oscuro. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
 
 ## Cómo instalar y ejecutar
 
@@ -58,9 +58,11 @@ npm run test:fonts
 | Editar | Editar PDF: textos, fecha, imágenes, formas, dibujo, resaltador, corrector, girar y recortar | Lista |
 | Editar | Marca de agua (con opción no removible) | Lista |
 | Editar | Numerar páginas | Lista |
-| Editar | Recortar PDF, Firmar PDF, Rellenar y Crear formularios | Pendientes |
+| Editar | Firmar PDF (dibujada o desde una foto, con texto debajo) | Lista |
+| Editar | Recortar PDF (esta página, todas o algunas) | Lista |
+| Editar | Rellenar y Crear formularios | Pendientes |
 | Seguridad | Proteger PDF (poner contraseña) | Lista |
-| Seguridad | Tapar datos | Pendiente |
+| Seguridad | Tapar datos (borrado real: la página pasa a imagen) | Lista |
 | Todas | Abrir PDF protegidos (contraseña o protección contra cambios) | Lista |
 
 **Modo oscuro:** la app usa el mismo modo que tu Windows o tu celular y cambia sola si el sistema cambia. Con el botón de arriba a la derecha (luna o sol) puedes cambiarlo a mano; esa elección dura mientras la pestaña esté abierta y no se guarda en ningún lado. Las páginas de tus PDF se ven siempre con sus colores reales.
@@ -82,6 +84,13 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
 - **Recortar una imagen:** doble clic sobre ella o botón "Recortar". Ajusta el marco, elige una proporción si quieres y presiona "Aplicar" (o Esc para cancelar).
 - **Deshacer:** botón "Deshacer" o Ctrl+Z. **Borrar:** la ✕ roja, la tecla Suprimir o el botón "Borrar".
 - **Guardar:** "Guardar cambios y descargar". El PDF queda igual a lo que ves en el editor.
+
+## Firmar, tapar datos y recortar
+
+- **Firmar PDF:** dibuja tu firma o sube una foto de ella (la app le quita el fondo blanco). Tócala en "Tus firmas" para ponerla en la página que estás viendo; puedes moverla, agrandarla, girarla, recortarla y ponerla en varias páginas. Puedes agregar debajo tu nombre, cédula o la fecha. Es una firma escaneada (imagen), **no una firma digital certificada**, y no se guarda: al salir se borra.
+- **Tapar datos:** dibuja recuadros negros (o blancos) sobre lo que quieres ocultar. Al descargar, cada página con recuadros se convierte en imagen: **lo tapado desaparece de verdad** del archivo. Esas páginas dejan de tener texto seleccionable; las demás quedan igual.
+- **Recortar PDF:** ajusta el recuadro con la parte que quieres conservar y elige si es para esta página, todas o algunas. **Ojo:** recortar solo oculta lo de afuera, que sigue dentro del archivo. Para datos sensibles usa "Tapar datos".
+- **Corrector blanco de Editar PDF:** igual que Recortar, solo tapa a la vista.
 
 ## PDF protegidos
 

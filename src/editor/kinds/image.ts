@@ -85,6 +85,17 @@ export async function addImageFile(file: File): Promise<{ imageId: string; width
   return { imageId, width: loaded.width, height: loaded.height };
 }
 
+/**
+ * Guarda en memoria una imagen PNG ya preparada por la app (por ejemplo, una
+ * firma dibujada o con el fondo quitado).
+ */
+export function addPngImage(bytes: Uint8Array<ArrayBuffer>, width: number, height: number): string {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+  const imageId = `img${nextImage++}`;
+  store.set(imageId, { bytes, format: 'png', url, width, height });
+  return imageId;
+}
+
 /** Libera la memoria de todas las imágenes (al salir o empezar de nuevo). */
 export function clearImages(): void {
   for (const image of store.values()) URL.revokeObjectURL(image.url);

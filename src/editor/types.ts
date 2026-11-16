@@ -33,6 +33,8 @@ export interface ViewApi {
   readonly scale: number;
   /** Ancho de la página tal como se ve, en puntos. */
   readonly pageWidth: number;
+  /** Alto de la página tal como se ve, en puntos. */
+  readonly pageHeight: number;
   /** Guarda el estado actual para poder deshacer. Llamar ANTES de cambiar algo. */
   remember(): void;
   /** Descarta el último estado guardado (cuando al final no hubo cambios). */
@@ -76,6 +78,10 @@ export interface ElementKind<T extends EditorElement = EditorElement> {
    * - 'none': no cambia de tamaño.
    */
   handles: 'corners' | 'scale' | 'endpoints' | 'none';
+  /** Volver a dibujar la vista también mientras se arrastra (si depende de su posición en la página). */
+  updateOnMove?: boolean;
+  /** false: no se puede borrar (sin ✕ ni tecla Suprimir), por ejemplo el área de recorte. */
+  removable?: boolean;
   /** Se puede girar libremente alrededor de su centro (manija de rotación). */
   rotatable?: boolean;
   /** Con 'endpoints': los dos extremos del elemento, en coordenadas de la página. */

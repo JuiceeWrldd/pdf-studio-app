@@ -1176,6 +1176,73 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
 
 .whiteout-note { max-width: 46em; }
 
+/* === Etapa 8: tapar datos, recortar PDF y firmar ========================== */
+
+/* Recuadro de "Tapar datos". El blanco lleva un borde punteado para verlo sobre papel blanco. */
+.ed-redact { position: absolute; inset: 0; }
+.ed-el-redact:has(.ed-redact.is-light) { outline: 1px dashed rgba(71, 85, 105, 0.75); outline-offset: 0; }
+.ed-el-redact.is-selected { outline: 2px solid var(--sel); outline-offset: 3px; }
+
+/* Área de "Recortar PDF": lo de afuera, oscurecido; adentro, guías en tercios. */
+.ed-el-crop-area, .ed-el-crop-area:hover, .ed-el-crop-area.is-selected { outline: 2px solid #ffffff; outline-offset: 0; }
+.ed-crop-area-shade { position: absolute; background: rgba(15, 23, 42, 0.5); pointer-events: none; }
+.ed-crop-area-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.7) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.7) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.7) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.7) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgba(255, 255, 255, 0.7) calc(33.33% - 0.5px), rgba(255, 255, 255, 0.7) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255, 255, 255, 0.7) calc(66.66% - 0.5px), rgba(255, 255, 255, 0.7) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px));
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.6);
+}
+.crop-size { font-variant-numeric: tabular-nums; }
+
+/* Firmar PDF: área para dibujar, vista previa de la foto y firmas creadas. */
+.signature-maker .segmented { margin-bottom: 4px; }
+.signature-tab { display: flex; flex-direction: column; gap: 12px; }
+.signature-pad-wrap { position: relative; max-width: 620px; }
+.signature-pad {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1500 / 480;
+  background: #ffffff;
+  border: 2px dashed var(--border-strong);
+  border-radius: 12px;
+  cursor: crosshair;
+  touch-action: none;
+}
+/* Línea guía para firmar (solo en pantalla, no forma parte de la firma). */
+.signature-line { position: absolute; left: 8%; right: 8%; bottom: 24%; border-bottom: 1px solid #c3cad5; pointer-events: none; }
+/* Cuadros grises y blancos: muestran qué partes son transparentes. */
+.signature-preview-wrap, .signature-card {
+  background-color: #ffffff;
+  background-image: linear-gradient(45deg, #e5e7eb 25%, transparent 25%), linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e5e7eb 75%), linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+.signature-preview-wrap { max-width: 620px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; }
+.signature-preview { display: block; max-width: 100%; max-height: 260px; margin: 0 auto; }
+.signature-photo-options { display: flex; flex-direction: column; gap: 12px; }
+.signature-gallery { display: flex; flex-wrap: wrap; gap: 10px; }
+.signature-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 170px;
+  height: 80px;
+  padding: 8px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.signature-card:hover { border-color: var(--primary); }
+.signature-card img { max-width: 100%; max-height: 100%; }
+.sign-selection { align-items: flex-end; gap: 10px 20px; }
+.sign-selection .field { gap: 3px; }
+.sign-selection .field-label { font-size: 0.82rem; color: var(--muted); }
+.sign-selection .slider { width: 150px; height: 28px; }
+
 /* === Modo oscuro: botón de la barra superior ============================== */
 
 .theme-toggle { flex: none; }

@@ -29,6 +29,7 @@ import {
   type IconNode,
 } from 'lucide';
 import { mountCompress } from './compress';
+import { mountCrop } from './crop';
 import { mountEdit } from './edit';
 import { mountImagesToPdf } from './images-to-pdf';
 import { mountMerge } from './merge';
@@ -36,6 +37,8 @@ import { mountOrganize } from './organize';
 import { mountPageNumbers } from './page-numbers';
 import { mountPdfToImages } from './pdf-to-images';
 import { mountProtect } from './protect';
+import { mountRedact } from './redact';
+import { mountSign } from './sign';
 import { mountRepair } from './repair';
 import { mountSplit } from './split';
 import { mountWatermark } from './watermark';
@@ -151,12 +154,12 @@ export const tools: Tool[] = [
     keywords: 'numeros numeracion paginar foliar folio',
   },
   {
-    id: 'crop', section: 'editar', title: 'Recortar PDF', icon: Crop,
+    id: 'crop', section: 'editar', title: 'Recortar PDF', icon: Crop, mount: mountCrop,
     description: 'Deja visible solo una parte de la página.',
     keywords: 'cortar margenes bordes area recorte',
   },
   {
-    id: 'sign', section: 'editar', title: 'Firmar PDF', icon: Signature,
+    id: 'sign', section: 'editar', title: 'Firmar PDF', icon: Signature, mount: mountSign,
     description: 'Pon tu firma dibujada o escaneada sobre el documento.',
     keywords: 'firma firmar rubrica contrato autografo',
   },
@@ -178,7 +181,7 @@ export const tools: Tool[] = [
     keywords: 'contraseña clave cifrar encriptar bloquear candado password',
   },
   {
-    id: 'redact', section: 'seguridad', title: 'Tapar datos', icon: EyeOff,
+    id: 'redact', section: 'seguridad', title: 'Tapar datos', icon: EyeOff, mount: mountRedact,
     description: 'Oculta de verdad la información sensible.',
     keywords: 'censurar ocultar borrar tachar datos sensibles cuenta direccion telefono privado',
   },

@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (15/11/2026):** etapas 1 a 6 terminadas; etapa 7 (Editar PDF) con sus 3 partes hechas (la parte 3 espera la revisión de la usuaria). También se agregó el modo oscuro. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (16/11/2026):** etapas 1 a 7 terminadas, más el modo oscuro; etapa 8 (Firmar, Tapar datos y Recortar PDF) hecha y esperando la revisión de la usuaria. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -122,18 +122,23 @@ Todas cumplen las reglas de privacidad de la sección 1 sin excepciones.
 - **Recomendada:** páginas a imagen a 150 DPI, JPEG 0,7. **Máxima:** 100 DPI, JPEG 0,5. Se avisa que el texto deja de ser seleccionable.
 - Muestra **tamaño original → nuevo y % de reducción** antes de descargar. Si ahorra menos de 1 % o pesa más, lo avisa y recomienda conservar el original ("Descargar de todas formas").
 
-### 4.9 Firmar PDF (etapa 8)
-- Crear la firma **subiendo una foto** (quitar el fondo blanco con umbral ajustable y recortar bordes) o **dibujándola** con mouse o dedo (grosor; negro o azul).
-- Colocarla con el **editor visual** (4.12): mover, cambiar de tamaño con proporción, **girar y recortar** (heredado del editor), varias firmas o la misma en varias páginas.
-- Texto opcional debajo (nombre, cédula o fecha).
-- **No guardar la firma** entre sesiones. Aclarar que es una firma escaneada (imagen), no una firma digital certificada.
+### 4.9 Firmar PDF ✅ (etapa 8)
+- **Crear la firma**, dos formas:
+  - **Dibujarla** con mouse o dedo en un recuadro blanco con línea guía (negro o azul, grosor ajustable, "Deshacer trazo" y "Borrar todo"). Trazos suavizados.
+  - **Subir una foto** (JPG, PNG, WEBP o HEIC): "Quitar fondo" (umbral ajustable, con borde suave) vuelve transparente el papel; color de la tinta como en la foto, negro o azul. Vista previa sobre cuadros (lo transparente se ve a cuadros).
+  - En ambos casos se recortan los bordes vacíos y queda un PNG con fondo transparente.
+- **Colocarla** con el editor visual: aparece en el centro de la página que se está viendo (unos 6 cm de ancho). Mover, cambiar de tamaño con proporción, **girar** (manija, ángulo exacto, 90°) y **recortar** (heredado del editor). Las firmas creadas quedan en "Tus firmas": un toque la vuelve a poner, en la misma o en otra página.
+- **Texto opcional debajo**: nombre, cédula y/o fecha de hoy, centrado bajo la firma (se puede cambiar con doble clic y su tamaño con un control).
+- Cada firma se incrusta **una sola vez** en el PDF aunque se use en muchas páginas.
+- Aviso: *es una firma escaneada (una imagen), no una firma digital certificada; tu firma no se guarda y al salir de la herramienta se borra.*
+- Verificado: posición y giro iguales al editor (0,001 pt) en una página rotada 180°; transparencia conservada (imagen con máscara alfa); el texto debajo es texto real.
 
-### 4.10 Tapar datos (etapa 8)
-- Dibujar **rectángulos negros** (o blancos) con el editor visual; moverlos, redimensionarlos y borrarlos.
-- **Al aplicar, las páginas con rectángulos se convierten en imagen** (200 DPI, rectángulos pintados) para eliminar de verdad el texto de debajo. Las demás páginas quedan intactas.
-- Advertir: "Las páginas censuradas se convierten en imagen; su texto dejará de ser seleccionable."
-- Prueba obligatoria: el texto tapado no debe aparecer al extraer el texto del PDF resultante.
-
+### 4.10 Tapar datos ✅ (etapa 8)
+- Dibujar **recuadros negros** (o blancos) arrastrando, varios seguidos y en varias páginas; moverlos, cambiarles el tamaño, borrarlos y deshacer. Los blancos llevan un borde punteado en el editor para verlos.
+- **Al aplicar, cada página con recuadros se convierte en imagen** (200 DPI, JPEG de calidad 0,9) con los recuadros ya pintados; el texto, las imágenes y los campos de debajo dejan de existir. Las páginas sin recuadros se copian tal cual.
+- El PDF nuevo solo lleva las páginas: sin marcadores, adjuntos ni metadatos del original.
+- Aviso permanente: "Las páginas censuradas se convierten en imagen; su texto dejará de ser seleccionable." Un contador dice cuántas páginas se convertirán.
+- **Prueba hecha:** con un PDF de 5 páginas y recuadros en la página 2, la extracción de texto del resultado no encuentra nada en la página 2; las páginas 1, 3, 4 y 5 conservan su texto.
 ### 4.11 Rellenar formularios PDF (etapa 9)
 - Detectar campos con `pdf-lib` (`getForm()`): texto, casillas, radio y listas.
 - Campos editables sobre el PDF o formulario lateral. Opción **"Aplanar el formulario"**.
@@ -195,10 +200,13 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
 - Antes de descargar, se comprueba que el archivo abre con la contraseña elegida.
 - Advertencia: si se olvida la contraseña, no hay forma de recuperar el archivo.
 
-### 4.15 Recortar PDF (etapa 8)
-- Recuadro con el área a conservar (editor visual); página actual, todas o un rango; páginas rotadas.
-- Advertir: cambia el área visible (CropBox); lo de afuera se oculta pero sigue en el archivo.
-
+### 4.15 Recortar PDF ✅ (etapa 8)
+- Recuadro con el área a conservar (lo de afuera se ve oscurecido, con guías en tercios). Se mueve y se ajusta con las esquinas; no se puede borrar. Botones "Toda la página" y "Márgenes iguales"; muestra el tamaño en milímetros.
+- El recuadro acompaña la página que se está viendo (si la página es más chica, se ajusta a ella).
+- Aplicar a: **esta página, todas o algunas** (rangos como "1-3, 5"). En páginas de otro tamaño se usa la parte del recuadro que cae dentro; si no cae nada, esa página queda igual y se avisa.
+- Cambia el área visible (**CropBox**), también en **páginas rotadas** (el recuadro está en coordenadas de la página tal como se ve y se convierte con `visualToPdf`).
+- Aviso: cambia solo el área visible; lo de afuera se oculta pero sigue en el archivo. Para eliminar información de verdad, "Tapar datos".
+- Verificado en páginas rotadas 0°, 90°, 180° y 270°: la página recortada mide exactamente lo elegido y se ve igual que esa parte del original (diferencias de suavizado en menos del 0,4 % de los píxeles).
 ### 4.16 Reparar PDF ✅
 - Primero qpdf (reconstruye la estructura); si no puede, el lector tolerante de pdf-lib. Se comprueba que el resultado abre.
 - Resultado claro (sin daños, reparado con posibles faltantes, o no se pudo) y miniaturas antes de descargar. Pide la contraseña si hace falta.
@@ -251,7 +259,7 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
    - ✅ Parte 2: imágenes y formas. **Cambio pedido después:** girar elementos y recortar imágenes.
    - ✅ Parte 3: dibujo a mano alzada, resaltador y corrector blanco (falta la revisión de la usuaria).
    - ✅ **Además:** modo oscuro (sección 3).
-8. ⬜ Firmar, Tapar datos y Recortar PDF (reutilizan el editor, incluidos giro y recorte).
+8. ✅ Firmar, Tapar datos y Recortar PDF (reutilizan el editor, incluidos giro y recorte). Falta la revisión de la usuaria.
 9. ⬜ Rellenar formularios y Crear formularios.
 10. ⬜ Mejorar fotos de documentos y Escanear con cámara.
 11. ⬜ Comparar PDF y PDF a texto/Markdown.
@@ -343,6 +351,12 @@ La primera versión es **solo local**. Más adelante se decidirá entre **Fireba
 - **En el PDF cada curva se escribe como la cúbica exactamente equivalente (`C`)**, no como `Q`: pdf-lib convierte `Q` en el operador `v` del PDF, que es otra curva y deformaba el trazo. Uniones y extremos redondeados (las uniones se fijan con `setLineJoin`, porque `drawSvgPath` no tiene esa opción).
 - Resaltador: opacidad 0,4 y modo de mezcla `Multiply` en el PDF; en pantalla, `mix-blend-mode: multiply` en el elemento.
 - Verificado: el trazo del PDF coincide con el del editor con diferencias de 0,013 pt o menos, muestreando 24 puntos por tramo, en una página normal y en una rotada 90°, con trazos girados.
+
+**Etapa 8: cambios en el editor reutilizable**
+- `change()` puede mover un elemento a otra página (lo muestra u oculta según la página que se ve) y hay un aviso `onPageChange`: así el recuadro de Recortar acompaña la página.
+- Opciones nuevas de los tipos de elemento: `removable: false` (sin ✕ ni Suprimir, para el área de recorte) y `updateOnMove` (redibujar mientras se arrastra, para el oscurecido del recorte). `ViewApi` da también el alto de la página.
+- Los recuadros de Tapar datos solo saben pintarse en un canvas (`paint`): nunca se escriben encima del PDF, la página entera pasa a imagen.
+- Firmas: `addPngImage` guarda en memoria una imagen PNG hecha por la app; cada firma se registra una vez y se reutiliza, así el PDF la incrusta una sola vez.
 
 **Interfaz del editor**
 - El campo de ángulo solo aplica lo que la persona escribió (antes, al salir del campo, el número podía aplicarse a otro elemento recién seleccionado).

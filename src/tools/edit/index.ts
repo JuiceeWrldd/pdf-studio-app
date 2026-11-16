@@ -31,7 +31,7 @@ const KINDS = [textKind, imageKind, boxShapeKind, lineKind, inkKind, highlightKi
 /** Aviso del corrector blanco: tapa a la vista, pero no borra. */
 const WHITEOUT_NOTE =
   'El corrector blanco solo tapa a la vista: lo que queda debajo sigue dentro del PDF y se puede copiar, buscar o recuperar. ' +
-  'Para borrar datos de verdad usa "Tapar datos" (próximamente).';
+  'Para borrar datos de verdad usa "Tapar datos".';
 
 const HINTS: Record<ToolId, string> = {
   select: 'Arrastra un elemento para moverlo y usa el círculo de arriba para girarlo (con Shift, de 15° en 15°). Doble clic: cambiar un texto o recortar una imagen.',

@@ -55,6 +55,8 @@ export interface PageEditorOptions {
   onSelect?: (element: EditorElement | null) => void;
   /** Se llama cuando termina una colocación que no se repite. */
   onPlacementEnd?: () => void;
+  /** Se llama cuando se cambia de página (con el número de la página nueva). */
+  onPageChange?: (page: number) => void;
 }
 
 export interface PageEditor {
@@ -160,6 +162,9 @@ export function createPageEditor(pdf: LoadedPdf, options: PageEditorOptions): Pa
     get pageWidth() {
       return pageBox.width;
     },
+    get pageHeight() {
+      return pageBox.height;
+    },
     remember,
     forget,
     change: (id, patch) => change(id, patch),
@@ -244,7 +249,7 @@ export function createPageEditor(pdf: LoadedPdf, options: PageEditorOptions): Pa
       on: { click: (event) => { event.stopPropagation(); remove(id); } },
     }, icon(icons.close));
     remover.addEventListener('pointerdown', (event) => event.stopPropagation());
-    entry.host.append(remover);
+    if (entry.kind.removable !== false) entry.host.append(remover);
     if (entry.kind.rotatable) {
       const rotator = h('span', { class: 'ed-rotate', title: 'Girar (con Shift, de 15° en 15°)', attrs: { 'aria-hidden': 'true' } });
       attachRotate(rotator, id);
@@ -293,6 +298,15 @@ export function createPageEditor(pdf: LoadedPdf, options: PageEditorOptions): Pa
     if (!item) return;
     if (changeOptions.undoable) remember();
     Object.assign(item, patch);
+    // Si cambió de página, se muestra u oculta según la página que se está viendo.
+    const entry = mounted.get(id);
+    if (entry && item.page !== current) {
+      if (selectedId === id) select(null);
+      entry.host.remove();
+      mounted.delete(id);
+    } else if (!entry && item.page === current) {
+      mount(item);
+    }
     refresh(id);
     changed();
     if (id === selectedId) options.onSelect?.(item);
@@ -402,6 +416,7 @@ export function createPageEditor(pdf: LoadedPdf, options: PageEditorOptions): Pa
         item.y = start.y + dy;
         clamp(item);
         place(host, item);
+        if (entry.kind.updateOnMove) entry.view.update(item, scale);
       };
       const end = () => {
         host.removeEventListener('pointermove', move);
@@ -754,7 +769,7 @@ export function createPageEditor(pdf: LoadedPdf, options: PageEditorOptions): Pa
     if (!item) return;
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
-      remove(item.id);
+      if (kinds.get(item.type)?.removable !== false) remove(item.id);
     } else if (event.key === 'Enter') {
       event.preventDefault();
       mounted.get(item.id)?.view.startEditing?.();
@@ -815,6 +830,7 @@ export function createPageEditor(pdf: LoadedPdf, options: PageEditorOptions): Pa
     current = target;
     stage.scrollTop = 0;
     void render();
+    options.onPageChange?.(current);
   }
 
   function setZoom(index: number): void {
