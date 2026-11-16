@@ -1,6 +1,6 @@
 // Editar PDF: editor visual para agregar cosas sobre las páginas.
-// Texto, fecha de hoy, imágenes y formas (rectángulo, círculo, línea y
-// flecha). (Dibujo, resaltador y corrector blanco se agregan en la parte 3.)
+// Texto, fecha de hoy, imágenes, formas (rectángulo, círculo, línea y
+// flecha), dibujo a mano alzada, resaltador y corrector blanco.
 
 import { downloadBytes, formatSize, outputName } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
@@ -10,6 +10,7 @@ import { exportElements } from '../../editor/export';
 import { textKind, todayText, type TextElement } from '../../editor/kinds/text';
 import { addImageFile, clearImages, currentCropSession, imageKind, onCropSession, type CropAspect, type ImageElement } from '../../editor/kinds/image';
 import { rotationControls } from '../../ui/rotation-controls';
+import { highlightKind, HIGHLIGHT_OPACITY, inkFromPoints, inkKind, whiteoutKind, type InkElement, type WhiteoutElement } from '../../editor/kinds/ink';
 import { boxShapeKind, lineFromEndpoints, lineKind, type BoxShapeElement, type LineElement } from '../../editor/kinds/shapes';
 import { IMAGE_EXTENSIONS, IMAGE_MIME_TYPES } from '../../lib/images';
 import { createPageEditor, type PageEditor } from '../../editor/page-editor';
@@ -22,10 +23,15 @@ import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
 
-type ToolId = 'select' | 'text' | 'date' | 'image' | 'rect' | 'ellipse' | 'line' | 'arrow';
+type ToolId = 'select' | 'text' | 'date' | 'image' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'draw' | 'highlight' | 'whiteout';
 type ShapeTool = 'rect' | 'ellipse' | 'line' | 'arrow';
 
-const KINDS = [textKind, imageKind, boxShapeKind, lineKind] as ElementKind[];
+const KINDS = [textKind, imageKind, boxShapeKind, lineKind, inkKind, highlightKind, whiteoutKind] as ElementKind[];
+
+/** Aviso del corrector blanco: tapa a la vista, pero no borra. */
+const WHITEOUT_NOTE =
+  'El corrector blanco solo tapa a la vista: lo que queda debajo sigue dentro del PDF y se puede copiar, buscar o recuperar. ' +
+  'Para borrar datos de verdad usa "Tapar datos" (próximamente).';
 
 const HINTS: Record<ToolId, string> = {
   select: 'Arrastra un elemento para moverlo y usa el círculo de arriba para girarlo (con Shift, de 15° en 15°). Doble clic: cambiar un texto o recortar una imagen.',
@@ -36,6 +42,9 @@ const HINTS: Record<ToolId, string> = {
   ellipse: 'Presiona y arrastra sobre la página para dibujar el círculo u óvalo.',
   line: 'Presiona donde empieza la línea y arrastra hasta donde termina.',
   arrow: 'Presiona donde empieza la flecha y arrastra hasta donde debe apuntar.',
+  draw: 'Presiona y arrastra para dibujar. Puedes hacer varios trazos seguidos; cada uno se mueve y se borra por separado.',
+  highlight: 'Pasa el resaltador por encima del texto. El texto sigue viéndose y se puede seleccionar.',
+  whiteout: 'Presiona y arrastra sobre lo que quieres tapar. Solo tapa a la vista: no borra lo de abajo.',
 };
 
 const SHAPE_TOOLS: ShapeTool[] = ['rect', 'ellipse', 'line', 'arrow'];
@@ -69,6 +78,9 @@ export function mountEdit(root: HTMLElement): () => void {
     ellipse: toolButton('ellipse', 'Círculo', icons.circle),
     line: toolButton('line', 'Línea', icons.line),
     arrow: toolButton('arrow', 'Flecha', icons.arrow),
+    draw: toolButton('draw', 'Dibujar', icons.pen),
+    highlight: toolButton('highlight', 'Resaltador', icons.highlighter),
+    whiteout: toolButton('whiteout', 'Corrector', icons.whiteout),
   };
   // Selector de imágenes (la imagen se lee aquí mismo; no se sube a ningún lado).
   const imageInput = h('input', {
@@ -80,6 +92,7 @@ export function mountEdit(root: HTMLElement): () => void {
   const toolbar = h('div', { class: 'toolbar editor-toolbar', attrs: { role: 'toolbar', 'aria-label': 'Herramientas de edición' } },
     toolButtons.select, toolButtons.text, toolButtons.date, toolButtons.image,
     toolButtons.rect, toolButtons.ellipse, toolButtons.line, toolButtons.arrow,
+    toolButtons.draw, toolButtons.highlight, toolButtons.whiteout,
     h('span', { class: 'toolbar-gap' }),
     undoButton, deleteButton, imageInput,
   );
@@ -122,6 +135,9 @@ export function mountEdit(root: HTMLElement): () => void {
     editor!.change(selected.id, { rotation: angle || undefined }, { undoable: true });
   };
   const textRotation = rotationControls(applyRotation);
+  const drawRotation = rotationControls(applyRotation);
+  const highlightRotation = rotationControls(applyRotation);
+  const whiteoutRotation = rotationControls(applyRotation);
   const shapeRotation = rotationControls(applyRotation);
   const imageRotation = rotationControls(applyRotation);
 
@@ -155,6 +171,51 @@ export function mountEdit(root: HTMLElement): () => void {
   const shapeOptions = h('section', { class: 'panel editor-options' },
     h('h2', { class: 'panel-title', text: 'Opciones de la forma' }),
     h('div', { class: 'options-grid' }, shapeColor.element, thickness.element, fill.element, shapeRotation.element),
+  );
+
+  // --- Opciones del dibujo, el resaltador y el corrector ---
+  // Valen para el elemento seleccionado de ese tipo y para los trazos siguientes.
+  let lastStyleApply = { key: '', time: 0 };
+  const applyStyle = (type: string, patch: Record<string, unknown>) => {
+    const selected = editor?.selected;
+    if (selected?.type !== type) return;
+    const key = `${selected.id}:${Object.keys(patch).join()}`;
+    const now = performance.now();
+    const sameGesture = key === lastStyleApply.key && now - lastStyleApply.time < 1000;
+    lastStyleApply = { key, time: now };
+    editor!.change(selected.id, patch, { undoable: !sameGesture });
+  };
+  const drawColor = colorPicker('Color', [
+    { value: '#000000', label: 'Negro' },
+    { value: '#1d4ed8', label: 'Azul' },
+    { value: '#c81e1e', label: 'Rojo' },
+    { value: '#15803d', label: 'Verde' },
+  ], '#1d4ed8', (value) => applyStyle('ink', { color: value }));
+  const drawThickness = slider('Grosor', { min: 0.5, max: 12, step: 0.5, value: 2, format: (v) => `${String(v).replace('.', ',')} pt` },
+    (value) => applyStyle('ink', { thickness: value }));
+  const drawOptions = h('section', { class: 'panel editor-options' },
+    h('h2', { class: 'panel-title', text: 'Opciones del dibujo' }),
+    h('div', { class: 'options-grid' }, drawColor.element, drawThickness.element, drawRotation.element),
+  );
+  const highlightColor = colorPicker('Color', [
+    { value: '#facc15', label: 'Amarillo' },
+    { value: '#4ade80', label: 'Verde' },
+    { value: '#f472b6', label: 'Rosado' },
+    { value: '#38bdf8', label: 'Celeste' },
+  ], '#facc15', (value) => applyStyle('highlight', { color: value }));
+  const highlightThickness = slider('Grosor', { min: 6, max: 30, step: 1, value: 14, format: (v) => `${v} pt` },
+    (value) => applyStyle('highlight', { thickness: value }));
+  const highlightOptions = h('section', { class: 'panel editor-options' },
+    h('h2', { class: 'panel-title', text: 'Opciones del resaltador' }),
+    h('div', { class: 'options-grid' }, highlightColor.element, highlightThickness.element, highlightRotation.element),
+  );
+  const whiteoutColor = colorPicker('Color', [
+    { value: '#ffffff', label: 'Blanco' },
+  ], '#ffffff', (value) => applyStyle('whiteout', { color: value }));
+  const whiteoutOptions = h('section', { class: 'panel editor-options' },
+    h('h2', { class: 'panel-title', text: 'Opciones del corrector' }),
+    h('div', { class: 'options-grid' }, whiteoutColor.element, whiteoutRotation.element),
+    h('p', { class: 'notice notice-warn whiteout-note', text: WHITEOUT_NOTE, attrs: { role: 'note' } }),
   );
 
   // --- Opciones de la imagen: giro y recorte ---
@@ -199,7 +260,8 @@ export function mountEdit(root: HTMLElement): () => void {
   // Las opciones van en un espacio de alto fijo: al cambiar de herramienta la
   // página no se mueve (si se moviera, el clic caería en otro lugar).
   const noOptions = h('p', { class: 'editor-options-empty', text: 'Elige una herramienta o selecciona un elemento para ver sus opciones (color, tamaño, grosor…).' });
-  const optionsSlot = h('div', { class: 'editor-options-slot' }, textOptions, shapeOptions, imageOptions, noOptions);
+  const optionsSlot = h('div', { class: 'editor-options-slot' },
+    textOptions, shapeOptions, imageOptions, drawOptions, highlightOptions, whiteoutOptions, noOptions);
 
   const saveButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
     icon(icons.download), 'Guardar cambios y descargar');
@@ -243,6 +305,10 @@ export function mountEdit(root: HTMLElement): () => void {
       imageInput.click();
     } else if ((SHAPE_TOOLS as string[]).includes(tool)) {
       startShape(tool as ShapeTool);
+    } else if (tool === 'draw' || tool === 'highlight') {
+      startStroke(tool);
+    } else if (tool === 'whiteout') {
+      startWhiteout();
     }
     refresh();
   }
@@ -279,6 +345,50 @@ export function mountEdit(root: HTMLElement): () => void {
           const h = shape === 'ellipse' ? DEFAULT_SHAPE.w : DEFAULT_SHAPE.h;
           editor!.change(id, { x: start.x, y: start.y, w: DEFAULT_SHAPE.w, h });
         }
+      },
+    });
+  }
+
+  /**
+   * Dibujo y resaltador: cada trazo (presionar, mover, soltar) es un elemento.
+   * La herramienta sigue activa para hacer varios trazos seguidos.
+   */
+  function startStroke(which: 'draw' | 'highlight'): void {
+    const type: InkElement['type'] = which === 'draw' ? 'ink' : 'highlight';
+    const style = () =>
+      which === 'draw'
+        ? { color: drawColor.value, thickness: drawThickness.value, opacity: 1 }
+        : { color: highlightColor.value, thickness: highlightThickness.value, opacity: HIGHLIGHT_OPACITY };
+    let thicknessNow = 0;
+    editor!.startPlacement({
+      mode: 'stroke',
+      repeat: true,
+      onStart: (point) => {
+        const current = style();
+        thicknessNow = current.thickness;
+        return editor!.add<InkElement>({ type, page: point.page, ...current, ...inkFromPoints([point], current.thickness) }).id;
+      },
+      onMove: (id, points) => editor!.change(id, inkFromPoints(points, thicknessNow)),
+      // Al terminar el trazo no queda seleccionado: así no aparecen manijas encima mientras se dibuja.
+      onEnd: () => editor!.select(null),
+    });
+  }
+
+  /** Corrector: se presiona y se arrastra, como un rectángulo. */
+  function startWhiteout(): void {
+    const boxFrom = (a: PagePoint, b: PagePoint) => ({
+      x: Math.min(a.x, b.x),
+      y: Math.min(a.y, b.y),
+      w: Math.max(1, Math.abs(b.x - a.x)),
+      h: Math.max(1, Math.abs(b.y - a.y)),
+    });
+    editor!.startPlacement({
+      mode: 'drag',
+      onStart: (point) =>
+        editor!.add<WhiteoutElement>({ type: 'whiteout', page: point.page, color: whiteoutColor.value, ...boxFrom(point, point) }).id,
+      onDrag: (id, start, point) => editor!.change(id, boxFrom(start, point)),
+      onEnd: (id, start, _point, moved) => {
+        if (!moved) editor!.change(id, { x: start.x, y: start.y, w: DEFAULT_SHAPE.w, h: 20 });
       },
     });
   }
@@ -323,6 +433,11 @@ export function mountEdit(root: HTMLElement): () => void {
     // Las líneas y flechas no tienen relleno.
     fill.element.hidden = lineSelected || tool === 'line' || tool === 'arrow';
     const showImage = selected?.type === 'image';
+    // Con una herramienta de dibujo activa manda la herramienta; si no, el elemento seleccionado.
+    const placing = tool !== 'select';
+    const showDraw = tool === 'draw' || (!placing && selected?.type === 'ink');
+    const showHighlight = tool === 'highlight' || (!placing && selected?.type === 'highlight');
+    const showWhiteout = tool === 'whiteout' || selected?.type === 'whiteout';
     const cropping = currentCropSession() !== null;
     // Las líneas y flechas se giran moviendo sus extremos.
     shapeRotation.element.hidden = lineSelected || tool === 'line' || tool === 'arrow';
@@ -332,7 +447,10 @@ export function mountEdit(root: HTMLElement): () => void {
     textOptions.classList.toggle('is-off', !showText);
     shapeOptions.classList.toggle('is-off', !showShape);
     imageOptions.classList.toggle('is-off', !showImage);
-    noOptions.classList.toggle('is-off', showText || showShape || showImage);
+    drawOptions.classList.toggle('is-off', !showDraw);
+    highlightOptions.classList.toggle('is-off', !showHighlight);
+    whiteoutOptions.classList.toggle('is-off', !showWhiteout);
+    noOptions.classList.toggle('is-off', showText || showShape || showImage || showDraw || showHighlight || showWhiteout);
   }
 
   const loader = createPdfLoader({
@@ -354,9 +472,9 @@ export function mountEdit(root: HTMLElement): () => void {
             onSelect: (selected) => {
               // Las opciones muestran las del elemento seleccionado.
               const angle = selected?.rotation ?? 0;
-              textRotation.set(angle);
-              shapeRotation.set(angle);
-              imageRotation.set(angle);
+              for (const control of [textRotation, shapeRotation, imageRotation, drawRotation, highlightRotation, whiteoutRotation]) {
+                control.set(angle);
+              }
               if (selected?.type === 'text') {
                 const text = selected as TextElement;
                 family.set(text.family);
@@ -369,6 +487,16 @@ export function mountEdit(root: HTMLElement): () => void {
                 shapeColor.set(shape.color);
                 thickness.set(shape.thickness);
                 if (shape.type === 'shape') fill.set(shape.fill);
+              } else if (selected?.type === 'ink') {
+                const ink = selected as InkElement;
+                drawColor.set(ink.color);
+                drawThickness.set(ink.thickness);
+              } else if (selected?.type === 'highlight') {
+                const ink = selected as InkElement;
+                highlightColor.set(ink.color);
+                highlightThickness.set(ink.thickness);
+              } else if (selected?.type === 'whiteout') {
+                whiteoutColor.set((selected as WhiteoutElement).color);
               }
               refresh();
             },
@@ -399,6 +527,7 @@ export function mountEdit(root: HTMLElement): () => void {
     editor.select(null); // termina cualquier texto que se esté escribiendo
     const elements = structuredClone(editor.elements) as typeof editor.elements;
     if (elements.length === 0) return;
+    const hasWhiteout = elements.some((element) => element.type === 'whiteout');
 
     void run('Guardando los cambios', async (report) => {
       const doc = await openForEdit(current.bytes);
@@ -410,6 +539,9 @@ export function mountEdit(root: HTMLElement): () => void {
       downloadBytes(bytes, name);
       const count = elements.length;
       return `Listo: se descargó "${name}" con ${count} ${count === 1 ? 'elemento agregado' : 'elementos agregados'} (${formatSize(bytes.length)}).`;
+    }).then(() => {
+      // Se recuerda al descargar, por si el corrector se usó para ocultar datos.
+      if (hasWhiteout && messages.querySelector('.notice-ok')) messages.append(notice('warn', WHITEOUT_NOTE));
     });
   });
 

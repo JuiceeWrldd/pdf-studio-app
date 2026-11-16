@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (15/11/2026):** etapas 1 a 6 terminadas; etapa 7 (Editar PDF) en curso, con las partes 1 y 2 terminadas y la parte 3 pendiente. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (15/11/2026):** etapas 1 a 6 terminadas; etapa 7 (Editar PDF) con sus 3 partes hechas (la parte 3 espera la revisión de la usuaria). También se agregó el modo oscuro. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -169,17 +169,20 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
 - Rectángulo y círculo/óvalo (se dibujan arrastrando; color, grosor y relleno opcional).
 - Línea y flecha (se dibujan arrastrando; una manija en cada extremo; se tocan solo sobre la línea, no en toda su caja).
 
-**Girar** ✅ (imágenes, rectángulos, círculos y cuadros de texto; las líneas y flechas se giran moviendo sus extremos)
+**Girar** ✅ (imágenes, rectángulos, círculos, cuadros de texto, dibujos, resaltados y correctores; las líneas y flechas se giran moviendo sus extremos)
 - Manija de giro (un círculo arriba del elemento) para girarlo alrededor de su centro.
 - Se pega a 0°, 45°, 90°… si está a menos de 4°; con **Shift**, de 15° en 15°.
 - Campo con el **ángulo exacto** y botones para girar **90°** a la izquierda y a la derecha.
 - Las manijas de tamaño funcionan bien con el elemento girado (la esquina o lado opuesto queda fijo) y se selecciona haciendo clic sobre su forma girada.
 - El PDF queda idéntico al editor, también en páginas que ya vienen rotadas (ver sección 10).
 
-**Parte 3 (pendiente)**
-- **Dibujo a mano alzada** con mouse o dedo (color y grosor).
-- **Resaltador:** franja semitransparente (amarillo por defecto).
-- **Corrector blanco:** rectángulo blanco opaco. Advertir que **solo tapa a la vista**; para eliminar información de verdad se usa "Tapar datos".
+**Dibujo, resaltador y corrector (parte 3)** ✅
+- **Dibujar:** a mano alzada con mouse o dedo. Colores negro, azul (por defecto), rojo, verde u otro; grosor de 0,5 a 12 pt. La herramienta queda activa para hacer varios trazos seguidos; **cada trazo es un elemento** que se mueve, gira, cambia de tamaño (manteniendo la proporción, para que una firma no se deforme) y se borra por separado. Deshacer quita el último trazo completo.
+- **Resaltador:** franja semitransparente (40 %) en amarillo (por defecto), verde, rosado o celeste; grosor de 6 a 30 pt. Se mezcla en modo **"multiplicar"**, en pantalla y en el PDF, para que el texto de abajo siga viéndose oscuro. Se puede alargar sin que cambie su alto.
+- Mientras Dibujar o Resaltador están activos, lo ya colocado no se selecciona al tocarlo: se puede dibujar encima.
+- Con el dedo, mientras hay una herramienta de trazo, corrector o forma activa, arrastrar sobre la página dibuja en vez de desplazarla. Con Texto o Seleccionar el dedo sí desplaza.
+- **Corrector blanco:** rectángulo de color sin borde (blanco por defecto; se puede elegir otro color si el papel no es blanco). En el editor lleva un borde punteado para encontrarlo; ese borde no va al PDF.
+- **Aviso del corrector:** en sus opciones y otra vez al descargar: *solo tapa a la vista; lo de abajo sigue dentro del PDF y se puede copiar, buscar o recuperar. Para borrar datos de verdad, "Tapar datos".*
 
 ### 4.13 Mejorar fotos de documentos (etapa 10)
 - Integrado en Imágenes a PDF ("Mejorar foto") y como herramienta independiente.
@@ -246,7 +249,8 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 7. ⏳ Editar PDF, por partes:
    - ✅ Parte 1: editor reutilizable, texto y fecha. **Cambios pedidos después:** PT Serif sin subconjunto y prueba automática de fuentes; elementos que no salen de la página; cuadros de texto con ancho ajustable, ajuste de línea y alineación.
    - ✅ Parte 2: imágenes y formas. **Cambio pedido después:** girar elementos y recortar imágenes.
-   - ⬜ Parte 3: dibujo a mano alzada, resaltador y corrector blanco.
+   - ✅ Parte 3: dibujo a mano alzada, resaltador y corrector blanco (falta la revisión de la usuaria).
+   - ✅ **Además:** modo oscuro (sección 3).
 8. ⬜ Firmar, Tapar datos y Recortar PDF (reutilizan el editor, incluidos giro y recorte).
 9. ⬜ Rellenar formularios y Crear formularios.
 10. ⬜ Mejorar fotos de documentos y Escanear con cámara.
@@ -332,6 +336,13 @@ La primera versión es **solo local**. Más adelante se decidirá entre **Fireba
 - `color-scheme` hace que los controles del navegador (casillas, campos de número, selector de color, barras de desplazamiento) también se vean oscuros. El color de la barra del navegador en el celular (`theme-color`) tiene una versión para cada modo en `index.html`.
 - En oscuro el color principal es un verde azulado claro con texto oscuro encima (el original con texto blanco tenía poco contraste sobre fondo oscuro).
 - Verificado con un cálculo automático de contraste sobre todos los textos visibles de cada herramienta (mínimo 4,5:1, o 3:1 en letra grande), en oscuro y en claro, en computador y en vista de celular, con archivos cargados, avisos y errores a la vista. Íconos, selección del editor y foco: más de 3:1.
+
+**Dibujo y resaltador**
+- Cada trazo guarda sus puntos como **fracciones de su caja** (con medio grosor de margen), así se estira al cambiar el tamaño de la caja; el grosor no cambia. Se toman también los puntos intermedios que el navegador agrupa (`getCoalescedEvents`) y se descartan los que están a menos de 1,5 px del anterior.
+- **Suavizado:** curvas cuadráticas que usan cada punto como control y terminan en el punto medio con el siguiente (`smoothPath` en `src/editor/kinds/ink.ts`). En pantalla se dibujan como SVG `Q`.
+- **En el PDF cada curva se escribe como la cúbica exactamente equivalente (`C`)**, no como `Q`: pdf-lib convierte `Q` en el operador `v` del PDF, que es otra curva y deformaba el trazo. Uniones y extremos redondeados (las uniones se fijan con `setLineJoin`, porque `drawSvgPath` no tiene esa opción).
+- Resaltador: opacidad 0,4 y modo de mezcla `Multiply` en el PDF; en pantalla, `mix-blend-mode: multiply` en el elemento.
+- Verificado: el trazo del PDF coincide con el del editor con diferencias de 0,013 pt o menos, muestreando 24 puntos por tramo, en una página normal y en una rotada 90°, con trazos girados.
 
 **Interfaz del editor**
 - El campo de ángulo solo aplica lo que la persona escribió (antes, al salir del campo, el número podía aplicarse a otro elemento recién seleccionado).

@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> El proyecto se construye por etapas. Estado actual: etapas 1 a 6 terminadas y etapa 7 (Editar PDF) en curso. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
+> El proyecto se construye por etapas. Estado actual: etapas 1 a 7 terminadas (la parte 3 de Editar PDF espera revisión) y modo oscuro. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
 
 ## Cómo instalar y ejecutar
 
@@ -55,7 +55,7 @@ npm run test:fonts
 | Convertir | Imágenes a PDF (JPG, PNG, WEBP, HEIC) | Lista |
 | Convertir | PDF a imágenes (JPG o PNG; 72, 150 o 300 DPI) | Lista |
 | Convertir | PDF a texto, Escanear con cámara, Mejorar fotos de documentos | Pendientes |
-| Editar | Editar PDF: textos, fecha, imágenes, formas, girar y recortar | Lista (falta dibujo, resaltador y corrector blanco) |
+| Editar | Editar PDF: textos, fecha, imágenes, formas, dibujo, resaltador, corrector, girar y recortar | Lista |
 | Editar | Marca de agua (con opción no removible) | Lista |
 | Editar | Numerar páginas | Lista |
 | Editar | Recortar PDF, Firmar PDF, Rellenar y Crear formularios | Pendientes |
@@ -76,6 +76,9 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
   - Los círculos de las **esquinas** cambian el tamaño de la letra.
   - Hay tres fuentes, colores, negrita y alineación: izquierda, centro, derecha y justificado.
 - **Girar:** arrastra el círculo que aparece arriba del elemento (con Shift, de 15° en 15°), escribe el ángulo exacto en "Giro" o usa los botones de 90°.
+- **Dibujar:** elige "Dibujar" y arrastra sobre la página (con el mouse o el dedo). Puedes hacer varios trazos seguidos; cada uno se mueve y se borra por separado.
+- **Resaltador:** pásalo por encima del texto; el texto sigue viéndose y se puede seleccionar.
+- **Corrector:** arrastra sobre lo que quieres tapar. **Ojo: solo tapa a la vista.** Lo de abajo sigue dentro del PDF y alguien podría copiarlo o recuperarlo. Para datos sensibles (cédula, cuentas) espera la herramienta "Tapar datos".
 - **Recortar una imagen:** doble clic sobre ella o botón "Recortar". Ajusta el marco, elige una proporción si quieres y presiona "Aplicar" (o Esc para cancelar).
 - **Deshacer:** botón "Deshacer" o Ctrl+Z. **Borrar:** la ✕ roja, la tecla Suprimir o el botón "Borrar".
 - **Guardar:** "Guardar cambios y descargar". El PDF queda igual a lo que ves en el editor.
@@ -140,6 +143,7 @@ Para comprobarlo tú misma:
 - **PT Serif sin subconjunto.** pdf-lib/fontkit daña PT Serif normal al incrustarla solo con las letras usadas (en el PDF faltaban todas las letras). Por eso PT Serif (normal y negrita) se incrusta completa y las demás fuentes en subconjunto. La configuración está en `src/lib/font-subset.ts` y la comparten la app y la prueba de fuentes.
 - **Medición de texto con pdf-lib.** Para que los cortes de línea sean iguales en el editor y en el PDF, el ancho de cada palabra se mide con `widthOfTextAtSize` de la misma fuente que se incrusta, y un único cálculo (`text-layout.ts`) sirve a la vista y a la exportación.
 - **Giro y páginas rotadas.** El editor trabaja en coordenadas de la página tal como se ve y gira cada elemento alrededor de su centro. pdf-lib gira imágenes y rectángulos desde su esquina inferior izquierda, así que se le pasa esa esquina ya girada y se suma el giro propio de la página (`pdf-geometry.ts`).
+- **Trazos iguales en el PDF.** Dibujo y resaltador usan una ruta suavizada; en el PDF cada curva se escribe como cúbica (`C`) porque pdf-lib convierte `Q` en otra curva. El resaltador usa modo de mezcla "multiplicar".
 - **Recorte privado.** La imagen completa solo vive en memoria mientras se edita; al exportar se incrusta una imagen nueva con los píxeles visibles.
 - **PDF protegidos con qpdf (WebAssembly)** en un worker que se carga al abrir la app y no escribe nada en la consola.
 - **Sin conexión.** Al abrir la app se cargan en memoria qpdf, el conversor HEIC, las fuentes y el worker de pdf.js.

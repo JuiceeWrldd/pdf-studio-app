@@ -1155,6 +1155,27 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
   .ed-crop-handle { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
 }
 
+/* === Etapa 7, parte 3: dibujo, resaltador y corrector blanco ============== */
+
+/* Mientras se dibuja, lo ya colocado no se toca: se puede dibujar encima. */
+.editor-layer.is-drawing .ed-el,
+.editor-layer.is-drawing .ed-el * { pointer-events: none !important; }
+.editor-layer.is-drawing { cursor: crosshair; }
+/* Con el dedo, arrastrar sobre la página dibuja (no desplaza) mientras hay una
+   herramienta de trazo o de forma activa. Con Texto o Seleccionar sí desplaza. */
+.editor-layer.is-drag-placing { touch-action: none; }
+
+/* El resaltador se mezcla con la página ("multiplicar"), igual que en el PDF. */
+.ed-el-highlight { mix-blend-mode: multiply; }
+
+/* Corrector: un recuadro de color. Sobre papel blanco no se vería, así que en
+   el editor lleva un borde punteado (solo en pantalla, no va al PDF). */
+.ed-whiteout { position: absolute; inset: 0; }
+.ed-el-whiteout { outline: 1px dashed rgba(71, 85, 105, 0.75); outline-offset: 0; }
+.ed-el-whiteout:hover { outline-color: var(--sel-soft); }
+
+.whiteout-note { max-width: 46em; }
+
 /* === Modo oscuro: botón de la barra superior ============================== */
 
 .theme-toggle { flex: none; }

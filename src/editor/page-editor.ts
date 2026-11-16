@@ -19,6 +19,11 @@ import type { EditorElement, ElementKind, ElementView, PagePoint, Point, ViewApi
  * - 'drag': se presiona y se arrastra (formas): onStart crea el elemento y
  *   devuelve su id; onDrag lo va ajustando; onEnd termina (moved = false si
  *   solo fue un clic, para darle un tamaño por defecto).
+ * - 'stroke': trazo a mano alzada (dibujo, resaltador). El editor junta los
+ *   puntos por donde pasa el mouse o el dedo; onStart crea el elemento con el
+ *   primer punto, onMove lo actualiza con todos los puntos y onEnd termina.
+ *   Mientras está activo, los elementos ya colocados no se seleccionan al
+ *   tocarlos: así se puede dibujar encima de ellos.
  */
 export type Placement =
   | {
@@ -33,6 +38,13 @@ export type Placement =
       onStart(point: PagePoint): string;
       onDrag(id: string, start: PagePoint, point: PagePoint): void;
       onEnd?(id: string, start: PagePoint, point: PagePoint, moved: boolean): void;
+    }
+  | {
+      mode: 'stroke';
+      repeat?: boolean;
+      onStart(point: PagePoint): string;
+      onMove(id: string, points: PagePoint[]): void;
+      onEnd?(id: string, points: PagePoint[]): void;
     };
 
 export interface PageEditorOptions {
@@ -76,6 +88,8 @@ const SHIFT_STEP = 15;
 const MAX_UNDO = 100;
 /** Con zoom 100 %, la página se ajusta al ancho disponible, hasta este máximo de px por punto. */
 const MAX_FIT = 1.6;
+/** En un trazo, un punto nuevo se guarda si está al menos a esta distancia (px de pantalla) del anterior. */
+const STROKE_STEP = 1.5;
 
 interface Mounted {
   host: HTMLElement;
@@ -626,7 +640,7 @@ export function createPageEditor(pdf: LoadedPdf, options: PageEditorOptions): Pa
     const finish = () => {
       if (!active.repeat) {
         placement = null;
-        layer.classList.remove('is-placing');
+        layer.classList.remove('is-placing', 'is-drawing', 'is-drag-placing');
         options.onPlacementEnd?.();
       }
     };
@@ -638,6 +652,36 @@ export function createPageEditor(pdf: LoadedPdf, options: PageEditorOptions): Pa
       }
       active.onPlace(point);
       if (!active.repeat) options.onPlacementEnd?.();
+      return;
+    }
+
+    if (active.mode === 'stroke') {
+      // Trazo: se juntan los puntos (incluidos los intermedios que el navegador agrupa).
+      const id = active.onStart(point);
+      const points: PagePoint[] = [point];
+      layer.setPointerCapture(event.pointerId);
+      const move = (moveEvent: PointerEvent) => {
+        const samples = moveEvent.getCoalescedEvents?.() ?? [];
+        let added = false;
+        for (const sample of samples.length ? samples : [moveEvent]) {
+          const next = pointAt(sample.clientX, sample.clientY);
+          const last = points[points.length - 1];
+          if (Math.hypot(next.x - last.x, next.y - last.y) * scale < STROKE_STEP) continue;
+          points.push(next);
+          added = true;
+        }
+        if (added) active.onMove(id, points);
+      };
+      const end = () => {
+        layer.removeEventListener('pointermove', move);
+        layer.removeEventListener('pointerup', end);
+        layer.removeEventListener('pointercancel', end);
+        active.onEnd?.(id, points);
+        finish();
+      };
+      layer.addEventListener('pointermove', move);
+      layer.addEventListener('pointerup', end);
+      layer.addEventListener('pointercancel', end);
       return;
     }
 
@@ -669,11 +713,14 @@ export function createPageEditor(pdf: LoadedPdf, options: PageEditorOptions): Pa
     select(null);
     placement = next;
     layer.classList.add('is-placing');
+    layer.classList.toggle('is-drawing', next.mode === 'stroke');
+    // Con el dedo: mientras se dibuja o se arrastra una forma, el dedo dibuja en vez de desplazar.
+    layer.classList.toggle('is-drag-placing', next.mode !== 'click');
   }
 
   function cancelPlacement(): void {
     placement = null;
-    layer.classList.remove('is-placing');
+    layer.classList.remove('is-placing', 'is-drawing', 'is-drag-placing');
   }
 
   // --- Teclado ---------------------------------------------------------------------------
