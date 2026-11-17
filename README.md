@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> El proyecto se construye por etapas. Estado actual: etapas 1 a 9 terminadas (la etapa 9 espera revisión) y modo oscuro. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
+> El proyecto se construye por etapas. Estado actual: etapas 1 a 9 terminadas y modo oscuro (las etapas 8 y 9 esperan revisión). Sigue la etapa 10: Mejorar fotos y Escanear con cámara. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
 
 ## Cómo instalar y ejecutar
 
@@ -72,7 +72,7 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
 
 ## Cómo usar Editar PDF
 
-- **Elegir una herramienta:** Texto, Fecha de hoy, Imagen, Rectángulo, Círculo, Línea o Flecha. Después de colocar algo, la app vuelve sola a "Seleccionar".
+- **Elegir una herramienta:** Texto, Fecha de hoy, Imagen, Rectángulo, Círculo, Línea, Flecha, Dibujar, Resaltador o Corrector. Después de colocar una imagen, fecha o forma, la app vuelve sola a "Seleccionar"; Texto, Dibujar y Resaltador quedan activas para seguir.
 - **Mover:** arrastra el elemento. Nada se puede sacar de la página.
 - **Texto:** haz clic en la página y escribe; Enter hace un salto de línea; haz clic afuera para terminar. Doble clic para volver a cambiarlo.
   - Los óvalos de los **lados** cambian el ancho del cuadro (el texto se acomoda en varias líneas).
@@ -81,7 +81,7 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
 - **Girar:** arrastra el círculo que aparece arriba del elemento (con Shift, de 15° en 15°), escribe el ángulo exacto en "Giro" o usa los botones de 90°.
 - **Dibujar:** elige "Dibujar" y arrastra sobre la página (con el mouse o el dedo). Puedes hacer varios trazos seguidos; cada uno se mueve y se borra por separado.
 - **Resaltador:** pásalo por encima del texto; el texto sigue viéndose y se puede seleccionar.
-- **Corrector:** arrastra sobre lo que quieres tapar. **Ojo: solo tapa a la vista.** Lo de abajo sigue dentro del PDF y alguien podría copiarlo o recuperarlo. Para datos sensibles (cédula, cuentas) espera la herramienta "Tapar datos".
+- **Corrector:** arrastra sobre lo que quieres tapar. **Ojo: solo tapa a la vista.** Lo de abajo sigue dentro del PDF y alguien podría copiarlo o recuperarlo. Para datos sensibles (cédula, cuentas) usa la herramienta "Tapar datos".
 - **Recortar una imagen:** doble clic sobre ella o botón "Recortar". Ajusta el marco, elige una proporción si quieres y presiona "Aplicar" (o Esc para cancelar).
 - **Deshacer:** botón "Deshacer" o Ctrl+Z. **Borrar:** la ✕ roja, la tecla Suprimir o el botón "Borrar".
 - **Guardar:** "Guardar cambios y descargar". El PDF queda igual a lo que ves en el editor.
@@ -114,6 +114,8 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
 - No se guarda nada en el navegador: ni localStorage, ni IndexedDB, ni cookies. Las imágenes que insertas en el editor se borran al salir.
 - Los PDF que generas salen sin autor ni título, con fechas nuevas y con "PDF Studio" como programa creador.
 - Si **recortas una imagen** en el editor, el PDF guarda solo la parte que se ve; lo recortado no queda escondido dentro del archivo.
+- **Tapar datos** convierte en imagen las páginas tapadas: lo que estaba debajo deja de existir en el archivo.
+- Tu **firma** solo vive en la memoria mientras usas "Firmar PDF"; al salir se borra.
 
 Para comprobarlo tú misma:
 
@@ -127,6 +129,10 @@ Para comprobarlo tú misma:
 - La compresión es menor que la de servicios en línea. Los niveles Recomendada y Máxima convierten las páginas en imagen (el texto deja de ser seleccionable).
 - Al unir, separar u organizar, los campos de formulario rellenables del PDF original pueden perderse.
 - La fuente "Clásica" (PT Serif) hace que el PDF pese unos 100 KB más, porque se incrusta completa (ver notas técnicas).
+- **Recortar PDF** y el **corrector** de Editar PDF solo ocultan a la vista; para borrar de verdad está "Tapar datos".
+- **Firmar PDF** pone una imagen de tu firma; no es una firma digital certificada.
+- Los formularios en formato **XFA** (antiguo de Adobe) no se pueden llenar aquí.
+- **Tapar datos** convierte las páginas tapadas en imagen: pesan más y su texto ya no se puede seleccionar.
 - Archivos muy grandes dependen de la memoria disponible en tu computador.
 
 ## Próximos pasos
@@ -145,12 +151,12 @@ Para comprobarlo tú misma:
 
 ### Estructura
 - `src/tools/<herramienta>/`: una carpeta por herramienta.
-- `src/editor/`: editor visual reutilizable. Lo usa Editar PDF y lo usarán Firmar, Tapar datos y Recortar PDF.
+- `src/editor/`: editor visual reutilizable. Lo usan Editar PDF, Firmar PDF, Tapar datos, Recortar PDF y Crear formularios.
   - `page-editor.ts`: página, zoom, seleccionar, mover, manijas de tamaño y de giro, Deshacer, límites de la página.
-  - `kinds/`: cada tipo de elemento (texto, imagen, formas) sabe dibujarse en pantalla y exportarse al PDF.
+  - `kinds/`: cada tipo de elemento (texto, imagen, formas, dibujo y resaltador, recuadros de Tapar datos, área de recorte, campos de formulario) sabe dibujarse en pantalla y exportarse al PDF.
   - `text-layout.ts`: cálculo de líneas de los cuadros de texto.
   - `pdf-geometry.ts`: conversión de cajas giradas a coordenadas del PDF.
-- `src/lib/`: utilidades (abrir y guardar PDF, descargas, miniaturas, fuentes, qpdf, imágenes…).
+- `src/lib/`: utilidades (abrir y guardar PDF, descargas, miniaturas, fuentes, qpdf, imágenes, formularios…).
 - `src/ui/`: componentes de interfaz.
 - `scripts/`: archivos de prueba y pruebas automáticas.
 
@@ -160,6 +166,9 @@ Para comprobarlo tú misma:
 - **Giro y páginas rotadas.** El editor trabaja en coordenadas de la página tal como se ve y gira cada elemento alrededor de su centro. pdf-lib gira imágenes y rectángulos desde su esquina inferior izquierda, así que se le pasa esa esquina ya girada y se suma el giro propio de la página (`pdf-geometry.ts`).
 - **Trazos iguales en el PDF.** Dibujo y resaltador usan una ruta suavizada; en el PDF cada curva se escribe como cúbica (`C`) porque pdf-lib convierte `Q` en otra curva. El resaltador usa modo de mezcla "multiplicar".
 - **Recorte privado.** La imagen completa solo vive en memoria mientras se edita; al exportar se incrusta una imagen nueva con los píxeles visibles.
+- **Tapar datos de verdad.** Los recuadros no se escriben encima del PDF: cada página tapada se vuelve una imagen de 200 DPI con los recuadros pintados, y el PDF nuevo solo lleva las páginas.
+- **Recortar PDF** cambia el área visible (CropBox) convirtiendo el recuadro con `visualToPdf`, así funciona en páginas rotadas.
+- **Formularios.** Los valores se dibujan con la fuente estándar del PDF (Helvetica) y solo si falta un carácter se incrusta Liberation Sans completa. Las opciones con lista `/Opt` se emparejan por posición. A los campos de varias líneas con letra automática o exagerada se les pone un tamaño que cabe. Los campos creados se corrigen después de `addToPage` (tamaño exacto y giro de la página).
 - **PDF protegidos con qpdf (WebAssembly)** en un worker que se carga al abrir la app y no escribe nada en la consola.
 - **Sin conexión.** Al abrir la app se cargan en memoria qpdf, el conversor HEIC, las fuentes y el worker de pdf.js.
 - **Modo oscuro:** todos los colores son variables CSS en `src/styles.css`; el modo oscuro las redefine con `prefers-color-scheme` o con el atributo `data-theme` que pone el botón (`src/ui/theme-toggle.ts`). Nada se guarda. Las páginas de PDF, miniaturas y vistas previas no cambian de color.
@@ -167,6 +176,6 @@ Para comprobarlo tú misma:
 
 ### Pruebas
 - `npm run test:fonts`: genera un PDF con cada fuente y peso, lo dibuja con pdf.js y compara **letra por letra** contra el archivo de la fuente. Falla si alguna letra no aparece o sale como un recuadro.
-- `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas) fotos (horizontal, con EXIF girada, grande, PNG transparente) y un PDF con formulario.
-- Cada etapa se ha verificado con descargas reales y comparando con números el editor contra el PDF descargado (posiciones de texto y esquinas de imágenes, en páginas normales y rotadas).
+- `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas), fotos (horizontal, con EXIF girada, grande, PNG transparente) y un PDF con formulario.
+- Cada etapa se ha verificado comparando con números el editor contra el PDF resultante (posiciones de texto, esquinas de imágenes, trazos, recortes y campos, en páginas normales y rotadas), casi siempre con descargas reales. El detalle y lo que falta probar están en `INSTRUCCIONES_PDF_Studio.md` (secciones 7 y 11).
 - Pendientes (etapa 12): pruebas con Playwright y prueba sin conexión de toda la app.

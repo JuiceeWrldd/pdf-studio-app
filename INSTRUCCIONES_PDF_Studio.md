@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (16/11/2026):** etapas 1 a 8 terminadas, más el modo oscuro; etapa 9 (Rellenar y Crear formularios) hecha y esperando la revisión de la usuaria. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (17/11/2026):** etapas 1 a 9 terminadas, más el modo oscuro. Las etapas 7 (parte 3), 8 y 9 esperan la revisión de la usuaria. Sigue la etapa 10 (Mejorar fotos y Escanear con cámara). El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -139,6 +139,7 @@ Todas cumplen las reglas de privacidad de la sección 1 sin excepciones.
 - El PDF nuevo solo lleva las páginas: sin marcadores, adjuntos ni metadatos del original.
 - Aviso permanente: "Las páginas censuradas se convierten en imagen; su texto dejará de ser seleccionable." Un contador dice cuántas páginas se convertirán.
 - **Prueba hecha:** con un PDF de 5 páginas y recuadros en la página 2, la extracción de texto del resultado no encuentra nada en la página 2; las páginas 1, 3, 4 y 5 conservan su texto.
+
 ### 4.11 Rellenar formularios PDF ✅ (etapa 9)
 - Detecta los campos con `pdf-lib` (`getForm()`): texto (una o varias líneas, con largo máximo), casillas, opciones (radio), listas desplegables (también las que dejan escribir) y listas de varias opciones. Botones y firmas digitales se omiten y se avisa.
 - **Formulario lateral** con nombres legibles (la descripción del campo, `/TU`, o la última parte de su nombre técnico, sin `[0]` ni guiones bajos), agrupado por página, con "(obligatorio)" y "(solo lectura)".
@@ -149,8 +150,9 @@ Todas cumplen las reglas de privacidad de la sección 1 sin excepciones.
 - Si el PDF trae además un formulario XFA (antiguo de Adobe), se quita al guardar y se avisa; si solo trae XFA, se explica que no se puede llenar aquí.
 - Sin campos: "Este PDF no tiene campos para llenar. Usa la herramienta 'Editar PDF' para escribir encima.", con un botón para ir a Editar PDF.
 - Verificado con `prueba_formulario.pdf`: valores leídos de vuelta con pdf-lib, largo máximo respetado, aplanado (sin campos y con el texto fijo en la página) y campo de la página rotada en su lugar.
-### 4.12 Editar PDF (etapa 7; reemplaza a "Agregar texto y fecha")
-Editor visual sobre las páginas, construido como **componente reutilizable** (`src/editor/`) que también usarán Firmar, Tapar datos y Recortar PDF.
+
+### 4.12 Editar PDF ✅ (etapa 7; reemplaza a "Agregar texto y fecha")
+Editor visual sobre las páginas, construido como **componente reutilizable** (`src/editor/`) que también usan Firmar PDF, Tapar datos, Recortar PDF y Crear formularios.
 
 **Común a todos los elementos** ✅
 - Seleccionar, mover, cambiar de tamaño y borrar (✕, tecla Suprimir o botón Borrar). **Deshacer** de varios pasos (botón y Ctrl+Z).
@@ -212,6 +214,7 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
 - Cambia el área visible (**CropBox**), también en **páginas rotadas** (el recuadro está en coordenadas de la página tal como se ve y se convierte con `visualToPdf`).
 - Aviso: cambia solo el área visible; lo de afuera se oculta pero sigue en el archivo. Para eliminar información de verdad, "Tapar datos".
 - Verificado en páginas rotadas 0°, 90°, 180° y 270°: la página recortada mide exactamente lo elegido y se ve igual que esa parte del original (diferencias de suavizado en menos del 0,4 % de los píxeles).
+
 ### 4.16 Reparar PDF ✅
 - Primero qpdf (reconstruye la estructura); si no puede, el lector tolerante de pdf-lib. Se comprueba que el resultado abre.
 - Resultado claro (sin daños, reparado con posibles faltantes, o no se pudo) y miniaturas antes de descargar. Pide la contraseña si hace falta.
@@ -221,6 +224,7 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
 - Cada campo tiene **nombre** (automático: `texto_1`, `casilla_1`, `grupo_1` con `opcion_1`, `lista_1`…, y se puede cambiar). Antes de guardar se revisa que no haya nombres vacíos o repetidos, que no choquen con campos que el PDF ya trae, que las opciones de un grupo tengan valores distintos y que las listas tengan opciones.
 - Funciona en páginas rotadas: el campo se ve derecho (giro del campo igual al de la página).
 - Verificado: al leer el PDF creado con el lector de "Rellenar formularios", cada campo queda exactamente donde estaba en el editor (0,000 pt), y se puede llenar.
+
 ### 4.18 Comparar PDF (etapa 11)
 - Dos PDF lado a lado con desplazamiento sincronizado; diferencias de texto resaltadas (quitado/agregado) y resumen. Avisar si son escaneados.
 
@@ -243,10 +247,10 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
   - Se trabaja con los bytes descifrados en memoria; al descargar se avisa: "El PDF resultante no tiene contraseña."
 - Metadatos según la regla 1.10.
 - Código organizado:
-  - `src/tools/<herramienta>/` (una carpeta por herramienta: `merge`, `split`, `organize`, `images-to-pdf`, `pdf-to-images`, `watermark`, `page-numbers`, `compress`, `repair`, `protect`, `edit`; y más adelante `sign`, `redact`, `crop`, `fill-form`, `create-form`, `scan-enhance`, `camera-scan`, `compare`, `pdf-to-text`).
-  - `src/editor/`: el editor visual reutilizable (`page-editor.ts`, `types.ts`, `text-layout.ts`, `pdf-geometry.ts`, `export.ts` y los elementos en `kinds/`).
-  - `src/lib/`: utilidades (`pdf.ts`, `download.ts`, `thumbnails.ts`, `text-marks.ts`, `font-subset.ts`, `qpdf.ts`, `unlock.ts`, `images.ts`, `rasterize.ts`, `ranges.ts`, `errors.ts`).
-  - `src/ui/`: componentes de interfaz (zona de carga, controles, contraseña, giro, selector de páginas, vista previa…).
+  - `src/tools/<herramienta>/` (una carpeta por herramienta: `merge`, `split`, `organize`, `images-to-pdf`, `pdf-to-images`, `watermark`, `page-numbers`, `compress`, `repair`, `protect`, `edit`, `sign` (con `signature-maker.ts`), `redact`, `crop`, `fill-form` y `create-form`; y más adelante `scan-enhance`, `camera-scan`, `compare`, `pdf-to-text`).
+  - `src/editor/`: el editor visual reutilizable (`page-editor.ts`, `types.ts`, `text-layout.ts`, `pdf-geometry.ts`, `export.ts` y los elementos en `kinds/`: `text`, `image`, `shapes`, `ink` (dibujo, resaltador y corrector), `redact`, `crop-area` y `form-field`).
+  - `src/lib/`: utilidades (`pdf.ts`, `download.ts`, `thumbnails.ts`, `text-marks.ts`, `font-subset.ts`, `qpdf.ts`, `unlock.ts`, `images.ts`, `rasterize.ts`, `ranges.ts`, `errors.ts`, `forms.ts`).
+  - `src/ui/`: componentes de interfaz (zona de carga, controles, contraseña, giro, selector de páginas, vista previa, botón de modo oscuro…).
   - `scripts/`: archivos de prueba y pruebas automáticas.
 
 ---
@@ -261,7 +265,7 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 4. ✅ Marca de agua y Numerar páginas.
 5. ✅ Nueva pantalla de inicio: secciones con color, íconos de Lucide y buscador.
 6. ✅ Comprimir, Reparar PDF y Proteger PDF.
-7. ⏳ Editar PDF, por partes:
+7. ✅ Editar PDF, por partes:
    - ✅ Parte 1: editor reutilizable, texto y fecha. **Cambios pedidos después:** PT Serif sin subconjunto y prueba automática de fuentes; elementos que no salen de la página; cuadros de texto con ancho ajustable, ajuste de línea y alineación.
    - ✅ Parte 2: imágenes y formas. **Cambio pedido después:** girar elementos y recortar imágenes.
    - ✅ Parte 3: dibujo a mano alzada, resaltador y corrector blanco (falta la revisión de la usuaria).
@@ -283,6 +287,14 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 - **Privacidad:** sin peticiones a dominios externos y nada guardado en el navegador (localStorage, sessionStorage, IndexedDB, cookies).
 - Después de probar con código dentro de la página, **recargar la pestaña** para no dejar nada alterado.
 - `npm run build` sin errores ni advertencias.
+- Contraste revisado con un cálculo automático sobre todos los textos visibles, en claro y oscuro, en computador y en vista de celular (desde el modo oscuro, en cada herramienta nueva).
+
+**Cómo se verificó cada herramienta nueva:**
+- **Tapar datos:** extracción de texto con pdf.js del PDF resultante (la página tapada no tiene texto; las demás sí). Buscar las palabras en los bytes del archivo no sirve como prueba: el texto va codificado por número de letra.
+- **Recortar PDF:** se dibujan con pdf.js la página original y la recortada, y se comparan píxel por píxel en la zona del recuadro, en páginas rotadas 0°, 90°, 180° y 270°.
+- **Firmar y dibujo:** esquinas de las imágenes y muestras a lo largo de los trazos, comparadas con el editor.
+- **Formularios:** valores leídos de vuelta con pdf-lib; el PDF creado con "Crear" se lee con el lector de "Rellenar" para comparar la posición de cada campo con el editor. En la etapa 9 las descargas del panel del navegador no llegaron a la carpeta Descargas (el panel estaba oculto), así que el PDF se generó con los mismos módulos de la app dentro de la página y se revisó ahí mismo; la herramienta sí llegó a "Listo".
+- Los scripts de comparación usados (por ejemplo, comparar trazos, imágenes y recortes) quedaron fuera del proyecto; las pruebas permanentes van con Playwright en la etapa 12.
 
 **Archivos de prueba** (`npm run test-files`, carpeta `test-files/`): PDF de 1, 4 (rotadas 0°/90°/180°/270°), 5 y 300 páginas; con contraseña (`prueba123`); protegido contra cambios; con metadatos y fechas antiguas; con fotos (para comprimir); con formulario (`prueba_formulario.pdf`: texto, varias líneas, largo máximo, casilla, opciones, listas, solo lectura y un campo en una página rotada); dañado recuperable y dañado sin arreglo; fotos JPG horizontal, con EXIF girada y grande; PNG transparente; un archivo que no es imagen.
 
@@ -374,14 +386,22 @@ La primera versión es **solo local**. Más adelante se decidirá entre **Fireba
 **Interfaz del editor**
 - El campo de ángulo solo aplica lo que la persona escribió (antes, al salir del campo, el número podía aplicarse a otro elemento recién seleccionado).
 - Al entrar al modo de edición (por ejemplo, Recortar desde su botón) el foco pasa al editor para que funcionen Esc y Ctrl+Z.
+- El área para dibujar la firma tolera que el navegador no permita "capturar" el puntero (no se corta el trazo).
+- La página de Rellenar formularios se dibuja tan ancha como quepa (en el celular, el ancho de la pantalla), sin pasar de 520 px.
 
 ---
 
 ## 11. Pendientes y problemas conocidos
 
-- **Sin verificar** después de los últimos cambios (el entorno de pruebas quedó muy lento): Esc para cancelar un recorte, Deshacer de un recorte aplicado, girar con Shift (paso de 15°) y el uso con el dedo en un celular real.
+- **Revisión de la usuaria pendiente:** Editar PDF parte 3, etapa 8 (Firmar, Tapar datos, Recortar) y etapa 9 (formularios).
+- **Sin verificar con un dedo real** (en celular o pantalla táctil): dibujo, resaltador, corrector, firmar dibujando, tapar datos, recortar y crear formularios. Se comprobó que con esas herramientas el área de la página no desplaza (`touch-action: none`), pero no con un dedo de verdad.
+- **Sin verificar** desde la etapa 7: Esc para cancelar un recorte de imagen, Deshacer de un recorte aplicado y girar con Shift (paso de 15°).
+- **Firmar:** no se ha probado con una foto real de una firma en papel (se usó una imitación hecha con canvas: papel con ruido y tinta azul).
 - **HEIC** no se ha probado con una foto real de iPhone.
+- **Formularios:** probados con el PDF de prueba hecho con pdf-lib; falta probar con formularios reales (de bancos o entidades), incluidos los que solo traen XFA. Falta probar una descarga real de punta a punta en la etapa 9 (ver sección 7).
+- **Rellenar formularios:** la vista de la página no se vuelve a ajustar si cambia el ancho de la ventana (por ejemplo, al girar el celular) hasta cambiar de página.
+- **Firmar:** la firma aparece en la página que se está viendo cuando termina de prepararse; si se cambia de página justo en ese momento, puede quedar en la nueva.
 - **Peticiones internas `blob:`:** en la pestaña Red aparecen muchas lecturas `blob:` del mismo sitio, también en la versión compilada. No salen a internet ni afectan la privacidad, pero no se ha encontrado su origen. Investigar en la etapa 12 con el panel del navegador visible.
-- En el panel del navegador de la app de escritorio, las descargas pueden quedar un rato como archivo `.tmp` antes de completarse.
+- En el panel del navegador de la app de escritorio, las descargas pueden quedar un rato como archivo `.tmp` antes de completarse, y con el panel oculto pueden no llegar a la carpeta. Es del entorno de pruebas, no de la app; para probar descargas, tener el panel visible o usar un navegador normal.
 - Algunos recursos de pdf.js para PDF poco comunes se cargan del servidor la primera vez que se usan (se resolverá con el service worker).
 - Versión de un solo archivo HTML, base de PWA y pruebas con Playwright: etapa 12.
