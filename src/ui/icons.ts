@@ -50,5 +50,9 @@ export const icons = {
   dropdown: svg('<rect x="3" y="7" width="18" height="10" rx="2"/><path d="m14.5 11 2 2 2-2"/>'),
   sun: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
   moon: svg('<path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/>'),
+  wand: svg('<path d="m15 4 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/><path d="M4 20 14 10"/><path d="M19 13v2M18 14h2M7 4v2M6 5h2"/>'),
+  camera: svg('<path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>'),
+  switchCamera: svg('<path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M9 11.5a3.2 3.2 0 0 1 5.6-1.3M15 13.5a3.2 3.2 0 0 1-5.6 1.3"/><path d="M14.8 8.6v1.8H13M9.2 16.4v-1.8H11"/>'),
+  check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
   lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
 };

@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (17/11/2026):** etapas 1 a 9 terminadas, más el modo oscuro. Las etapas 7 (parte 3), 8 y 9 esperan la revisión de la usuaria. Sigue la etapa 10 (Mejorar fotos y Escanear con cámara). El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (17/11/2026):** etapas 1 a 10 terminadas, más el modo oscuro. Las etapas 7 a 9 ya las revisó la usuaria; la 10 espera su revisión. Sigue la etapa 11 (Comparar PDF y PDF a texto). El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -102,6 +102,7 @@ Todas cumplen las reglas de privacidad de la sección 1 sin excepciones.
 ### 4.4 Imágenes a PDF ✅
 - JPG, PNG, WEBP y HEIC; reordenar y quitar. **Respeta la orientación EXIF.**
 - Tamaño de página (Carta, A4, Oficio, ajustar a la imagen), orientación, márgenes y calidad (alta, media o baja).
+- Botón **"Mejorar foto"** en cada imagen (etapa 10): abre el editor de la sección 4.13 en una ventana; "Aplicar" reemplaza la foto por el resultado (marcada "Mejorada"), se puede volver a abrir con los mismos ajustes y "Quitar la mejora" vuelve a la original.
 
 ### 4.5 PDF a imágenes ✅
 - Elegir páginas; JPG o PNG; 72, 150 o 300 DPI; calidad JPG. Una página → descarga directa; varias → .zip.
@@ -196,10 +197,16 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
 - **Corrector blanco:** rectángulo de color sin borde (blanco por defecto; se puede elegir otro color si el papel no es blanco). En el editor lleva un borde punteado para encontrarlo; ese borde no va al PDF.
 - **Aviso del corrector:** en sus opciones y otra vez al descargar: *solo tapa a la vista; lo de abajo sigue dentro del PDF y se puede copiar, buscar o recuperar. Para borrar datos de verdad, "Tapar datos".*
 
-### 4.13 Mejorar fotos de documentos (etapa 10)
-- Integrado en Imágenes a PDF ("Mejorar foto") y como herramienta independiente.
-- Recortar con 4 esquinas y **corregir la perspectiva** (homografía en canvas, sin librerías remotas; si se usa OpenCV.js, empaquetado localmente).
-- Rotar 90° y enderezar. Filtros: Original, Documento a color, Blanco y negro tipo escáner (umbral adaptativo), Escala de grises. Vista previa antes y después.
+### 4.13 Mejorar fotos de documentos ✅ (etapa 10)
+- Herramienta propia y, con el mismo editor, botón "Mejorar foto" en Imágenes a PDF y revisión de las fotos en Escanear con cámara.
+- **4 esquinas** sobre la foto (lo de afuera, oscurecido) para **corregir la perspectiva** con una homografía propia en un worker (sin OpenCV ni librerías remotas). Al arrastrar una esquina aparece una **lupa** con la zona ampliada (el dedo tapa la esquina). Las esquinas también se mueven con las flechas del teclado.
+- **Detección automática de la hoja** al cargar cada foto; botones "Detectar bordes" y "Toda la foto". Si no la encuentra con seguridad, usa la foto completa.
+- Girar 90° a cada lado y **enderezar** de −15° a +15° (paso de 0,5°).
+- Filtros: **Original**, **Documento a color** (papel blanco y parejo, conserva colores), **Blanco y negro** tipo escáner (umbral adaptativo) y **Escala de grises**. Botón "Usar este filtro en todas las fotos".
+- Vista **antes y después** lado a lado (una sobre otra en el celular); el resultado se actualiza mientras se mueve una esquina.
+- Varias fotos: miniaturas con el resultado, numeradas como páginas, que se reordenan arrastrando y se quitan.
+- Guardar como **un PDF** (una foto por página; opciones de Imágenes a PDF, por defecto Carta y sin margen) o como **imágenes** (blanco y negro en PNG, lo demás en JPG; varias en .zip).
+- Verificado con una foto de prueba hecha con una cámara simulada (proyección real de una hoja inclinada): las marcas de las esquinas de la hoja quedan a menos de 0,2 px de su lugar después de corregir, la proporción sale 0,772 (la real es 0,773) y la detección automática queda a menos de 8 px de las esquinas reales en una foto de 1500 × 2000.
 
 ### 4.14 Proteger PDF ✅
 - Contraseña de apertura con qpdf, **AES de 256 bits**. Escribirla dos veces (mostrar/ocultar); mínimo 6 caracteres, se recomiendan 10 o más.
@@ -231,9 +238,11 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
 ### 4.19 PDF a texto / Markdown (etapa 11)
 - Texto con pdf.js a `.txt` o `.md` (separador por página, títulos por tamaño de letra). Vista previa y copiar. Avisar si no hay texto (haría falta OCR).
 
-### 4.20 Escanear con cámara (etapa 10)
-- Fotos con la cámara → Mejorar fotos → Imágenes a PDF. Si no hay cámara en vivo, usar el botón del sistema.
-- Las fotos solo existen en memoria. La cámara en vivo solo funciona en `https` o `localhost`; documentarlo.
+### 4.20 Escanear con cámara ✅ (etapa 10)
+- **Cámara en vivo** (`getUserMedia`, cámara trasera si la hay, resolución alta): botón redondo para tomar cada página, contador de fotos, "Cambiar de cámara" si hay varias y "Listo". Con `ImageCapture.takePhoto()` (Chrome y Edge) la foto sale con toda la resolución del sensor; si no se puede, se copia la imagen del video (el botón se libera apenas se copia).
+- Cada foto pasa a la mesa de trabajo de Mejorar fotos (detección de la hoja y filtro "Documento a color") y de ahí al PDF (`escaneo_AAAA-MM-DD.pdf`). "Tomar más fotos" vuelve a la cámara.
+- **Sin cámara en vivo** (página que no es `https` ni `localhost`, navegador sin la función o permiso negado): botón "Tomar o elegir una foto" (`<input capture="environment">`), que en el celular abre su cámara. Los errores (permiso negado, sin cámara, cámara ocupada) tienen mensajes en español.
+- Las fotos solo existen en memoria. La cámara se apaga al tocar "Listo", al salir de la herramienta o con "Empezar de nuevo".
 
 ---
 
@@ -247,9 +256,9 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
   - Se trabaja con los bytes descifrados en memoria; al descargar se avisa: "El PDF resultante no tiene contraseña."
 - Metadatos según la regla 1.10.
 - Código organizado:
-  - `src/tools/<herramienta>/` (una carpeta por herramienta: `merge`, `split`, `organize`, `images-to-pdf`, `pdf-to-images`, `watermark`, `page-numbers`, `compress`, `repair`, `protect`, `edit`, `sign` (con `signature-maker.ts`), `redact`, `crop`, `fill-form` y `create-form`; y más adelante `scan-enhance`, `camera-scan`, `compare`, `pdf-to-text`).
+  - `src/tools/<herramienta>/` (una carpeta por herramienta: `merge`, `split`, `organize`, `images-to-pdf`, `pdf-to-images`, `watermark`, `page-numbers`, `compress`, `repair`, `protect`, `edit`, `sign` (con `signature-maker.ts`), `redact`, `crop`, `fill-form`, `create-form`, `scan-enhance` (con `photo-editor.ts`, `workspace.ts` y `enhance-dialog.ts`) y `camera-scan`; y más adelante `compare` y `pdf-to-text`). `images-to-pdf/pdf-builder.ts` arma el PDF de imágenes para las tres herramientas de fotos.
   - `src/editor/`: el editor visual reutilizable (`page-editor.ts`, `types.ts`, `text-layout.ts`, `pdf-geometry.ts`, `export.ts` y los elementos en `kinds/`: `text`, `image`, `shapes`, `ink` (dibujo, resaltador y corrector), `redact`, `crop-area` y `form-field`).
-  - `src/lib/`: utilidades (`pdf.ts`, `download.ts`, `thumbnails.ts`, `text-marks.ts`, `font-subset.ts`, `qpdf.ts`, `unlock.ts`, `images.ts`, `rasterize.ts`, `ranges.ts`, `errors.ts`, `forms.ts`).
+  - `src/lib/`: utilidades (`pdf.ts`, `download.ts`, `thumbnails.ts`, `text-marks.ts`, `font-subset.ts`, `qpdf.ts`, `unlock.ts`, `images.ts`, `rasterize.ts`, `ranges.ts`, `errors.ts`, `forms.ts`) y `src/lib/scan/` (fotos de documentos: `ops.ts` con las operaciones de píxeles, `engine.ts`, `scan.worker.ts` e `index.ts`).
   - `src/ui/`: componentes de interfaz (zona de carga, controles, contraseña, giro, selector de páginas, vista previa, botón de modo oscuro…).
   - `scripts/`: archivos de prueba y pruebas automáticas.
 
@@ -268,11 +277,11 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 7. ✅ Editar PDF, por partes:
    - ✅ Parte 1: editor reutilizable, texto y fecha. **Cambios pedidos después:** PT Serif sin subconjunto y prueba automática de fuentes; elementos que no salen de la página; cuadros de texto con ancho ajustable, ajuste de línea y alineación.
    - ✅ Parte 2: imágenes y formas. **Cambio pedido después:** girar elementos y recortar imágenes.
-   - ✅ Parte 3: dibujo a mano alzada, resaltador y corrector blanco (falta la revisión de la usuaria).
+   - ✅ Parte 3: dibujo a mano alzada, resaltador y corrector blanco.
    - ✅ **Además:** modo oscuro (sección 3).
-8. ✅ Firmar, Tapar datos y Recortar PDF (reutilizan el editor, incluidos giro y recorte). Falta la revisión de la usuaria.
-9. ✅ Rellenar formularios y Crear formularios. Falta la revisión de la usuaria.
-10. ⬜ Mejorar fotos de documentos y Escanear con cámara.
+8. ✅ Firmar, Tapar datos y Recortar PDF (reutilizan el editor, incluidos giro y recorte).
+9. ✅ Rellenar formularios y Crear formularios.
+10. ✅ Mejorar fotos de documentos y Escanear con cámara (y "Mejorar foto" en Imágenes a PDF). Falta la revisión de la usuaria.
 11. ⬜ Comparar PDF y PDF a texto/Markdown.
 12. ⬜ Pulido visual, mensajes de error, README final, base de PWA, pruebas finales y versión de un solo archivo HTML.
 
@@ -294,9 +303,11 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 - **Recortar PDF:** se dibujan con pdf.js la página original y la recortada, y se comparan píxel por píxel en la zona del recuadro, en páginas rotadas 0°, 90°, 180° y 270°.
 - **Firmar y dibujo:** esquinas de las imágenes y muestras a lo largo de los trazos, comparadas con el editor.
 - **Formularios:** valores leídos de vuelta con pdf-lib; el PDF creado con "Crear" se lee con el lector de "Rellenar" para comparar la posición de cada campo con el editor. En la etapa 9 las descargas del panel del navegador no llegaron a la carpeta Descargas (el panel estaba oculto), así que el PDF se generó con los mismos módulos de la app dentro de la página y se revisó ahí mismo; la herramienta sí llegó a "Listo".
+- **Fotos de documentos:** las operaciones (`src/lib/scan/ops.ts`) se probaron en Node con las fotos de prueba: posición de las marcas de las esquinas después de corregir, proporción de la hoja, error de la detección automática y tiempos (menos de 0,3 s por filtro en una foto de 1500 × 2000). En el navegador: arrastre de esquinas y lupa, PDF leído con pdf.js (2 páginas carta; la de blanco y negro guardada con 1 bit por píxel, 31 KB; metadatos de PDF Studio), .zip con JPG y PNG, ventana "Mejorar foto" (aplicar, volver a abrir, cancelar, quitar la mejora).
+- **Cámara:** el navegador de pruebas no tiene cámara, así que se reemplazó `getUserMedia` por la imagen de un lienzo (`captureStream`) con la foto de prueba: tomar fotos, contador, "Listo" (la cámara queda apagada), "Tomar más fotos" y PDF final.
 - Los scripts de comparación usados (por ejemplo, comparar trazos, imágenes y recortes) quedaron fuera del proyecto; las pruebas permanentes van con Playwright en la etapa 12.
 
-**Archivos de prueba** (`npm run test-files`, carpeta `test-files/`): PDF de 1, 4 (rotadas 0°/90°/180°/270°), 5 y 300 páginas; con contraseña (`prueba123`); protegido contra cambios; con metadatos y fechas antiguas; con fotos (para comprimir); con formulario (`prueba_formulario.pdf`: texto, varias líneas, largo máximo, casilla, opciones, listas, solo lectura y un campo en una página rotada); dañado recuperable y dañado sin arreglo; fotos JPG horizontal, con EXIF girada y grande; PNG transparente; un archivo que no es imagen.
+**Archivos de prueba** (`npm run test-files`, carpeta `test-files/`): PDF de 1, 4 (rotadas 0°/90°/180°/270°), 5 y 300 páginas; con contraseña (`prueba123`); protegido contra cambios; con metadatos y fechas antiguas; con fotos (para comprimir); con formulario (`prueba_formulario.pdf`: texto, varias líneas, largo máximo, casilla, opciones, listas, solo lectura y un campo en una página rotada); fotos de documentos (`foto_documento_inclinada.jpg`, hoja inclinada sobre una mesa con luz despareja, proyectada con una cámara simulada; `foto_documento_sombra.jpg`, hoja que ocupa toda la foto con una sombra marcada; `hoja_original.png`, la hoja sin foto para comparar); dañado recuperable y dañado sin arreglo; fotos JPG horizontal, con EXIF girada y grande; PNG transparente; un archivo que no es imagen.
 
 **Pruebas automáticas:**
 - ✅ `npm run test:fonts`: genera un PDF con cada fuente y peso (texto "Prueba con tildes y ñ. 14/11/2026" y textos de marca de agua y numeración), lo dibuja con pdf.js y compara **letra por letra** contra la misma letra dibujada desde el archivo TTF. Detecta letras ausentes o reemplazadas por recuadros, no solo si el texto se puede extraer. También informa qué fuentes se dañarían si se incrustaran en subconjunto.
@@ -383,6 +394,17 @@ La primera versión es **solo local**. Más adelante se decidirá entre **Fireba
 - **Varias líneas:** pdf-lib dibuja la letra enorme cuando el tamaño es automático, y al crear formularios guarda tamaños exagerados (51 pt en el de prueba). A los campos de varias líneas con tamaño 0 o mayor que 14 pt se les pone uno que cabe (11 pt o menos).
 - **Crear:** después de `addToPage` se le pone a cada recuadro el tamaño exacto (pdf-lib lo agranda según el borde) y el giro de la página (`/MK /R`), para que se vea derecho en páginas rotadas.
 
+**Etapa 10: fotos de documentos**
+- Todo el proceso de píxeles es código propio en `src/lib/scan/ops.ts` (funciones puras): corre en un worker (`scan.worker.ts`) y, si el navegador no lo permite, en la página. El worker guarda en memoria solo la copia reducida de cada foto (1200 px) para la vista previa; al guardar se procesa la foto a como mucho 4000 px y se entrega un documento de como mucho 3000 px de lado. Se libera al quitar la foto o salir.
+- **Perspectiva:** homografía del rectángulo de salida al cuadrilátero (fórmula cerrada de Heckbert) con interpolación bilineal. Las esquinas se guardan como fracciones de la foto.
+- **Proporción de la hoja:** medir los lados en la foto la deforma (salía 0,71 en vez de 0,77). Se estima la proporción real con el método de Zhang y He (distancia focal a partir de las 4 esquinas, centro óptico en el centro de la foto). Si la foto es casi frontal o la estimación se aleja mucho de lo medido, se usan los lados medidos.
+- **Papel parejo:** por bloques se toma el color promedio del 10 % más claro; los bloques mucho más oscuros que sus vecinos (letra o fotos) se reemplazan, se suaviza y cada píxel se divide por ese color de papel. No se "agrandan" los claros: eso hacía que una sombra marcada dejara una franja negra.
+- **Blanco y negro:** umbral adaptativo de Bradley sobre el papel ya emparejado; negro siempre por debajo de 90, y solo puede ser negro lo que está por debajo de 150 (evita franjas en el borde de una sombra).
+- **Detección de la hoja:** foto reducida a 500 px, umbral de Otsu, zona clara conectada más grande, contorno convexo y cuadrilátero de mayor área. Se descarta si la hoja casi no se distingue (diferencia menor a 30), si ocupa menos del 15 % o más del 97 %, o si 3 esquinas tocan el borde de la foto (sombra o reflejo). Las esquinas se entran 1 px de la copia reducida para no dejar una línea de la mesa.
+- **En el PDF, el blanco y negro va con 1 bit por píxel** (DeviceGray, comprimido sin pérdida): se escribe el objeto de imagen a mano y se le pasa a pdf-lib con un "embedder" de su tipo PNG que no hace nada más (pdf-lib rechaza otro tipo).
+- Las fotos de la cámara y de "Mejorar foto" nunca se escriben en disco; las herramientas liberan la memoria al salir.
+- Colores fijos fuera de las variables: el contorno y las esquinas sobre la foto (verde azulado con borde blanco) y el fondo negro de la cámara, porque van encima de una imagen y no dependen del modo claro u oscuro.
+
 **Interfaz del editor**
 - El campo de ángulo solo aplica lo que la persona escribió (antes, al salir del campo, el número podía aplicarse a otro elemento recién seleccionado).
 - Al entrar al modo de edición (por ejemplo, Recortar desde su botón) el foco pasa al editor para que funcionen Esc y Ctrl+Z.
@@ -393,8 +415,10 @@ La primera versión es **solo local**. Más adelante se decidirá entre **Fireba
 
 ## 11. Pendientes y problemas conocidos
 
-- **Revisión de la usuaria pendiente:** Editar PDF parte 3, etapa 8 (Firmar, Tapar datos, Recortar) y etapa 9 (formularios).
-- **Sin verificar con un dedo real** (en celular o pantalla táctil): dibujo, resaltador, corrector, firmar dibujando, tapar datos, recortar y crear formularios. Se comprobó que con esas herramientas el área de la página no desplaza (`touch-action: none`), pero no con un dedo de verdad.
+- **Revisión de la usuaria pendiente:** etapa 10 (Mejorar fotos, Escanear con cámara y "Mejorar foto" en Imágenes a PDF).
+- **Cámara sin probar con una cámara real** (ni en celular ni en computador): se probó con una cámara simulada. Tampoco con `takePhoto()` real ni con varias cámaras ("Cambiar de cámara").
+- **Mejorar fotos:** probado con fotos generadas; falta probar con fotos reales de documentos (papel arrugado, mesa clara, flash).
+- **Sin verificar con un dedo real** (en celular o pantalla táctil): dibujo, resaltador, corrector, firmar dibujando, tapar datos, recortar, crear formularios y las esquinas de Mejorar fotos. Se comprobó que con esas herramientas el área de la página no desplaza (`touch-action: none`), pero no con un dedo de verdad.
 - **Sin verificar** desde la etapa 7: Esc para cancelar un recorte de imagen, Deshacer de un recorte aplicado y girar con Shift (paso de 15°).
 - **Firmar:** no se ha probado con una foto real de una firma en papel (se usó una imitación hecha con canvas: papel con ruido y tinta azul).
 - **HEIC** no se ha probado con una foto real de iPhone.

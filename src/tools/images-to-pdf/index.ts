@@ -1,44 +1,24 @@
 // Imágenes a PDF: convierte fotos (JPG, PNG, WEBP, HEIC) en un solo PDF.
 
-import { PDFDocument, type PDFImage } from 'pdf-lib';
 import { downloadBytes, formatSize, outputName } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
-import {
-  IMAGE_EXTENSIONS,
-  IMAGE_MIME_TYPES,
-  jpegOrientation,
-  loadImageFile,
-  reencodeAsJpeg,
-  type LoadedImage,
-} from '../../lib/images';
+import { IMAGE_EXTENSIONS, IMAGE_MIME_TYPES, loadImageFile, type LoadedImage } from '../../lib/images';
 import { savePdf } from '../../lib/pdf';
-import { segmented } from '../../ui/controls';
+import { loadScanPhoto, releasePhoto, renderFull, type ScanPhoto } from '../../lib/scan';
 import { clear, h, icon, notice, yieldToUi } from '../../ui/dom';
 import { createDropzone } from '../../ui/dropzone';
 import { icons } from '../../ui/icons';
 import { createProgress } from '../../ui/progress';
 import { makeSortable, moveItem } from '../../ui/sortable';
 import { createTaskRunner } from '../../ui/task';
+import { openEnhanceDialog } from '../scan-enhance/enhance-dialog';
+import { buildImagesPdf, createPdfOptions } from './pdf-builder';
 
-type PageSize = 'carta' | 'a4' | 'oficio' | 'imagen';
-type Orientation = 'auto' | 'vertical' | 'horizontal';
-type Margin = 'ninguno' | 'pequeno' | 'grande';
-type Quality = 'alta' | 'media' | 'baja';
-
-/** Tamaños en puntos PDF (72 puntos = 1 pulgada), en vertical. */
-const PAGE_SIZES: Record<Exclude<PageSize, 'imagen'>, [number, number]> = {
-  carta: [612, 792], // 8,5 × 11 pulgadas
-  a4: [595.28, 841.89], // 210 × 297 mm
-  oficio: [612, 936], // 8,5 × 13 pulgadas
-};
-const MARGINS: Record<Margin, number> = { ninguno: 0, pequeno: 18, grande: 54 };
-/** Calidad media y baja: se reduce el tamaño y se recomprime como JPEG. */
-const QUALITY: Record<Exclude<Quality, 'alta'>, { maxSide: number; jpeg: number }> = {
-  media: { maxSide: 2000, jpeg: 0.75 },
-  baja: { maxSide: 1200, jpeg: 0.5 },
-};
-/** Con "ajustar a la imagen", la página mide lo que la imagen a 150 DPI. */
-const FIT_DPI = 150;
+/** Foto mejorada: el editor con sus ajustes y lo que había antes, para poder volver atrás. */
+interface Enhanced {
+  photo: ScanPhoto;
+  original: Pick<LoadedImage, 'blob' | 'type' | 'width' | 'height' | 'size' | 'thumbnail' | 'bilevel'>;
+}
 
 export function mountImagesToPdf(root: HTMLElement): () => void {
   const images: LoadedImage[] = [];
@@ -50,38 +30,13 @@ export function mountImagesToPdf(root: HTMLElement): () => void {
   const summary = h('p', { class: 'summary' });
   const hint = h('p', { class: 'hint', text: 'Cada imagen ocupa una página. Arrastra las imágenes para cambiar el orden.' });
 
-  const pageSize = segmented<PageSize>('Tamaño de página', [
-    { value: 'carta', label: 'Carta' },
-    { value: 'a4', label: 'A4' },
-    { value: 'oficio', label: 'Oficio' },
-    { value: 'imagen', label: 'Ajustar a la imagen' },
-  ], 'carta', () => orientation.setDisabled(pageSize.value === 'imagen'));
-  const orientation = segmented<Orientation>('Orientación', [
-    { value: 'auto', label: 'Automática' },
-    { value: 'vertical', label: 'Vertical' },
-    { value: 'horizontal', label: 'Horizontal' },
-  ], 'auto');
-  const margin = segmented<Margin>('Márgenes', [
-    { value: 'ninguno', label: 'Sin margen' },
-    { value: 'pequeno', label: 'Pequeño' },
-    { value: 'grande', label: 'Grande' },
-  ], 'pequeno');
-  const quality = segmented<Quality>('Calidad de las imágenes', [
-    { value: 'alta', label: 'Alta (original)' },
-    { value: 'media', label: 'Media' },
-    { value: 'baja', label: 'Baja (pesa menos)' },
-  ], 'alta');
-
-  const options = h('section', { class: 'panel' },
-    h('h2', { class: 'panel-title', text: 'Opciones' }),
-    h('div', { class: 'options-grid' }, pageSize.element, orientation.element, margin.element, quality.element),
-    h('p', { class: 'hint', text: 'En orientación automática, las fotos horizontales quedan en página horizontal. Calidad media o baja reduce el tamaño de las fotos para que el PDF pese menos.' }),
-  );
+  const options = createPdfOptions();
+  const enhanced = new Map<LoadedImage, Enhanced>();
 
   const createButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
     icon(icons.download), 'Crear PDF');
   const results = h('div', { class: 'results' },
-    summary, hint, list, options, h('div', { class: 'actions' }, createButton));
+    summary, hint, list, options.element, h('div', { class: 'actions' }, createButton));
 
   const dropzone = createDropzone({
     extensions: IMAGE_EXTENSIONS,
@@ -99,7 +54,7 @@ export function mountImagesToPdf(root: HTMLElement): () => void {
   root.append(messages, dropzone.element, results, progress.element);
 
   const stopSorting = makeSortable(list, (from, to) => moveItem(images, from, to));
-  const run = createTaskRunner(messages, progress, () => [createButton]);
+  const run = createTaskRunner(messages, progress, () => [createButton, ...list.querySelectorAll<HTMLButtonElement>('button')]);
 
   async function addFiles(files: File[]): Promise<void> {
     if (loading) return;
@@ -123,12 +78,26 @@ export function mountImagesToPdf(root: HTMLElement): () => void {
   }
 
   function card(image: LoadedImage): HTMLElement {
+    const thumb = h('div', { class: 'thumb' }, image.thumbnail);
+    const meta = h('span', { class: 'file-meta' });
+    const badge = h('span', { class: 'scan-badge', text: 'Mejorada' });
+    const paint = () => {
+      thumb.replaceChildren(image.thumbnail);
+      meta.textContent = `${image.width} × ${image.height} px · ${formatSize(image.size)}`;
+      badge.hidden = !enhanced.has(image);
+    };
     const element = h('figure', { class: 'image-card is-draggable' },
-      h('div', { class: 'thumb' }, image.thumbnail),
+      thumb,
       h('figcaption', {},
         h('span', { class: 'file-name', text: image.name, title: image.name }),
-        h('span', { class: 'file-meta', text: `${image.width} × ${image.height} px · ${formatSize(image.size)}` }),
+        meta,
+        badge,
       ),
+      h('button', {
+        class: 'btn btn-ghost btn-small image-enhance',
+        attrs: { type: 'button', 'aria-label': `Mejorar la foto ${image.name}` },
+        on: { click: () => void enhance(image, paint) },
+      }, icon(icons.wand), 'Mejorar foto'),
       h('button', {
         class: 'icon-btn icon-btn-small image-remove',
         title: 'Quitar esta imagen',
@@ -136,13 +105,77 @@ export function mountImagesToPdf(root: HTMLElement): () => void {
         on: {
           click: () => {
             images.splice(images.indexOf(image), 1);
+            const entry = enhanced.get(image);
+            if (entry) releasePhoto(entry.photo);
+            enhanced.delete(image);
             element.remove();
             refresh();
           },
         },
       }, icon(icons.close)),
     );
+    paint();
     return element;
+  }
+
+  /** Abre "Mejorar foto" y, si se aplica, reemplaza la imagen por el resultado. */
+  async function enhance(image: LoadedImage, paint: () => void): Promise<void> {
+    if (loading) return;
+    let entry = enhanced.get(image);
+    let photo = entry?.photo;
+    if (!photo) {
+      loading = true;
+      progress.show('Preparando la foto');
+      try {
+        photo = await loadScanPhoto({ blob: image.blob, name: image.name, size: image.size }, { filter: 'color', detect: true });
+      } catch (error) {
+        messages.append(notice('error', friendlyMessage(error, image.name)));
+        return;
+      } finally {
+        progress.hide();
+        loading = false;
+      }
+    }
+    const choice = await openEnhanceDialog(photo, !!entry);
+    if (choice === 'cancel') {
+      if (!entry) releasePhoto(photo);
+      return;
+    }
+    if (choice === 'restore') {
+      if (entry) Object.assign(image, entry.original);
+      enhanced.delete(image);
+      releasePhoto(photo);
+      paint();
+      refresh();
+      return;
+    }
+    const target = photo;
+    await run('Mejorando la foto', async () => {
+      const result = await renderFull(target);
+      if (!entry) {
+        const { blob, type, width, height, size, thumbnail, bilevel } = image;
+        entry = { photo: target, original: { blob, type, width, height, size, thumbnail, bilevel } };
+        enhanced.set(image, entry);
+      }
+      // Copia de la miniatura: la del editor cambia mientras se edita.
+      const thumbnail = document.createElement('canvas');
+      thumbnail.width = target.thumbnail.width;
+      thumbnail.height = target.thumbnail.height;
+      thumbnail.style.width = target.thumbnail.style.width;
+      thumbnail.getContext('2d')!.drawImage(target.thumbnail, 0, 0);
+      Object.assign(image, {
+        blob: result.blob,
+        type: result.type,
+        width: result.width,
+        height: result.height,
+        size: result.blob.size,
+        bilevel: result.bilevel,
+        thumbnail,
+      });
+      paint();
+      refresh();
+      return `Listo: "${image.name}" quedó mejorada. Se usará así en el PDF.`;
+    });
   }
 
   function refresh(): void {
@@ -154,64 +187,10 @@ export function mountImagesToPdf(root: HTMLElement): () => void {
     hint.hidden = images.length < 2;
   }
 
-  /** Prepara la imagen según la calidad elegida y la incrusta en el PDF. */
-  async function embed(doc: PDFDocument, image: LoadedImage, level: Quality): Promise<PDFImage> {
-    if (level !== 'alta') {
-      const { maxSide, jpeg } = QUALITY[level];
-      return doc.embedJpg(await reencodeAsJpeg(image.blob, jpeg, maxSide));
-    }
-    // Calidad alta: si se puede, se incrustan los datos originales sin tocar.
-    const bytes = new Uint8Array(await image.blob.arrayBuffer());
-    try {
-      if (image.type === 'image/png') return await doc.embedPng(bytes);
-      if (image.type === 'image/jpeg' && jpegOrientation(bytes) === 1) return await doc.embedJpg(bytes);
-    } catch {
-      /* formato poco común: se convierte abajo */
-    }
-    // Fotos giradas por EXIF, WEBP u otros: se enderezan y se guardan como JPEG de alta calidad.
-    return doc.embedJpg(await reencodeAsJpeg(image.blob, 0.92));
-  }
-
   createButton.addEventListener('click', () =>
     void run('Creando el PDF', async (report) => {
       const order = [...images];
-      const size = pageSize.value;
-      const edge = MARGINS[margin.value];
-      const doc = await PDFDocument.create();
-
-      for (let i = 0; i < order.length; i++) {
-        const image = order[i];
-        const embedded = await embed(doc, image, quality.value);
-        // Las medidas "como se ve" mandan (la foto puede venir girada por EXIF).
-        const landscape = image.width > image.height;
-
-        let pageWidth: number;
-        let pageHeight: number;
-        if (size === 'imagen') {
-          pageWidth = (image.width * 72) / FIT_DPI + edge * 2;
-          pageHeight = (image.height * 72) / FIT_DPI + edge * 2;
-        } else {
-          const [short, long] = PAGE_SIZES[size];
-          const horizontal = orientation.value === 'horizontal' || (orientation.value === 'auto' && landscape);
-          [pageWidth, pageHeight] = horizontal ? [long, short] : [short, long];
-        }
-
-        const page = doc.addPage([pageWidth, pageHeight]);
-        const boxWidth = pageWidth - edge * 2;
-        const boxHeight = pageHeight - edge * 2;
-        const scale = Math.min(boxWidth / image.width, boxHeight / image.height);
-        const drawWidth = image.width * scale;
-        const drawHeight = image.height * scale;
-        page.drawImage(embedded, {
-          x: (pageWidth - drawWidth) / 2,
-          y: (pageHeight - drawHeight) / 2,
-          width: drawWidth,
-          height: drawHeight,
-        });
-        report(((i + 1) / order.length) * 0.9);
-        await yieldToUi();
-      }
-
+      const doc = await buildImagesPdf(order, options.values, (f) => report(f * 0.9));
       const bytes = await savePdf(doc);
       report(1);
       const name = outputName(order[0].name, 'imagenes', 'pdf');
@@ -224,6 +203,8 @@ export function mountImagesToPdf(root: HTMLElement): () => void {
 
   return () => {
     stopSorting();
+    for (const entry of enhanced.values()) releasePhoto(entry.photo);
+    enhanced.clear();
     images.length = 0;
   };
 }

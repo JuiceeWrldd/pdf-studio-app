@@ -1326,3 +1326,205 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
   .theme-toggle { width: 44px; min-height: 44px; padding: 0; }
   .theme-toggle-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* === Etapa 10: mejorar fotos y escanear con cámara ======================== */
+
+.scan-card { cursor: pointer; }
+.scan-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.scan-card.is-selected { border-color: var(--primary); background: var(--primary-soft); }
+.scan-badge {
+  align-self: center;
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  border: 1px solid var(--ok-border);
+  color: var(--ok);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.image-enhance { width: 100%; justify-content: center; }
+
+.scan-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.scan-status { min-height: 1.4em; color: var(--muted); font-size: 0.92rem; }
+.scan-panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.scan-pane { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.scan-pane-title { font-size: 0.92rem; color: var(--muted); }
+.scan-pane-title strong { color: var(--text); }
+.scan-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 14px;
+  background: var(--stage);
+  border-radius: 10px;
+}
+/* El marco de la foto y el resultado: siempre con sus colores reales. */
+.scan-stage { position: relative; display: inline-block; line-height: 0; max-width: 100%; }
+.scan-stage canvas.scan-source,
+.scan-result {
+  display: block;
+  max-width: 100%;
+  max-height: min(62vh, 560px);
+  width: auto;
+  height: auto;
+  box-shadow: var(--shadow-paper-small);
+}
+.scan-result { background: #ffffff; transition: opacity 0.15s; }
+.scan-pane.is-busy .scan-result { opacity: 0.7; }
+.scan-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scan-shade { fill: rgba(0, 0, 0, 0.45); }
+.scan-outline { fill: none; stroke: #2dd4bf; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.scan-handle {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scan-handle-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(45, 212, 191, 0.35);
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 2px #0f766e, 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+.scan-handle:focus-visible { outline: none; }
+.scan-handle:focus-visible .scan-handle-dot { box-shadow: 0 0 0 3px var(--focus), 0 1px 4px rgba(0, 0, 0, 0.5); }
+.scan-stage.is-dragging .scan-handle { cursor: grabbing; }
+.scan-loupe {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.scan-loupe.is-right { left: auto; right: 8px; }
+.scan-loupe.is-bottom { top: auto; bottom: 8px; }
+.scan-filter-all:has(> [hidden]:only-child) { display: none; }
+
+.scan-dialog {
+  width: min(1100px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lift);
+}
+.scan-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+.scan-dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.scan-dialog .scan-editor { margin: 16px; }
+.scan-dialog-actions {
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-end;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.camera-start { align-items: center; text-align: center; }
+.camera-start .notice { text-align: left; }
+.camera-live { align-items: center; }
+.camera-frame {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  background: #000000;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.camera-video { display: block; width: 100%; max-height: max(240px, calc(100vh - 340px)); max-height: max(240px, calc(100dvh - 340px)); object-fit: contain; background: #000000; }
+.camera-guides {
+  position: absolute;
+  inset: 6%;
+  pointer-events: none;
+  background:
+    linear-gradient(#ffffff, #ffffff) top left / 28px 3px no-repeat,
+    linear-gradient(#ffffff, #ffffff) top left / 3px 28px no-repeat,
+    linear-gradient(#ffffff, #ffffff) top right / 28px 3px no-repeat,
+    linear-gradient(#ffffff, #ffffff) top right / 3px 28px no-repeat,
+    linear-gradient(#ffffff, #ffffff) bottom left / 28px 3px no-repeat,
+    linear-gradient(#ffffff, #ffffff) bottom left / 3px 28px no-repeat,
+    linear-gradient(#ffffff, #ffffff) bottom right / 28px 3px no-repeat,
+    linear-gradient(#ffffff, #ffffff) bottom right / 3px 28px no-repeat;
+  opacity: 0.85;
+}
+.camera-frame.is-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  animation: camera-flash 0.25s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes camera-flash { from { opacity: 0.8; } to { opacity: 0; } }
+.camera-count { font-weight: 700; min-height: 1.4em; }
+.camera-controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.camera-controls > :first-child { justify-self: start; }
+.camera-controls > :last-child { justify-self: end; }
+.camera-shutter {
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border-radius: 50%;
+  border: 4px solid var(--primary);
+  background: var(--surface);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.camera-shutter-dot { width: 54px; height: 54px; border-radius: 50%; background: var(--primary); transition: transform 0.1s; }
+.camera-shutter:active .camera-shutter-dot { transform: scale(0.9); }
+.camera-shutter:disabled { opacity: 0.6; cursor: wait; }
+.camera-shutter:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+@media (max-width: 760px) {
+  .scan-panes { grid-template-columns: minmax(0, 1fr); }
+  .scan-frame { padding: 8px; min-height: 160px; }
+  .scan-stage canvas.scan-source, .scan-result { max-height: 55vh; }
+}
+@media (max-width: 600px) {
+  .scan-toolbar .btn { flex: 1 1 calc(50% - 8px); justify-content: center; padding-left: 8px; padding-right: 8px; font-size: 0.92rem; white-space: nowrap; }
+  .camera-controls { grid-template-columns: 1fr auto 1fr; gap: 6px; }
+  .camera-controls .btn { padding-left: 10px; padding-right: 10px; }
+  .scan-dialog { width: 100%; max-height: 100%; border-radius: 0; }
+  .scan-dialog .scan-editor { margin: 8px; }
+}

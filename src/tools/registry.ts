@@ -40,6 +40,8 @@ import { mountPageNumbers } from './page-numbers';
 import { mountPdfToImages } from './pdf-to-images';
 import { mountProtect } from './protect';
 import { mountRedact } from './redact';
+import { mountScanEnhance } from './scan-enhance';
+import { mountCameraScan } from './camera-scan';
 import { mountSign } from './sign';
 import { mountRepair } from './repair';
 import { mountSplit } from './split';
@@ -129,12 +131,12 @@ export const tools: Tool[] = [
     keywords: 'txt markdown md copiar texto extraer convertir word',
   },
   {
-    id: 'camera-scan', section: 'convertir', title: 'Escanear con cámara', icon: Camera,
+    id: 'camera-scan', section: 'convertir', title: 'Escanear con cámara', icon: Camera, mount: mountCameraScan,
     description: 'Toma fotos de un documento con el celular y conviértelas en PDF.',
     keywords: 'camara foto celular escaner escanear digitalizar',
   },
   {
-    id: 'scan-enhance', section: 'convertir', title: 'Mejorar fotos de documentos', icon: WandSparkles,
+    id: 'scan-enhance', section: 'convertir', title: 'Mejorar fotos de documentos', icon: WandSparkles, mount: mountScanEnhance,
     description: 'Recorta, endereza y limpia fotos tipo escáner.',
     keywords: 'escaner escanear enderezar perspectiva blanco y negro limpiar foto recortar',
   },

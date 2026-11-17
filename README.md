@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> El proyecto se construye por etapas. Estado actual: etapas 1 a 9 terminadas y modo oscuro (las etapas 8 y 9 esperan revisión). Sigue la etapa 10: Mejorar fotos y Escanear con cámara. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
+> El proyecto se construye por etapas. Estado actual: etapas 1 a 10 terminadas y modo oscuro (la etapa 10 espera revisión). Sigue la etapa 11: Comparar PDF y PDF a texto. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
 
 ## Cómo instalar y ejecutar
 
@@ -52,9 +52,11 @@ npm run test:fonts
 | Organizar | Comparar PDF | Pendiente |
 | Optimizar | Comprimir PDF (ligera, recomendada, máxima) | Lista |
 | Optimizar | Reparar PDF | Lista |
-| Convertir | Imágenes a PDF (JPG, PNG, WEBP, HEIC) | Lista |
+| Convertir | Imágenes a PDF (JPG, PNG, WEBP, HEIC), con "Mejorar foto" | Lista |
 | Convertir | PDF a imágenes (JPG o PNG; 72, 150 o 300 DPI) | Lista |
-| Convertir | PDF a texto, Escanear con cámara, Mejorar fotos de documentos | Pendientes |
+| Convertir | Escanear con cámara | Lista |
+| Convertir | Mejorar fotos de documentos (perspectiva, giro, filtros tipo escáner) | Lista |
+| Convertir | PDF a texto | Pendiente |
 | Editar | Editar PDF: textos, fecha, imágenes, formas, dibujo, resaltador, corrector, girar y recortar | Lista |
 | Editar | Marca de agua (con opción no removible) | Lista |
 | Editar | Numerar páginas | Lista |
@@ -98,6 +100,14 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
 - **Rellenar formularios:** abre un PDF con campos (por ejemplo, un formulario de un banco o de una entidad). A la izquierda llenas cada campo; a la derecha ves la página con lo que escribiste. Tocar una casilla u opción en la página la marca. Si activas **"Aplanar el formulario"**, lo escrito queda fijo y ya no se puede cambiar.
 - **Crear formularios:** agrega a cualquier PDF campos para llenar: texto, casillas, opciones (solo se marca una por grupo) y listas desplegables. Cada campo tiene un nombre que puedes cambiar.
 
+## Fotos de documentos y cámara
+
+- **Mejorar fotos de documentos:** carga fotos de hojas (contratos, recibos, cédulas). La app busca sola los bordes de la hoja; si no quedan bien, mueve las 4 esquinas (al arrastrar aparece una lupa). A la derecha ves el resultado: la hoja derecha, sin la mesa. Puedes girar, enderezar unos grados y elegir el filtro: **Original**, **Documento a color** (papel blanco y parejo, conserva sellos y firmas de color), **Blanco y negro** (como un escáner de oficina, el que menos pesa) o **Escala de grises**. Se guarda como un PDF (una foto por página) o como imágenes.
+- **Escanear con cámara:** toca "Abrir la cámara", encuadra la hoja y toca el botón redondo; repite con cada página y toca "Listo". Luego revisas cada foto igual que en "Mejorar fotos" y creas el PDF. La cámara se apaga al tocar "Listo" o al salir.
+  - La cámara en vivo solo funciona si la app se abre desde este computador (`localhost`) o desde una dirección `https`. Si no, usa "Tomar o elegir una foto": en el celular abre su cámara.
+- **Imágenes a PDF** tiene en cada foto el botón **"Mejorar foto"**, con el mismo editor. Se puede volver a abrir para cambiar los ajustes o quitar la mejora.
+- Para mejores resultados: la hoja sobre una mesa oscura, con buena luz y sin sombras fuertes.
+
 ## PDF protegidos
 
 - **Con contraseña de apertura:** la app muestra un campo para escribirla. El PDF se descifra aquí mismo con qpdf (incluido en la app). Si la contraseña no es correcta, puedes intentarlo otra vez u omitir el archivo.
@@ -116,6 +126,7 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
 - Si **recortas una imagen** en el editor, el PDF guarda solo la parte que se ve; lo recortado no queda escondido dentro del archivo.
 - **Tapar datos** convierte en imagen las páginas tapadas: lo que estaba debajo deja de existir en el archivo.
 - Tu **firma** solo vive en la memoria mientras usas "Firmar PDF"; al salir se borra.
+- Las **fotos de la cámara** no se guardan en el celular ni en el computador: solo existen en la memoria hasta que sales de la herramienta. La cámara se apaga al terminar.
 
 Para comprobarlo tú misma:
 
@@ -133,6 +144,8 @@ Para comprobarlo tú misma:
 - **Firmar PDF** pone una imagen de tu firma; no es una firma digital certificada.
 - Los formularios en formato **XFA** (antiguo de Adobe) no se pueden llenar aquí.
 - **Tapar datos** convierte las páginas tapadas en imagen: pesan más y su texto ya no se puede seleccionar.
+- **Mejorar fotos:** la detección automática de bordes busca una hoja clara sobre un fondo más oscuro; con una mesa blanca o una sombra fuerte puede no encontrarla y hay que mover las esquinas a mano. El documento final mide como mucho 3000 píxeles de lado (unos 250 DPI en una hoja carta).
+- **Cámara en vivo:** solo en `localhost` o `https`; en otros casos, la cámara del sistema.
 - Archivos muy grandes dependen de la memoria disponible en tu computador.
 
 ## Próximos pasos
@@ -151,6 +164,7 @@ Para comprobarlo tú misma:
 
 ### Estructura
 - `src/tools/<herramienta>/`: una carpeta por herramienta.
+- `src/lib/scan/`: fotos de documentos (perspectiva, filtros y detección de la hoja), con el trabajo pesado en un worker.
 - `src/editor/`: editor visual reutilizable. Lo usan Editar PDF, Firmar PDF, Tapar datos, Recortar PDF y Crear formularios.
   - `page-editor.ts`: página, zoom, seleccionar, mover, manijas de tamaño y de giro, Deshacer, límites de la página.
   - `kinds/`: cada tipo de elemento (texto, imagen, formas, dibujo y resaltador, recuadros de Tapar datos, área de recorte, campos de formulario) sabe dibujarse en pantalla y exportarse al PDF.
@@ -169,6 +183,7 @@ Para comprobarlo tú misma:
 - **Tapar datos de verdad.** Los recuadros no se escriben encima del PDF: cada página tapada se vuelve una imagen de 200 DPI con los recuadros pintados, y el PDF nuevo solo lleva las páginas.
 - **Recortar PDF** cambia el área visible (CropBox) convirtiendo el recuadro con `visualToPdf`, así funciona en páginas rotadas.
 - **Formularios.** Los valores se dibujan con la fuente estándar del PDF (Helvetica) y solo si falta un carácter se incrusta Liberation Sans completa. Las opciones con lista `/Opt` se emparejan por posición. A los campos de varias líneas con letra automática o exagerada se les pone un tamaño que cabe. Los campos creados se corrigen después de `addToPage` (tamaño exacto y giro de la página).
+- **Fotos de documentos** (`src/lib/scan/`): corrección de perspectiva con homografía propia (sin OpenCV), proporción real de la hoja estimada con el método de Zhang y He, papel emparejado dividiendo por el color del papel estimado por zonas, blanco y negro con umbral adaptativo (Bradley) y detección de la hoja por umbral de Otsu, zona clara más grande y cuadrilátero de mayor área. Corre en un worker; si el navegador no lo permite, en la página. En el PDF, el blanco y negro se guarda con 1 bit por píxel (muy liviano y nítido).
 - **PDF protegidos con qpdf (WebAssembly)** en un worker que se carga al abrir la app y no escribe nada en la consola.
 - **Sin conexión.** Al abrir la app se cargan en memoria qpdf, el conversor HEIC, las fuentes y el worker de pdf.js.
 - **Modo oscuro:** todos los colores son variables CSS en `src/styles.css`; el modo oscuro las redefine con `prefers-color-scheme` o con el atributo `data-theme` que pone el botón (`src/ui/theme-toggle.ts`). Nada se guarda. Las páginas de PDF, miniaturas y vistas previas no cambian de color.
@@ -176,6 +191,6 @@ Para comprobarlo tú misma:
 
 ### Pruebas
 - `npm run test:fonts`: genera un PDF con cada fuente y peso, lo dibuja con pdf.js y compara **letra por letra** contra el archivo de la fuente. Falla si alguna letra no aparece o sale como un recuadro.
-- `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas), fotos (horizontal, con EXIF girada, grande, PNG transparente) y un PDF con formulario.
+- `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas), fotos (horizontal, con EXIF girada, grande, PNG transparente), un PDF con formulario y fotos de documentos (hoja torcida sobre una mesa, hoja con sombra, y la hoja original para comparar).
 - Cada etapa se ha verificado comparando con números el editor contra el PDF resultante (posiciones de texto, esquinas de imágenes, trazos, recortes y campos, en páginas normales y rotadas), casi siempre con descargas reales. El detalle y lo que falta probar están en `INSTRUCCIONES_PDF_Studio.md` (secciones 7 y 11).
 - Pendientes (etapa 12): pruebas con Playwright y prueba sin conexión de toda la app.

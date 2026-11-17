@@ -50,6 +50,8 @@ export interface LoadedImage {
   height: number;
   /** Miniatura ya dibujada. */
   thumbnail: HTMLCanvasElement;
+  /** Imagen de solo blanco y negro (escaneo): en el PDF se guarda con 1 bit por píxel. */
+  bilevel?: boolean;
 }
 
 /** Decodifica una imagen respetando la orientación EXIF de las fotos de celular. */
@@ -64,9 +66,14 @@ function sniffType(bytes: Uint8Array, fallback: string): string {
   return fallback;
 }
 
-export async function loadImageFile(file: File, thumbnailSize = 160): Promise<LoadedImage> {
+/** Datos que el navegador puede leer: las fotos HEIC se convierten a JPG. */
+export async function decodableBlob(file: File): Promise<Blob> {
   if (file.size === 0) throw new FriendlyError('El archivo está vacío.');
-  const blob: Blob = isHeic(file) ? await heicToJpeg(file) : file;
+  return isHeic(file) ? heicToJpeg(file) : file;
+}
+
+export async function loadImageFile(file: File, thumbnailSize = 160): Promise<LoadedImage> {
+  const blob = await decodableBlob(file);
   const head = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
   const type = sniffType(head, blob.type);
 
