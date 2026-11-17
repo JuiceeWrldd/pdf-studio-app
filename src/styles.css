@@ -1243,6 +1243,72 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
 .sign-selection .field-label { font-size: 0.82rem; color: var(--muted); }
 .sign-selection .slider { width: 150px; height: 28px; }
 
+/* === Etapa 9: formularios ================================================ */
+
+.form-layout { align-items: start; }
+.form-fields { display: flex; flex-direction: column; gap: 14px; }
+.form-page-title { font-size: 0.95rem; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-top: 4px; }
+.form-field { padding: 10px 12px; border-radius: 10px; border: 2px solid transparent; }
+.form-field:focus-within { border-color: var(--primary); background: var(--primary-softer); }
+.form-textarea { min-height: 84px; resize: vertical; }
+.form-options { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.form-required { color: var(--danger); font-weight: 600; }
+.form-readonly { color: var(--muted); font-weight: 400; }
+/* La página siempre en sus colores reales; los campos, resaltados encima. */
+.form-page { position: relative; margin: 0 auto; background: #fff; box-shadow: var(--shadow-paper); }
+.form-page-canvas, .form-page-overlay { position: absolute; inset: 0; }
+.form-box {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 0 3px;
+  overflow: hidden;
+  border: 1px solid rgba(37, 99, 235, 0.55);
+  border-radius: 2px;
+  background: rgba(219, 234, 254, 0.85);
+  color: #111827;
+  font: inherit;
+  line-height: 1.1;
+  text-align: left;
+  white-space: pre-wrap;
+  cursor: pointer;
+}
+.form-box:hover { background: rgba(191, 219, 254, 0.95); }
+.form-box.is-focused { outline: 2px solid #2563eb; outline-offset: 1px; background: rgba(254, 243, 199, 0.95); }
+.form-box.is-checkbox, .form-box.is-radio { justify-content: center; padding: 0; font-weight: 700; }
+.form-box.is-radio { border-radius: 50%; }
+.form-box.is-readonly { cursor: default; background: rgba(229, 231, 235, 0.85); border-color: rgba(107, 114, 128, 0.6); }
+.form-box-value { overflow: hidden; max-height: 100%; }
+
+/* Campos de "Crear formularios" en el editor (solo en pantalla). */
+.ed-field {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 1px solid rgba(37, 99, 235, 0.8);
+  background: rgba(219, 234, 254, 0.75);
+  color: #1e3a8a;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+.ed-field[data-kind='field-check'], .ed-field[data-kind='field-radio'] { justify-content: center; padding: 0; }
+.ed-field[data-kind='field-radio'] { border-radius: 50%; }
+/* El nombre de casillas y opciones va al lado, por fuera del cuadrito. */
+.ed-field[data-kind='field-check'], .ed-field[data-kind='field-radio'] { overflow: visible; }
+.ed-field[data-kind='field-check'] .ed-field-label, .ed-field[data-kind='field-radio'] .ed-field-label {
+  position: absolute;
+  left: calc(100% + 4px);
+  padding: 0 3px;
+  border-radius: 3px;
+  background: rgba(219, 234, 254, 0.95);
+}
+.ed-field[data-kind='field-dropdown'] { flex-direction: row-reverse; justify-content: space-between; }
+.ed-field-label { overflow: hidden; text-overflow: ellipsis; }
+
 /* === Modo oscuro: botón de la barra superior ============================== */
 
 .theme-toggle { flex: none; }

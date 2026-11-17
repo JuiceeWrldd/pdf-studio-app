@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> El proyecto se construye por etapas. Estado actual: etapas 1 a 8 terminadas (la etapa 8 espera revisión) y modo oscuro. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
+> El proyecto se construye por etapas. Estado actual: etapas 1 a 9 terminadas (la etapa 9 espera revisión) y modo oscuro. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
 
 ## Cómo instalar y ejecutar
 
@@ -60,7 +60,8 @@ npm run test:fonts
 | Editar | Numerar páginas | Lista |
 | Editar | Firmar PDF (dibujada o desde una foto, con texto debajo) | Lista |
 | Editar | Recortar PDF (esta página, todas o algunas) | Lista |
-| Editar | Rellenar y Crear formularios | Pendientes |
+| Editar | Rellenar formularios (con opción de aplanar) | Lista |
+| Editar | Crear formularios (texto, casilla, opciones, lista) | Lista |
 | Seguridad | Proteger PDF (poner contraseña) | Lista |
 | Seguridad | Tapar datos (borrado real: la página pasa a imagen) | Lista |
 | Todas | Abrir PDF protegidos (contraseña o protección contra cambios) | Lista |
@@ -91,6 +92,11 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
 - **Tapar datos:** dibuja recuadros negros (o blancos) sobre lo que quieres ocultar. Al descargar, cada página con recuadros se convierte en imagen: **lo tapado desaparece de verdad** del archivo. Esas páginas dejan de tener texto seleccionable; las demás quedan igual.
 - **Recortar PDF:** ajusta el recuadro con la parte que quieres conservar y elige si es para esta página, todas o algunas. **Ojo:** recortar solo oculta lo de afuera, que sigue dentro del archivo. Para datos sensibles usa "Tapar datos".
 - **Corrector blanco de Editar PDF:** igual que Recortar, solo tapa a la vista.
+
+## Formularios
+
+- **Rellenar formularios:** abre un PDF con campos (por ejemplo, un formulario de un banco o de una entidad). A la izquierda llenas cada campo; a la derecha ves la página con lo que escribiste. Tocar una casilla u opción en la página la marca. Si activas **"Aplanar el formulario"**, lo escrito queda fijo y ya no se puede cambiar.
+- **Crear formularios:** agrega a cualquier PDF campos para llenar: texto, casillas, opciones (solo se marca una por grupo) y listas desplegables. Cada campo tiene un nombre que puedes cambiar.
 
 ## PDF protegidos
 
@@ -161,6 +167,6 @@ Para comprobarlo tú misma:
 
 ### Pruebas
 - `npm run test:fonts`: genera un PDF con cada fuente y peso, lo dibuja con pdf.js y compara **letra por letra** contra el archivo de la fuente. Falla si alguna letra no aparece o sale como un recuadro.
-- `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas) y fotos (horizontal, con EXIF girada, grande, PNG transparente).
+- `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas) fotos (horizontal, con EXIF girada, grande, PNG transparente) y un PDF con formulario.
 - Cada etapa se ha verificado con descargas reales y comparando con números el editor contra el PDF descargado (posiciones de texto y esquinas de imágenes, en páginas normales y rotadas).
 - Pendientes (etapa 12): pruebas con Playwright y prueba sin conexión de toda la app.

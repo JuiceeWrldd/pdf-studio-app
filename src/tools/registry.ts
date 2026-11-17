@@ -29,8 +29,10 @@ import {
   type IconNode,
 } from 'lucide';
 import { mountCompress } from './compress';
+import { mountCreateForm } from './create-form';
 import { mountCrop } from './crop';
 import { mountEdit } from './edit';
+import { mountFillForm } from './fill-form';
 import { mountImagesToPdf } from './images-to-pdf';
 import { mountMerge } from './merge';
 import { mountOrganize } from './organize';
@@ -164,12 +166,12 @@ export const tools: Tool[] = [
     keywords: 'firma firmar rubrica contrato autografo',
   },
   {
-    id: 'fill-form', section: 'editar', title: 'Rellenar formularios', icon: ClipboardPen,
+    id: 'fill-form', section: 'editar', title: 'Rellenar formularios', icon: ClipboardPen, mount: mountFillForm,
     description: 'Llena los campos de un formulario PDF.',
     keywords: 'llenar completar formulario formato campos casillas diligenciar',
   },
   {
-    id: 'create-form', section: 'editar', title: 'Crear formularios', icon: SquarePlus,
+    id: 'create-form', section: 'editar', title: 'Crear formularios', icon: SquarePlus, mount: mountCreateForm,
     description: 'Agrega campos rellenables a un PDF.',
     keywords: 'formulario campos casillas crear formato rellenable',
   },

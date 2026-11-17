@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (16/11/2026):** etapas 1 a 7 terminadas, más el modo oscuro; etapa 8 (Firmar, Tapar datos y Recortar PDF) hecha y esperando la revisión de la usuaria. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (16/11/2026):** etapas 1 a 8 terminadas, más el modo oscuro; etapa 9 (Rellenar y Crear formularios) hecha y esperando la revisión de la usuaria. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -139,11 +139,16 @@ Todas cumplen las reglas de privacidad de la sección 1 sin excepciones.
 - El PDF nuevo solo lleva las páginas: sin marcadores, adjuntos ni metadatos del original.
 - Aviso permanente: "Las páginas censuradas se convierten en imagen; su texto dejará de ser seleccionable." Un contador dice cuántas páginas se convertirán.
 - **Prueba hecha:** con un PDF de 5 páginas y recuadros en la página 2, la extracción de texto del resultado no encuentra nada en la página 2; las páginas 1, 3, 4 y 5 conservan su texto.
-### 4.11 Rellenar formularios PDF (etapa 9)
-- Detectar campos con `pdf-lib` (`getForm()`): texto, casillas, radio y listas.
-- Campos editables sobre el PDF o formulario lateral. Opción **"Aplanar el formulario"**.
-- Sin campos: "Este PDF no tiene campos para llenar. Usa la herramienta 'Editar PDF'."
-
+### 4.11 Rellenar formularios PDF ✅ (etapa 9)
+- Detecta los campos con `pdf-lib` (`getForm()`): texto (una o varias líneas, con largo máximo), casillas, opciones (radio), listas desplegables (también las que dejan escribir) y listas de varias opciones. Botones y firmas digitales se omiten y se avisa.
+- **Formulario lateral** con nombres legibles (la descripción del campo, `/TU`, o la última parte de su nombre técnico, sin `[0]` ni guiones bajos), agrupado por página, con "(obligatorio)" y "(solo lectura)".
+- **La página al lado** con lo escrito encima de cada campo, ✓ en casillas y ● en la opción elegida. Tocar un campo en la página marca la casilla o la opción, o lleva a su casilla en la lista. Funciona en páginas rotadas.
+- Opción **"Aplanar el formulario"**: los campos pasan a ser parte fija de la página.
+- Solo se escriben los campos que cambiaron; el resto queda exactamente como venía.
+- Valores con la fuente estándar del PDF (Helvetica, con tildes y ñ, sin agregar peso). Si un texto tiene un carácter que esa fuente no tiene, se incrusta Liberation Sans **completa** (no en subconjunto, para que quien llene el PDF después en otro programa pueda escribir cualquier letra).
+- Si el PDF trae además un formulario XFA (antiguo de Adobe), se quita al guardar y se avisa; si solo trae XFA, se explica que no se puede llenar aquí.
+- Sin campos: "Este PDF no tiene campos para llenar. Usa la herramienta 'Editar PDF' para escribir encima.", con un botón para ir a Editar PDF.
+- Verificado con `prueba_formulario.pdf`: valores leídos de vuelta con pdf-lib, largo máximo respetado, aplanado (sin campos y con el texto fijo en la página) y campo de la página rotada en su lugar.
 ### 4.12 Editar PDF (etapa 7; reemplaza a "Agregar texto y fecha")
 Editor visual sobre las páginas, construido como **componente reutilizable** (`src/editor/`) que también usarán Firmar, Tapar datos y Recortar PDF.
 
@@ -211,9 +216,11 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
 - Primero qpdf (reconstruye la estructura); si no puede, el lector tolerante de pdf-lib. Se comprueba que el resultado abre.
 - Resultado claro (sin daños, reparado con posibles faltantes, o no se pudo) y miniaturas antes de descargar. Pide la contraseña si hace falta.
 
-### 4.17 Crear formularios (etapa 9)
-- Campos de texto, casilla, radio y lista desplegable dibujados con el editor visual; nombre, mover, redimensionar, borrar.
-
+### 4.17 Crear formularios ✅ (etapa 9)
+- Con el editor visual: **campos de texto** (una o varias líneas), **casillas**, **opciones** (botones redondos agrupados: solo se marca una por grupo; "Nuevo grupo de opciones") y **listas desplegables** (opciones, una por línea). Se dibujan arrastrando o con un clic; se mueven, se cambian de tamaño, se borran y se deshace.
+- Cada campo tiene **nombre** (automático: `texto_1`, `casilla_1`, `grupo_1` con `opcion_1`, `lista_1`…, y se puede cambiar). Antes de guardar se revisa que no haya nombres vacíos o repetidos, que no choquen con campos que el PDF ya trae, que las opciones de un grupo tengan valores distintos y que las listas tengan opciones.
+- Funciona en páginas rotadas: el campo se ve derecho (giro del campo igual al de la página).
+- Verificado: al leer el PDF creado con el lector de "Rellenar formularios", cada campo queda exactamente donde estaba en el editor (0,000 pt), y se puede llenar.
 ### 4.18 Comparar PDF (etapa 11)
 - Dos PDF lado a lado con desplazamiento sincronizado; diferencias de texto resaltadas (quitado/agregado) y resumen. Avisar si son escaneados.
 
@@ -260,7 +267,7 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
    - ✅ Parte 3: dibujo a mano alzada, resaltador y corrector blanco (falta la revisión de la usuaria).
    - ✅ **Además:** modo oscuro (sección 3).
 8. ✅ Firmar, Tapar datos y Recortar PDF (reutilizan el editor, incluidos giro y recorte). Falta la revisión de la usuaria.
-9. ⬜ Rellenar formularios y Crear formularios.
+9. ✅ Rellenar formularios y Crear formularios. Falta la revisión de la usuaria.
 10. ⬜ Mejorar fotos de documentos y Escanear con cámara.
 11. ⬜ Comparar PDF y PDF a texto/Markdown.
 12. ⬜ Pulido visual, mensajes de error, README final, base de PWA, pruebas finales y versión de un solo archivo HTML.
@@ -277,7 +284,7 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 - Después de probar con código dentro de la página, **recargar la pestaña** para no dejar nada alterado.
 - `npm run build` sin errores ni advertencias.
 
-**Archivos de prueba** (`npm run test-files`, carpeta `test-files/`): PDF de 1, 4 (rotadas 0°/90°/180°/270°), 5 y 300 páginas; con contraseña (`prueba123`); protegido contra cambios; con metadatos y fechas antiguas; con fotos (para comprimir); dañado recuperable y dañado sin arreglo; fotos JPG horizontal, con EXIF girada y grande; PNG transparente; un archivo que no es imagen.
+**Archivos de prueba** (`npm run test-files`, carpeta `test-files/`): PDF de 1, 4 (rotadas 0°/90°/180°/270°), 5 y 300 páginas; con contraseña (`prueba123`); protegido contra cambios; con metadatos y fechas antiguas; con fotos (para comprimir); con formulario (`prueba_formulario.pdf`: texto, varias líneas, largo máximo, casilla, opciones, listas, solo lectura y un campo en una página rotada); dañado recuperable y dañado sin arreglo; fotos JPG horizontal, con EXIF girada y grande; PNG transparente; un archivo que no es imagen.
 
 **Pruebas automáticas:**
 - ✅ `npm run test:fonts`: genera un PDF con cada fuente y peso (texto "Prueba con tildes y ñ. 14/11/2026" y textos de marca de agua y numeración), lo dibuja con pdf.js y compara **letra por letra** contra la misma letra dibujada desde el archivo TTF. Detecta letras ausentes o reemplazadas por recuadros, no solo si el texto se puede extraer. También informa qué fuentes se dañarían si se incrustaran en subconjunto.
@@ -357,6 +364,12 @@ La primera versión es **solo local**. Más adelante se decidirá entre **Fireba
 - Opciones nuevas de los tipos de elemento: `removable: false` (sin ✕ ni Suprimir, para el área de recorte) y `updateOnMove` (redibujar mientras se arrastra, para el oscurecido del recorte). `ViewApi` da también el alto de la página.
 - Los recuadros de Tapar datos solo saben pintarse en un canvas (`paint`): nunca se escriben encima del PDF, la página entera pasa a imagen.
 - Firmas: `addPngImage` guarda en memoria una imagen PNG hecha por la app; cada firma se registra una vez y se reutiliza, así el PDF la incrusta una sola vez.
+
+**Etapa 9: formularios**
+- `src/lib/forms.ts` lee los campos con su posición en la página tal como se ve (`pdfToVisual`, lo contrario de `visualToPdf`) y escribe los valores.
+- **Opciones (radio) con lista `/Opt`:** los botones usan números internos ("0", "1"…) y su opción es la de la misma posición en esa lista. Sin esto, elegir una opción fallaba.
+- **Varias líneas:** pdf-lib dibuja la letra enorme cuando el tamaño es automático, y al crear formularios guarda tamaños exagerados (51 pt en el de prueba). A los campos de varias líneas con tamaño 0 o mayor que 14 pt se les pone uno que cabe (11 pt o menos).
+- **Crear:** después de `addToPage` se le pone a cada recuadro el tamaño exacto (pdf-lib lo agranda según el borde) y el giro de la página (`/MK /R`), para que se vea derecho en páginas rotadas.
 
 **Interfaz del editor**
 - El campo de ángulo solo aplica lo que la persona escribió (antes, al salir del campo, el número podía aplicarse a otro elemento recién seleccionado).

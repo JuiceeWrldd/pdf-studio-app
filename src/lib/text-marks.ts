@@ -136,6 +136,17 @@ export async function embedFonts(doc: PDFDocument, needBold = true, family: Font
   return { regular, bold: needBold ? await get('bold') : regular };
 }
 
+/**
+ * Incrusta la fuente Sencilla (Liberation Sans) COMPLETA, con todas sus letras.
+ * Se usa en formularios: quien llene el PDF después en otro programa puede
+ * escribir cualquier letra, no solo las que ya estaban.
+ */
+export async function embedFullSans(doc: PDFDocument): Promise<PDFFont> {
+  const bytes = (await loadFonts()).sans.regular;
+  doc.registerFontkit(fontkit);
+  return doc.embedFont(bytes, { subset: false });
+}
+
 // --- Medición con la misma fuente del PDF ------------------------------------
 //
 // Para que el editor corte las líneas exactamente donde quedarán en el PDF, el
@@ -261,6 +272,24 @@ export function visualToPdf(page: PDFPage, vx: number, vy: number): { x: number;
       y = h - vy;
   }
   return { x: box.x + x, y: box.y + y };
+}
+
+/** Lo contrario de visualToPdf: un punto del PDF a coordenadas visuales (Y hacia abajo). */
+export function pdfToVisual(page: PDFPage, px: number, py: number): { x: number; y: number } {
+  const box = page.getCropBox();
+  const { width: w, height: h } = box;
+  const x = px - box.x;
+  const y = py - box.y;
+  switch (normalizeAngle(page.getRotation().angle)) {
+    case 90:
+      return { x: y, y: x };
+    case 180:
+      return { x: w - x, y };
+    case 270:
+      return { x: h - y, y: w - x };
+    default:
+      return { x, y: h - y };
+  }
 }
 
 export function hexToRgb(hex: string): [number, number, number] {

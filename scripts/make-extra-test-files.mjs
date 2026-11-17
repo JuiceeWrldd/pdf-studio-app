@@ -3,7 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { degrees, PDFDocument, PDFName, PDFString, StandardFonts } from 'pdf-lib';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'test-files');
 
@@ -32,4 +32,72 @@ const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'test-files');
   const end = cut > 0 ? cut : Math.floor(good.length * 0.9);
   await writeFile(join(out, 'prueba_danado-recuperable.pdf'), good.subarray(0, end));
   console.log('Creado prueba_danado-recuperable.pdf');
+}
+
+// 3) PDF con formulario rellenable: texto (una y varias líneas), casilla,
+//    opciones (radio), lista desplegable, lista de varias opciones, un campo
+//    de solo lectura y una segunda página rotada 90° con otro campo.
+{
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const form = doc.getForm();
+  const page = doc.addPage([612, 792]);
+  const label = (text, y) => page.drawText(text, { x: 60, y: y + 6, size: 11, font });
+  page.drawText('Formulario de prueba', { x: 60, y: 720, size: 22, font: bold });
+
+  label('Nombre completo:', 660);
+  const name = form.createTextField('topmostSubform[0].Page1[0].nombre_completo[0]');
+  name.addToPage(page, { x: 200, y: 652, width: 300, height: 24 });
+  // Nombre "técnico" con una descripción legible (TU), como en muchos formularios reales.
+  name.acroField.dict.set(PDFName.of('TU'), PDFString.of('Nombre completo'));
+
+  label('Cédula:', 620);
+  const id = form.createTextField('cedula');
+  id.setMaxLength(12);
+  id.addToPage(page, { x: 200, y: 612, width: 160, height: 24 });
+
+  label('Dirección:', 576);
+  const address = form.createTextField('direccion');
+  address.enableMultiline();
+  address.addToPage(page, { x: 200, y: 522, width: 300, height: 60 });
+
+  label('Acepto los términos:', 488);
+  form.createCheckBox('acepto').addToPage(page, { x: 200, y: 486, width: 16, height: 16 });
+
+  label('Tipo de persona:', 450);
+  const kind = form.createRadioGroup('tipo_persona');
+  kind.addOptionToPage('natural', page, { x: 200, y: 448, width: 16, height: 16 });
+  page.drawText('Natural', { x: 222, y: 451, size: 11, font });
+  kind.addOptionToPage('empresa', page, { x: 290, y: 448, width: 16, height: 16 });
+  page.drawText('Empresa', { x: 312, y: 451, size: 11, font });
+
+  label('Ciudad:', 410);
+  const city = form.createDropdown('ciudad');
+  city.addOptions(['Bogotá', 'Medellín', 'Cali', 'Barranquilla']);
+  city.addToPage(page, { x: 200, y: 402, width: 180, height: 24 });
+
+  label('Intereses:', 360);
+  const interests = form.createOptionList('intereses');
+  interests.addOptions(['Ahorro', 'Crédito', 'Seguros', 'Inversión']);
+  interests.enableMultiselect();
+  interests.addToPage(page, { x: 200, y: 290, width: 180, height: 76 });
+
+  label('Código interno:', 250);
+  const code = form.createTextField('codigo_interno');
+  code.setText('ABC-123');
+  code.enableReadOnly();
+  code.addToPage(page, { x: 200, y: 242, width: 160, height: 24 });
+
+  const turned = doc.addPage([612, 792]);
+  turned.setRotation(degrees(90));
+  // Texto y campo girados 90° para que se lean derechos al mostrar la página.
+  turned.drawText('Pagina rotada 90 grados', { x: 560, y: 60, size: 18, font: bold, rotate: degrees(90) });
+  turned.drawText('Observaciones:', { x: 500, y: 60, size: 11, font, rotate: degrees(90) });
+  const notes = form.createTextField('observaciones');
+  notes.addToPage(turned, { x: 490, y: 160, width: 400, height: 30, rotate: degrees(90) });
+
+  form.updateFieldAppearances(font);
+  await writeFile(join(out, 'prueba_formulario.pdf'), await doc.save({ useObjectStreams: false }));
+  console.log('Creado prueba_formulario.pdf');
 }
