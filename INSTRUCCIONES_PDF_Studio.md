@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (17/11/2026):** etapas 1 a 10 terminadas, más el modo oscuro. Las etapas 7 a 9 ya las revisó la usuaria; la 10 espera su revisión. Sigue la etapa 11 (Comparar PDF y PDF a texto). El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (17/11/2026):** etapas 1 a 11 terminadas, más el modo oscuro. Las etapas 7 a 9 ya las revisó la usuaria; la 10 y la 11 esperan su revisión. Sigue la etapa 12 (pulido, PWA, pruebas finales y versión de un solo archivo). El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -232,11 +232,17 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
 - Funciona en páginas rotadas: el campo se ve derecho (giro del campo igual al de la página).
 - Verificado: al leer el PDF creado con el lector de "Rellenar formularios", cada campo queda exactamente donde estaba en el editor (0,000 pt), y se puede llenar.
 
-### 4.18 Comparar PDF (etapa 11)
-- Dos PDF lado a lado con desplazamiento sincronizado; diferencias de texto resaltadas (quitado/agregado) y resumen. Avisar si son escaneados.
+### 4.18 Comparar PDF ✅ (etapa 11)
+- Dos zonas de carga: "Documento original" y "Documento nuevo" (cada una con "Cambiar archivo"); botón "Comparar".
+- Los dos PDF **lado a lado**, cada uno en su columna con desplazamiento propio; **desplazamiento sincronizado** por página (misma página y misma altura dentro de ella), con casilla para desactivarlo. Las páginas se dibujan solo cerca de la vista y se borran al alejarse.
+- Diferencias de texto **palabra por palabra**: quitado en rojo sobre el original, agregado en verde sobre el nuevo (colores fijos, porque van sobre el papel). Resumen ("Se encontraron N cambios: X palabras quitadas y Y agregadas"), botones "Anterior" / "Siguiente" (el cambio actual queda con borde amarillo y ambas columnas saltan a él) y lista de cambios (hasta 300) con página, texto quitado y agregado.
+- Avisos: documento sin texto (escaneado: no se comparan palabras, solo se ven lado a lado), páginas sueltas sin texto, documentos muy distintos (se acabó el tiempo y una parte se marca completa) y "no hay diferencias" (recordando que imágenes, firmas, colores y formato no se comparan).
 
-### 4.19 PDF a texto / Markdown (etapa 11)
-- Texto con pdf.js a `.txt` o `.md` (separador por página, títulos por tamaño de letra). Vista previa y copiar. Avisar si no hay texto (haría falta OCR).
+### 4.19 PDF a texto / Markdown ✅ (etapa 11)
+- Texto con pdf.js, armado en líneas como se ve la página (también en páginas rotadas). Formatos **Texto (.txt)** (líneas como en el PDF, línea vacía entre párrafos) y **Markdown (.md)** (títulos `#`, `##`, `###` según el tamaño de letra, párrafos unidos, palabras cortadas con guion unidas, listas con viñetas y numeradas, caracteres especiales escapados).
+- Casilla "Marcar dónde empieza cada página" (`--- Página N ---` en .txt; `---` y `*Página N*` en .md). Selector de páginas plegado (por defecto, todas).
+- Vista previa con cantidad de palabras, botón **"Copiar texto"** (portapapeles del sistema; si no se puede, deja el texto seleccionado para Ctrl + C) y descarga `nombre_texto.txt` / `.md` en UTF-8.
+- Aviso si no hay texto (documento escaneado: haría falta OCR) o si algunas páginas no lo tienen.
 
 ### 4.20 Escanear con cámara ✅ (etapa 10)
 - **Cámara en vivo** (`getUserMedia`, cámara trasera si la hay, resolución alta): botón redondo para tomar cada página, contador de fotos, "Cambiar de cámara" si hay varias y "Listo". Con `ImageCapture.takePhoto()` (Chrome y Edge) la foto sale con toda la resolución del sensor; si no se puede, se copia la imagen del video (el botón se libera apenas se copia).
@@ -256,9 +262,9 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
   - Se trabaja con los bytes descifrados en memoria; al descargar se avisa: "El PDF resultante no tiene contraseña."
 - Metadatos según la regla 1.10.
 - Código organizado:
-  - `src/tools/<herramienta>/` (una carpeta por herramienta: `merge`, `split`, `organize`, `images-to-pdf`, `pdf-to-images`, `watermark`, `page-numbers`, `compress`, `repair`, `protect`, `edit`, `sign` (con `signature-maker.ts`), `redact`, `crop`, `fill-form`, `create-form`, `scan-enhance` (con `photo-editor.ts`, `workspace.ts` y `enhance-dialog.ts`) y `camera-scan`; y más adelante `compare` y `pdf-to-text`). `images-to-pdf/pdf-builder.ts` arma el PDF de imágenes para las tres herramientas de fotos.
+  - `src/tools/<herramienta>/` (una carpeta por herramienta: `merge`, `split`, `organize`, `images-to-pdf`, `pdf-to-images`, `watermark`, `page-numbers`, `compress`, `repair`, `protect`, `edit`, `sign` (con `signature-maker.ts`), `redact`, `crop`, `fill-form`, `create-form`, `scan-enhance` (con `photo-editor.ts`, `workspace.ts` y `enhance-dialog.ts`), `camera-scan`, `compare` y `pdf-to-text`). `images-to-pdf/pdf-builder.ts` arma el PDF de imágenes para las tres herramientas de fotos.
   - `src/editor/`: el editor visual reutilizable (`page-editor.ts`, `types.ts`, `text-layout.ts`, `pdf-geometry.ts`, `export.ts` y los elementos en `kinds/`: `text`, `image`, `shapes`, `ink` (dibujo, resaltador y corrector), `redact`, `crop-area` y `form-field`).
-  - `src/lib/`: utilidades (`pdf.ts`, `download.ts`, `thumbnails.ts`, `text-marks.ts`, `font-subset.ts`, `qpdf.ts`, `unlock.ts`, `images.ts`, `rasterize.ts`, `ranges.ts`, `errors.ts`, `forms.ts`) y `src/lib/scan/` (fotos de documentos: `ops.ts` con las operaciones de píxeles, `engine.ts`, `scan.worker.ts` e `index.ts`).
+  - `src/lib/`: utilidades (`pdf.ts`, `download.ts`, `thumbnails.ts`, `text-marks.ts`, `font-subset.ts`, `qpdf.ts`, `unlock.ts`, `images.ts`, `rasterize.ts`, `ranges.ts`, `errors.ts`, `forms.ts`) `src/lib/pdf-text.ts` (texto de un PDF en líneas y palabras) y `src/lib/text-export.ts` (a texto o Markdown), `src/lib/compare/` (diferencias palabra por palabra: `diff.ts`, `diff.worker.ts` e `index.ts`) y `src/lib/scan/` (fotos de documentos: `ops.ts` con las operaciones de píxeles, `engine.ts`, `scan.worker.ts` e `index.ts`).
   - `src/ui/`: componentes de interfaz (zona de carga, controles, contraseña, giro, selector de páginas, vista previa, botón de modo oscuro…).
   - `scripts/`: archivos de prueba y pruebas automáticas.
 
@@ -282,7 +288,7 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 8. ✅ Firmar, Tapar datos y Recortar PDF (reutilizan el editor, incluidos giro y recorte).
 9. ✅ Rellenar formularios y Crear formularios.
 10. ✅ Mejorar fotos de documentos y Escanear con cámara (y "Mejorar foto" en Imágenes a PDF). Falta la revisión de la usuaria.
-11. ⬜ Comparar PDF y PDF a texto/Markdown.
+11. ✅ Comparar PDF y PDF a texto/Markdown. Falta la revisión de la usuaria.
 12. ⬜ Pulido visual, mensajes de error, README final, base de PWA, pruebas finales y versión de un solo archivo HTML.
 
 ---
@@ -305,9 +311,10 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 - **Formularios:** valores leídos de vuelta con pdf-lib; el PDF creado con "Crear" se lee con el lector de "Rellenar" para comparar la posición de cada campo con el editor. En la etapa 9 las descargas del panel del navegador no llegaron a la carpeta Descargas (el panel estaba oculto), así que el PDF se generó con los mismos módulos de la app dentro de la página y se revisó ahí mismo; la herramienta sí llegó a "Listo".
 - **Fotos de documentos:** las operaciones (`src/lib/scan/ops.ts`) se probaron en Node con las fotos de prueba: posición de las marcas de las esquinas después de corregir, proporción de la hoja, error de la detección automática y tiempos (menos de 0,3 s por filtro en una foto de 1500 × 2000). En el navegador: arrastre de esquinas y lupa, PDF leído con pdf.js (2 páginas carta; la de blanco y negro guardada con 1 bit por píxel, 31 KB; metadatos de PDF Studio), .zip con JPG y PNG, ventana "Mejorar foto" (aplicar, volver a abrir, cancelar, quitar la mejora).
 - **Cámara:** el navegador de pruebas no tiene cámara, así que se reemplazó `getUserMedia` por la imagen de un lienzo (`captureStream`) con la foto de prueba: tomar fotos, contador, "Listo" (la cámara queda apagada), "Tomar más fotos" y PDF final.
+- **PDF a texto y Comparar:** la lectura, el Markdown y las diferencias se probaron en Node con los contratos de prueba (títulos, listas, palabra con guion, página rotada; 6 cambios encontrados, los esperados). El algoritmo de diferencias se probó con 3000 pares al azar (aplicar los cambios al original siempre da el nuevo; nunca marca menos palabras que el mínimo) y en velocidad: 120 000 palabras con 200 cambios en 31 ms; dos documentos sin nada en común se cortan a los 5 s. En el navegador: los resaltados se compararon con la tinta de la página dibujada (quedan a 1–4 px de las letras y sin tinta justo afuera, también en la página rotada); desplazamiento sincronizado (misma página y altura en ambas columnas), Anterior/Siguiente y la lista; PDF iguales, PDF escaneado, 300 páginas contra 5 (8,5 s, solo se dibujan las páginas cercanas); copiar con un clic real; descargas .txt y .md; el worker de diferencias en la versión compilada.
 - Los scripts de comparación usados (por ejemplo, comparar trazos, imágenes y recortes) quedaron fuera del proyecto; las pruebas permanentes van con Playwright en la etapa 12.
 
-**Archivos de prueba** (`npm run test-files`, carpeta `test-files/`): PDF de 1, 4 (rotadas 0°/90°/180°/270°), 5 y 300 páginas; con contraseña (`prueba123`); protegido contra cambios; con metadatos y fechas antiguas; con fotos (para comprimir); con formulario (`prueba_formulario.pdf`: texto, varias líneas, largo máximo, casilla, opciones, listas, solo lectura y un campo en una página rotada); fotos de documentos (`foto_documento_inclinada.jpg`, hoja inclinada sobre una mesa con luz despareja, proyectada con una cámara simulada; `foto_documento_sombra.jpg`, hoja que ocupa toda la foto con una sombra marcada; `hoja_original.png`, la hoja sin foto para comparar); dañado recuperable y dañado sin arreglo; fotos JPG horizontal, con EXIF girada y grande; PNG transparente; un archivo que no es imagen.
+**Archivos de prueba** (`npm run test-files`, carpeta `test-files/`): PDF de 1, 4 (rotadas 0°/90°/180°/270°), 5 y 300 páginas; con contraseña (`prueba123`); protegido contra cambios; con metadatos y fechas antiguas; con fotos (para comprimir); con formulario (`prueba_formulario.pdf`: texto, varias líneas, largo máximo, casilla, opciones, listas, solo lectura y un campo en una página rotada); fotos de documentos (`foto_documento_inclinada.jpg`, hoja inclinada sobre una mesa con luz despareja, proyectada con una cámara simulada; `foto_documento_sombra.jpg`, hoja que ocupa toda la foto con una sombra marcada; `hoja_original.png`, la hoja sin foto para comparar); dos versiones de un contrato para comparar (`contrato_version-1.pdf` y `contrato_version-2.pdf`: un valor cambiado, una frase quitada, una cláusula y un punto nuevos, títulos de varios tamaños, listas, una palabra cortada con guion y una página rotada 90°); un PDF escaneado sin texto (`prueba_escaneado.pdf`); dañado recuperable y dañado sin arreglo; fotos JPG horizontal, con EXIF girada y grande; PNG transparente; un archivo que no es imagen.
 
 **Pruebas automáticas:**
 - ✅ `npm run test:fonts`: genera un PDF con cada fuente y peso (texto "Prueba con tildes y ñ. 14/11/2026" y textos de marca de agua y numeración), lo dibuja con pdf.js y compara **letra por letra** contra la misma letra dibujada desde el archivo TTF. Detecta letras ausentes o reemplazadas por recuadros, no solo si el texto se puede extraer. También informa qué fuentes se dañarían si se incrustaran en subconjunto.
@@ -405,6 +412,13 @@ La primera versión es **solo local**. Más adelante se decidirá entre **Fireba
 - Las fotos de la cámara y de "Mejorar foto" nunca se escriben en disco; las herramientas liberan la memoria al salir.
 - Colores fijos fuera de las variables: el contorno y las esquinas sobre la foto (verde azulado con borde blanco) y el fondo negro de la cámara, porque van encima de una imagen y no dependen del modo claro u oscuro.
 
+**Etapa 11: texto, Markdown y comparación**
+- **Líneas:** cada trozo de texto de pdf.js se ubica por su línea base; se agrupan los que están a la misma altura (tolerancia: 45 % del tamaño de letra) y se ordenan de izquierda a derecha. Se agrega un espacio si la separación supera el 18 % del tamaño de letra, y se omiten los trozos repetidos encima del anterior (negrita simulada).
+- **Orientación de lectura:** se mira hacia dónde va la mayor parte del texto en el PDF y las líneas se arman con la página girada para que ese texto quede de izquierda a derecha. Sin esto, una página con `/Rotate` salía en desorden. Las palabras se ubican siempre en la página tal como se ve.
+- **Posición de cada palabra:** pdf.js da el ancho del trozo, no el de cada letra; se reparte midiendo las letras con la fuente genérica del sistema (serif, sans-serif o monospace, según pdf.js). Repartirlo en partes iguales dejaba los resaltados corridos.
+- **Markdown:** el tamaño de letra del texto normal es el más usado (contando letras). Son títulos las líneas un 18 % más grandes y de hasta 140 caracteres; los tamaños a menos de un 8 % entre sí van al mismo nivel (#, ##, ###). Un cambio de tamaño de letra o un espacio mayor que 1,75 líneas separa párrafos. Una línea sigue en un elemento de lista solo si empieza más adentro que la viñeta.
+- **Diferencias:** sobre palabras (no letras ni líneas), porque al cambiar una palabra cambia dónde se cortan las líneas. Tras el algoritmo de Myers, dos cambios separados por una o dos palabras iguales ("de", "la") se juntan en uno para que la lista se lea mejor. Si un documento no tiene texto, no se marcan cambios.
+
 **Interfaz del editor**
 - El campo de ángulo solo aplica lo que la persona escribió (antes, al salir del campo, el número podía aplicarse a otro elemento recién seleccionado).
 - Al entrar al modo de edición (por ejemplo, Recortar desde su botón) el foco pasa al editor para que funcionen Esc y Ctrl+Z.
@@ -415,7 +429,8 @@ La primera versión es **solo local**. Más adelante se decidirá entre **Fireba
 
 ## 11. Pendientes y problemas conocidos
 
-- **Revisión de la usuaria pendiente:** etapa 10 (Mejorar fotos, Escanear con cámara y "Mejorar foto" en Imágenes a PDF).
+- **Revisión de la usuaria pendiente:** etapa 10 (Mejorar fotos, Escanear con cámara y "Mejorar foto" en Imágenes a PDF) y etapa 11 (Comparar PDF y PDF a texto).
+- **PDF a texto y Comparar:** probados con PDF hechos con pdf-lib; falta probar con documentos reales (contratos de Word, extractos bancarios con tablas, documentos a dos columnas, fuentes sin información de letras). En dos columnas el texto puede salir mezclado línea por línea.
 - **Cámara sin probar con una cámara real** (ni en celular ni en computador): se probó con una cámara simulada. Tampoco con `takePhoto()` real ni con varias cámaras ("Cambiar de cámara").
 - **Mejorar fotos:** probado con fotos generadas; falta probar con fotos reales de documentos (papel arrugado, mesa clara, flash).
 - **Sin verificar con un dedo real** (en celular o pantalla táctil): dibujo, resaltador, corrector, firmar dibujando, tapar datos, recortar, crear formularios y las esquinas de Mejorar fotos. Se comprobó que con esas herramientas el área de la página no desplaza (`touch-action: none`), pero no con un dedo de verdad.

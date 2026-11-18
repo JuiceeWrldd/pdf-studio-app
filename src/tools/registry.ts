@@ -28,6 +28,7 @@ import {
   Wrench,
   type IconNode,
 } from 'lucide';
+import { mountCompare } from './compare';
 import { mountCompress } from './compress';
 import { mountCreateForm } from './create-form';
 import { mountCrop } from './crop';
@@ -38,6 +39,7 @@ import { mountMerge } from './merge';
 import { mountOrganize } from './organize';
 import { mountPageNumbers } from './page-numbers';
 import { mountPdfToImages } from './pdf-to-images';
+import { mountPdfToText } from './pdf-to-text';
 import { mountProtect } from './protect';
 import { mountRedact } from './redact';
 import { mountScanEnhance } from './scan-enhance';
@@ -97,7 +99,7 @@ export const tools: Tool[] = [
     keywords: 'rotar girar voltear reordenar ordenar eliminar borrar quitar mover',
   },
   {
-    id: 'compare', section: 'organizar', title: 'Comparar PDF', icon: FileDiff,
+    id: 'compare', section: 'organizar', title: 'Comparar PDF', icon: FileDiff, mount: mountCompare,
     description: 'Mira dos PDF lado a lado y encuentra las diferencias de texto.',
     keywords: 'diferencias cambios versiones revisar lado a lado',
   },
@@ -126,9 +128,9 @@ export const tools: Tool[] = [
     keywords: 'jpg jpeg png foto imagen exportar convertir captura',
   },
   {
-    id: 'pdf-to-text', section: 'convertir', title: 'PDF a texto', icon: FileText,
+    id: 'pdf-to-text', section: 'convertir', title: 'PDF a texto', icon: FileText, mount: mountPdfToText,
     description: 'Extrae el texto de un PDF como archivo de texto o Markdown.',
-    keywords: 'txt markdown md copiar texto extraer convertir word',
+    keywords: 'txt markdown md copiar texto extraer convertir word notas',
   },
   {
     id: 'camera-scan', section: 'convertir', title: 'Escanear con cámara', icon: Camera, mount: mountCameraScan,
