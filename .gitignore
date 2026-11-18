@@ -15,3 +15,6 @@ test-files/
 # Varios
 *.log
 .claude/settings.local.json
+
+# Firebase (caché local de la publicación)
+.firebase/

@@ -340,14 +340,17 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 
 ## 9. Preparar el proyecto para el futuro (no implementar ahora)
 
-La primera versión es **solo local**. Más adelante se decidirá entre **Firebase Hosting (plan gratuito)** o **app para celular y computador**:
+La primera versión fue **solo local**. Después de la versión 1.0 se eligió **Firebase Hosting (plan gratuito Spark)**, proyecto `pdf-studio-app-c2f59` (ver abajo y el README). Más adelante se decidirá si además se hace **app para celular y computador**:
 
 - **Todo estático**: sin backend. `dist/` usa rutas relativas y se puede subir tal cual a cualquier hosting estático.
 - ✅ **Base de una PWA** (etapa 12): `public/manifest.webmanifest` ("PDF Studio", colores de la app, íconos de 192 y 512 px y uno "maskable" en `public/icons/`) y un service worker que **solo guarda en caché los archivos de la app** (nunca los documentos). Al guardar también los recursos de pdf.js, ya no se piden al servidor la primera vez que se usan.
 - **Diseño responsive y táctil** desde el principio.
 - Probar en Chrome y Edge, y si es posible en Safari y Firefox.
 - README, sección "Próximos pasos":
-  - **Firebase Hosting**: `firebase init hosting` apuntando a `dist/` (sin "single-page app": la app usa `#/`). Solo Hosting, sin Analytics, Storage, Firestore ni Authentication. Los pasos están en el README.
+  - ✅ **Firebase Hosting** (después de la versión 1.0): `firebase-tools` como dependencia de desarrollo (no global) y `npm run deploy` (= `npm run build` + `firebase deploy --only hosting`). `firebase.json` y `.firebaserc` escritos a mano, sin `firebase init`: `public: "dist"`, solo Hosting; sin Analytics, Firestore, Storage, Functions ni Authentication, y sin el SDK de Firebase en la app.
+    - Encabezados en todas las respuestas: la misma CSP de `index.html` (si se cambia una, cambiar la otra), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()` y `X-Frame-Options: DENY`.
+    - Caché: `no-cache` en `/`, `index.html`, `sw.js` y `manifest.webmanifest` (para que las actualizaciones lleguen); `public, max-age=31536000, immutable` en `assets/` (sus nombres llevan huella).
+    - Verificación: el emulador de Firebase **no aplica encabezados en Windows** (superstatic convierte las rutas a `\…` y ninguna regla coincide). Se comprobó con el mismo comparador de reglas usando barras normales (como en el servidor real) y sirviendo `dist/` con esos encabezados en local: pasaron las pruebas de todas las herramientas, la cámara simulada y la de PWA sin conexión. Falta mirar los encabezados reales después de la primera publicación (`curl -I`).
   - **App de celular**: PWA instalable o Capacitor (Android/iOS).
   - **App de escritorio**: Tauri o Electron (Windows/Mac).
 - **Versión 2** (solo listar): **OCR**. Abrir PDF con contraseña, quitar la protección y poner contraseña ya forman parte de la versión actual.

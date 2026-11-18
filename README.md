@@ -50,6 +50,46 @@ La versión de `dist/` se puede **instalar** desde el navegador (ícono "Instala
 
 Para eso usa un *service worker* que guarda en el navegador **solo los archivos de la app** (código, fuentes, íconos y recursos de pdf.js). Nunca guarda tus documentos, fotos ni textos: esos se leen en la memoria y no pasan por la red. Cuando hay una versión nueva de la app, se usa al cerrar todas sus pestañas y volver a abrirla.
 
+### Publicar en internet (Firebase Hosting)
+
+La app está configurada para publicarse en **Firebase Hosting** (plan gratuito Spark), en el proyecto `pdf-studio-app-c2f59`. Firebase solo entrega los archivos de la app: no se usa ningún otro servicio de Firebase (ni Analytics, Firestore, Storage, Functions o Authentication) y la app no incluye el SDK de Firebase. Tus documentos siguen sin salir de tu computador o celular.
+
+**La primera vez**, inicia sesión con tu cuenta de Google (se abre el navegador para autorizar):
+
+```bash
+npx firebase login
+```
+
+**Para publicar** (compila la app y la sube):
+
+```bash
+npm run deploy
+```
+
+Al terminar, la app queda en `https://pdf-studio-app-c2f59.web.app` (y en `https://pdf-studio-app-c2f59.firebaseapp.com`).
+
+**Para actualizar** después de cambiar algo, se repite `npm run deploy`. Quien ya tenga la app abierta o instalada recibe la versión nueva así:
+
+- La app revisa si hay una versión nueva cada vez que se abre (los archivos `index.html`, `sw.js` y `manifest.webmanifest` se publican con `Cache-Control: no-cache`, así que siempre se consulta la última).
+- La versión nueva se descarga en segundo plano y se usa **al cerrar todas las pestañas de la app (o la app instalada) y volver a abrirla**. Así una pestaña abierta nunca mezcla archivos de dos versiones.
+- Los archivos de `assets/` llevan su huella en el nombre y se guardan un año en caché: cada versión trae nombres nuevos.
+
+Si algo sale mal, en la consola de Firebase (Hosting → historial de versiones) se puede volver a la versión anterior con "Revertir".
+
+**Qué hay en la configuración** (`firebase.json` y `.firebaserc`):
+
+- Carpeta publicada: `dist/`. Proyecto: `pdf-studio-app-c2f59`.
+- Encabezados de seguridad en todas las respuestas: la misma política de seguridad (CSP) de `index.html`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: no-referrer`; `Permissions-Policy: camera=(self), microphone=(), geolocation=()` (la cámara solo para la propia app, sin micrófono ni ubicación); `X-Frame-Options: DENY` (nadie puede meter la app dentro de otra página).
+- Caché: `no-cache` en `/`, `index.html`, `sw.js` y `manifest.webmanifest`; un año (`immutable`) en `assets/`; lo demás (íconos, recursos de pdf.js) con la caché normal de Firebase.
+
+Para comprobar los encabezados ya publicados:
+
+```bash
+curl -I https://pdf-studio-app-c2f59.web.app/sw.js
+```
+
+> El emulador local de Firebase (`firebase emulators:start`) no aplica los encabezados en Windows: convierte las rutas a barras invertidas y ninguna regla coincide. En Firebase Hosting (y en Mac o Linux) sí se aplican.
+
 ### Pruebas
 
 Para crear los archivos de prueba en la carpeta `test-files/`:
@@ -190,12 +230,7 @@ Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fal
 
 ## Próximos pasos
 
-- **Publicar en Firebase Hosting (gratis):**
-  1. Instalar las herramientas de Firebase: `npm install -g firebase-tools` y `firebase login`.
-  2. En la carpeta del proyecto: `firebase init hosting`. Carpeta pública: `dist`. Configurar como app de una sola página: **No** (la app usa `#/` en la dirección). No sobrescribir `index.html`.
-  3. `npm run build` y luego `firebase deploy --only hosting`.
-  4. Usar **solo Hosting**: no activar Analytics, Storage, Firestore ni Authentication. La app no envía nada a Firebase; el servidor solo entrega los archivos de la app.
-  5. Opcional: en `firebase.json`, encabezado `Cache-Control: no-cache` para `sw.js`, así las versiones nuevas llegan antes.
+- **Firebase Hosting:** ya configurado (ver "Publicar en internet"). Opcional más adelante: un dominio propio (Hosting → Agregar dominio personalizado).
 - **App de celular:** ya es una PWA instalable (una vez publicada en `https`). Para publicarla en las tiendas, empaquetarla con Capacitor (Android/iOS).
 - **App de escritorio:** la PWA se instala desde Chrome o Edge; también se puede empaquetar con Tauri o Electron (Windows/Mac).
 
