@@ -90,6 +90,18 @@ curl -I https://pdf-studio-app-c2f59.web.app/sw.js
 
 > El emulador local de Firebase (`firebase emulators:start`) no aplica los encabezados en Windows: convierte las rutas a barras invertidas y ninguna regla coincide. En Firebase Hosting (y en Mac o Linux) sí se aplican.
 
+### Copia de seguridad en GitHub
+
+El código está guardado en GitHub: https://github.com/JuiceeWrldd/pdf-studio-app (rama `main`).
+
+Un commit solo guarda los cambios **en este computador**. Para que queden también en GitHub, **después de cada commit hay que hacer**:
+
+```bash
+git push
+```
+
+Si el computador se daña o se pierde, el proyecto se recupera con `git clone https://github.com/JuiceeWrldd/pdf-studio-app.git` y `npm install`. En GitHub solo está el código: nunca los archivos de prueba, la app compilada ni documentos tuyos (ver `.gitignore`). Los commits usan tu correo privado de GitHub (`…@users.noreply.github.com`), no tu correo personal.
+
 ### Pruebas
 
 Para crear los archivos de prueba en la carpeta `test-files/`:
