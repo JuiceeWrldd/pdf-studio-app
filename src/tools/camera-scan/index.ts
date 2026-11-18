@@ -218,6 +218,9 @@ export function mountCameraScan(root: HTMLElement): () => void {
     };
   }
 
+  /** Foto que se está tomando: "Listo" la espera antes de apagar la cámara. */
+  let pendingCapture: Promise<unknown> = Promise.resolve();
+
   shutter.addEventListener('click', async () => {
     shutter.disabled = true;
     frame.classList.remove('is-flash');
@@ -225,7 +228,9 @@ export function mountCameraScan(root: HTMLElement): () => void {
     frame.classList.add('is-flash');
     let result: Awaited<ReturnType<typeof capture>> = null;
     try {
-      result = await capture();
+      const work = capture();
+      pendingCapture = work.catch(() => null);
+      result = await work;
     } finally {
       shutter.disabled = false;
     }
@@ -253,7 +258,12 @@ export function mountCameraScan(root: HTMLElement): () => void {
     void openCamera(devices[deviceIndex].deviceId);
   });
 
-  doneButton.addEventListener('click', () => {
+  doneButton.addEventListener('click', async () => {
+    doneButton.disabled = true;
+    // Si se toca "Listo" justo después del botón redondo, primero se termina esa foto.
+    await pendingCapture;
+    doneButton.disabled = false;
+    if (closed) return;
     stopCamera();
     showLive(false);
   });

@@ -5,8 +5,9 @@
 // forma qpdf ya está en memoria y funciona aunque luego no haya conexión con
 // el servidor de la app.
 
+import { createQpdfWorker } from 'app-platform';
 import { FriendlyError } from './errors';
-import { QPDF_INPUT, QPDF_OUTPUT, type QpdfRequest, type QpdfResponse } from './qpdf.worker';
+import { QPDF_INPUT, QPDF_OUTPUT, type QpdfRequest, type QpdfResponse } from './qpdf-protocol';
 
 export { QPDF_INPUT, QPDF_OUTPUT };
 
@@ -29,7 +30,7 @@ function failAll(): void {
 
 function getWorker(): Worker {
   if (worker) return worker;
-  const created = new Worker(new URL('./qpdf.worker.ts', import.meta.url), { type: 'module' });
+  const created = createQpdfWorker();
   created.onmessage = (event: MessageEvent<QpdfResponse>) => {
     const resolve = waiting.get(event.data.id);
     waiting.delete(event.data.id);

@@ -11,7 +11,8 @@
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": { "app-platform": ["./src/platform/web.ts"] }
   },
   "include": ["src"]
 }

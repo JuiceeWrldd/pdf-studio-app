@@ -2,6 +2,7 @@
 // El trabajo pesado corre en un worker de la app (scan.worker.ts). Las fotos
 // solo existen en memoria y se liberan al quitarlas o al salir.
 
+import { createScanWorker } from 'app-platform';
 import { canvasToBlob, decodeImage } from '../images';
 import { FriendlyError } from '../errors';
 import { createHandler, type ScanRequest, type ScanResponse } from './engine';
@@ -30,7 +31,7 @@ function getWorker(): Worker | undefined {
   if (workerBroken) return undefined;
   if (worker) return worker;
   try {
-    worker = new Worker(new URL('./scan.worker.ts', import.meta.url), { type: 'module' });
+    worker = createScanWorker();
   } catch {
     workerBroken = true;
     return undefined;

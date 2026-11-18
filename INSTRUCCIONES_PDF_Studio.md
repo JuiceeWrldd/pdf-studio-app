@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (17/11/2026):** etapas 1 a 11 terminadas, más el modo oscuro. Las etapas 7 a 9 ya las revisó la usuaria; la 10 y la 11 esperan su revisión. Sigue la etapa 12 (pulido, PWA, pruebas finales y versión de un solo archivo). El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (18/11/2026): versión 1.0.** Las 12 etapas están terminadas, más el modo oscuro. La usuaria revisó las etapas 1 a 11; la 12 (PWA, pruebas finales, versión de un solo archivo y pulido) espera su revisión. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -19,7 +19,8 @@ La interfaz debe estar **completamente en español** y ser sencilla para alguien
      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
    ```
    Único ajuste frente a la política original: `'wasm-unsafe-eval'` en `script-src`, necesario para ejecutar el WebAssembly **local** de pdf.js (imágenes JBIG2/JPEG 2000 de PDF escaneados) y de qpdf. No permite `eval()` ni código remoto. Cualquier otro ajuste debe justificarse y documentarse aquí.
-4. **No guardar nada**: nada en localStorage, IndexedDB, cookies ni service workers con caché de archivos del usuario. Al cerrar la pestaña no debe quedar rastro.
+   - **Versión de un solo archivo:** un archivo abierto con doble clic no tiene dirección propia, así que `'self'` no le serviría a su script. Ahí `script-src` permite **solo el script incrustado**, identificado por su huella SHA-256 (`'sha256-…'`, calculada al armar el archivo). El resto de la política no cambia.
+4. **No guardar nada**: nada en localStorage, IndexedDB, cookies ni service workers con caché de archivos del usuario. Al cerrar la pestaña no debe quedar rastro. Lo único permitido es el service worker de la PWA, que guarda **solo los archivos de la app** (sección 9); las pruebas automáticas revisan que la caché no tenga nada más.
 5. Liberar memoria: `URL.revokeObjectURL` después de cada descarga, y limpiar los archivos cargados (incluidas las imágenes insertadas en el editor) al presionar "Empezar de nuevo" o al salir de la herramienta.
 6. Aviso visible y permanente: **"🔒 Tus archivos nunca salen de este computador. Puedes desconectar el internet y la app sigue funcionando."**
 7. La app debe **funcionar sin conexión a internet** una vez abierta. Por eso las piezas pesadas (qpdf, conversor HEIC, fuentes, worker de pdf.js) se cargan en memoria al abrir la app.
@@ -45,7 +46,7 @@ La interfaz debe estar **completamente en español** y ser sencilla para alguien
 - **Lucide** (`lucide`, instalado con npm): íconos de la pantalla de inicio.
 - **Fuentes TTF locales**, todas con licencia libre: Liberation Sans (viene con pdf.js), PT Serif y Courier Prime (`@expo-google-fonts/*`).
 - CSS propio, sin frameworks remotos.
-- Solo para pruebas (no van en la app): **@cantoo/pdf-lib** (genera los PDF de prueba con contraseña) y **@napi-rs/canvas** (viene con pdfjs-dist; dibuja PDF en Node para las pruebas automáticas).
+- Solo para pruebas y scripts (no van en la app): **@cantoo/pdf-lib** (genera los PDF de prueba con contraseña), **@napi-rs/canvas** (dependencia de desarrollo explícita: dibuja PDF en Node para la prueba de fuentes, crea fotos de prueba e íconos) y **@playwright/test** (pruebas de punta a punta con el Microsoft Edge instalado; no descarga navegadores).
 
 ### Cómo se ejecuta
 - `npm install` y luego `npm run dev` → `http://localhost:5190` (puerto fijo, con `strictPort: true`, para no compartir almacenamiento con otros proyectos).
@@ -53,7 +54,9 @@ La interfaz debe estar **completamente en español** y ser sencilla para alguien
 - `npm run start` → sirve `dist/` en `http://localhost:4173`.
 - `npm run test-files` → crea los archivos de prueba en `test-files/`.
 - `npm run test:fonts` → prueba automática de fuentes (sección 7).
-- **Bonus pendiente (etapa 12):** versión de **un solo archivo HTML** (`vite-plugin-singlefile`) que se abra con doble clic. Verificar que pdf.js y qpdf funcionen en ese modo; si no es posible, documentarlo en el README.
+- `npm run build:single` → crea `dist-single/PDF Studio.html`, la versión de **un solo archivo HTML** (unos 13 MB) que se abre con doble clic, sin servidor (sección 10). Se hizo con un script propio (`scripts/build-single-file.mjs`) en lugar de `vite-plugin-singlefile`, porque además hacía falta incrustar los workers y los recursos de pdf.js y ajustar la CSP.
+- `npm test` → compila las dos versiones y corre las pruebas de Playwright (sección 7). Necesita `npm run test-files` antes.
+- `npm run icons` → vuelve a crear los íconos de la PWA desde `public/favicon.svg` (solo si cambia el logo).
 
 ---
 
@@ -262,7 +265,7 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
   - Se trabaja con los bytes descifrados en memoria; al descargar se avisa: "El PDF resultante no tiene contraseña."
 - Metadatos según la regla 1.10.
 - Código organizado:
-  - `src/tools/<herramienta>/` (una carpeta por herramienta: `merge`, `split`, `organize`, `images-to-pdf`, `pdf-to-images`, `watermark`, `page-numbers`, `compress`, `repair`, `protect`, `edit`, `sign` (con `signature-maker.ts`), `redact`, `crop`, `fill-form`, `create-form`, `scan-enhance` (con `photo-editor.ts`, `workspace.ts` y `enhance-dialog.ts`), `camera-scan`, `compare` y `pdf-to-text`). `images-to-pdf/pdf-builder.ts` arma el PDF de imágenes para las tres herramientas de fotos.
+  - `src/tools/<herramienta>/` (una carpeta por herramienta: `merge`, `split`, `organize`, `images-to-pdf`, `pdf-to-images`, `watermark`, `page-numbers`, `compress`, `repair`, `protect`, `edit`, `sign` (con `signature-maker.ts`), `redact`, `crop`, `fill-form`, `create-form`, `scan-enhance` (con `photo-editor.ts`, `workspace.ts` y `enhance-dialog.ts`), `camera-scan`, `compare` y `pdf-to-text`). `src/platform/` tiene lo que cambia entre la versión normal (`web.ts`) y la de un solo archivo (`single.ts`); `pwa/sw.template.js` es el service worker y `tests/` las pruebas de Playwright. `images-to-pdf/pdf-builder.ts` arma el PDF de imágenes para las tres herramientas de fotos.
   - `src/editor/`: el editor visual reutilizable (`page-editor.ts`, `types.ts`, `text-layout.ts`, `pdf-geometry.ts`, `export.ts` y los elementos en `kinds/`: `text`, `image`, `shapes`, `ink` (dibujo, resaltador y corrector), `redact`, `crop-area` y `form-field`).
   - `src/lib/`: utilidades (`pdf.ts`, `download.ts`, `thumbnails.ts`, `text-marks.ts`, `font-subset.ts`, `qpdf.ts`, `unlock.ts`, `images.ts`, `rasterize.ts`, `ranges.ts`, `errors.ts`, `forms.ts`) `src/lib/pdf-text.ts` (texto de un PDF en líneas y palabras) y `src/lib/text-export.ts` (a texto o Markdown), `src/lib/compare/` (diferencias palabra por palabra: `diff.ts`, `diff.worker.ts` e `index.ts`) y `src/lib/scan/` (fotos de documentos: `ops.ts` con las operaciones de píxeles, `engine.ts`, `scan.worker.ts` e `index.ts`).
   - `src/ui/`: componentes de interfaz (zona de carga, controles, contraseña, giro, selector de páginas, vista previa, botón de modo oscuro…).
@@ -287,9 +290,9 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
    - ✅ **Además:** modo oscuro (sección 3).
 8. ✅ Firmar, Tapar datos y Recortar PDF (reutilizan el editor, incluidos giro y recorte).
 9. ✅ Rellenar formularios y Crear formularios.
-10. ✅ Mejorar fotos de documentos y Escanear con cámara (y "Mejorar foto" en Imágenes a PDF). Falta la revisión de la usuaria.
-11. ✅ Comparar PDF y PDF a texto/Markdown. Falta la revisión de la usuaria.
-12. ⬜ Pulido visual, mensajes de error, README final, base de PWA, pruebas finales y versión de un solo archivo HTML.
+10. ✅ Mejorar fotos de documentos y Escanear con cámara (y "Mejorar foto" en Imágenes a PDF).
+11. ✅ Comparar PDF y PDF a texto/Markdown.
+12. ✅ **Versión 1.0:** base de PWA (manifest, íconos y service worker que solo guarda la app), pruebas finales con Playwright (una por herramienta, privacidad, sin conexión y archivo único), versión de un solo archivo HTML, README final y pulido: un error grave encontrado con las pruebas (la página ejecutaba el código del worker de qpdf, ver sección 10), "Listo" de la cámara que perdía la última foto y Rellenar formularios que no se reajustaba al cambiar el ancho. Falta la revisión de la usuaria.
 
 ---
 
@@ -312,14 +315,19 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 - **Fotos de documentos:** las operaciones (`src/lib/scan/ops.ts`) se probaron en Node con las fotos de prueba: posición de las marcas de las esquinas después de corregir, proporción de la hoja, error de la detección automática y tiempos (menos de 0,3 s por filtro en una foto de 1500 × 2000). En el navegador: arrastre de esquinas y lupa, PDF leído con pdf.js (2 páginas carta; la de blanco y negro guardada con 1 bit por píxel, 31 KB; metadatos de PDF Studio), .zip con JPG y PNG, ventana "Mejorar foto" (aplicar, volver a abrir, cancelar, quitar la mejora).
 - **Cámara:** el navegador de pruebas no tiene cámara, así que se reemplazó `getUserMedia` por la imagen de un lienzo (`captureStream`) con la foto de prueba: tomar fotos, contador, "Listo" (la cámara queda apagada), "Tomar más fotos" y PDF final.
 - **PDF a texto y Comparar:** la lectura, el Markdown y las diferencias se probaron en Node con los contratos de prueba (títulos, listas, palabra con guion, página rotada; 6 cambios encontrados, los esperados). El algoritmo de diferencias se probó con 3000 pares al azar (aplicar los cambios al original siempre da el nuevo; nunca marca menos palabras que el mínimo) y en velocidad: 120 000 palabras con 200 cambios en 31 ms; dos documentos sin nada en común se cortan a los 5 s. En el navegador: los resaltados se compararon con la tinta de la página dibujada (quedan a 1–4 px de las letras y sin tinta justo afuera, también en la página rotada); desplazamiento sincronizado (misma página y altura en ambas columnas), Anterior/Siguiente y la lista; PDF iguales, PDF escaneado, 300 páginas contra 5 (8,5 s, solo se dibujan las páginas cercanas); copiar con un clic real; descargas .txt y .md; el worker de diferencias en la versión compilada.
-- Los scripts de comparación usados (por ejemplo, comparar trazos, imágenes y recortes) quedaron fuera del proyecto; las pruebas permanentes van con Playwright en la etapa 12.
+- **Etapa 12:** la suite de Playwright (abajo) sobre la versión compilada y el archivo único. Además, en el panel del navegador: después de usar varias herramientas, la caché (`caches`) solo tenía archivos de la app (448 entradas de dos versiones, ninguna con datos); con el servidor de `npm run start` **apagado**, la app se recargó y sacó el texto de un PDF. Rellenar formularios probado a 1280 y 360 px de ancho (la página pasa de 459 a 270 px y vuelve).
+- Los scripts de comparación usados en las etapas anteriores (por ejemplo, comparar trazos, imágenes y recortes) quedaron fuera del proyecto; la carpeta `_diagnostico/` se borró en la etapa 12.
 
 **Archivos de prueba** (`npm run test-files`, carpeta `test-files/`): PDF de 1, 4 (rotadas 0°/90°/180°/270°), 5 y 300 páginas; con contraseña (`prueba123`); protegido contra cambios; con metadatos y fechas antiguas; con fotos (para comprimir); con formulario (`prueba_formulario.pdf`: texto, varias líneas, largo máximo, casilla, opciones, listas, solo lectura y un campo en una página rotada); fotos de documentos (`foto_documento_inclinada.jpg`, hoja inclinada sobre una mesa con luz despareja, proyectada con una cámara simulada; `foto_documento_sombra.jpg`, hoja que ocupa toda la foto con una sombra marcada; `hoja_original.png`, la hoja sin foto para comparar); dos versiones de un contrato para comparar (`contrato_version-1.pdf` y `contrato_version-2.pdf`: un valor cambiado, una frase quitada, una cláusula y un punto nuevos, títulos de varios tamaños, listas, una palabra cortada con guion y una página rotada 90°); un PDF escaneado sin texto (`prueba_escaneado.pdf`); dañado recuperable y dañado sin arreglo; fotos JPG horizontal, con EXIF girada y grande; PNG transparente; un archivo que no es imagen.
 
 **Pruebas automáticas:**
 - ✅ `npm run test:fonts`: genera un PDF con cada fuente y peso (texto "Prueba con tildes y ñ. 14/11/2026" y textos de marca de agua y numeración), lo dibuja con pdf.js y compara **letra por letra** contra la misma letra dibujada desde el archivo TTF. Detecta letras ausentes o reemplazadas por recuadros, no solo si el texto se puede extraer. También informa qué fuentes se dañarían si se incrustaran en subconjunto.
-- ⬜ Playwright: al menos una prueba por herramienta y una que falle si hay cualquier petición a un dominio externo (etapa 12).
-- ⬜ Prueba sin conexión de toda la app (etapa 12).
+- ✅ `npm test` (Playwright con el Edge instalado; 28 pruebas, unos 50 s):
+  - **Una por herramienta** (`tests/tools.spec.ts`), sobre `npm run build` + `npm run start`: carga archivos de prueba, usa la herramienta y revisa lo descargado con pdf-lib y pdf.js (páginas, metadatos de la regla 1.10, texto, fuentes incrustadas, campos, cifrado, CropBox, texto borrado al tapar). "Escanear con cámara" usa la cámara simulada del navegador. También: PDF con contraseña (incorrecta y correcta) y foto HEIC dañada.
+  - **Privacidad:** todas las pruebas fallan si la página hace una sola petición a una dirección que no sea la app.
+  - **PWA y sin conexión** (`tests/pwa-offline.spec.ts`): después de usar varias herramientas, la caché tiene exactamente los archivos que lista el service worker (y nada con nombres de archivos de prueba); localStorage, sessionStorage, cookies e IndexedDB vacíos; sin conexión, la app se recarga y funcionan Organizar, Proteger (qpdf) y Marca de agua (fuentes).
+  - **Archivo único** (`tests/single-file.spec.ts`), abierto con `file://`: abre sin errores en la consola (ni bloqueos de la CSP); qpdf (PDF con contraseña, protegido contra cambios, proteger y reparar); conversor HEIC (carga y responde); las tres fuentes con tildes en Editar PDF y en Numerar páginas; pdf.js con sus recursos incrustados, Mejorar fotos y Comparar (workers incrustados).
+  - Limitación: no hay una foto HEIC real en las pruebas (no hay cómo crearla en este computador); se prueba que el conversor carga y responde con una foto dañada.
 
 ---
 
@@ -335,11 +343,11 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 La primera versión es **solo local**. Más adelante se decidirá entre **Firebase Hosting (plan gratuito)** o **app para celular y computador**:
 
 - **Todo estático**: sin backend. `dist/` usa rutas relativas y se puede subir tal cual a cualquier hosting estático.
-- **Base de una PWA** (etapa 12): manifest "PDF Studio", íconos y colores, y un service worker que **solo guarde en caché los archivos de la app** (nunca los documentos). También resolverá que algunos recursos de pdf.js para PDF poco comunes se pidan al servidor la primera vez que se usan.
+- ✅ **Base de una PWA** (etapa 12): `public/manifest.webmanifest` ("PDF Studio", colores de la app, íconos de 192 y 512 px y uno "maskable" en `public/icons/`) y un service worker que **solo guarda en caché los archivos de la app** (nunca los documentos). Al guardar también los recursos de pdf.js, ya no se piden al servidor la primera vez que se usan.
 - **Diseño responsive y táctil** desde el principio.
 - Probar en Chrome y Edge, y si es posible en Safari y Firefox.
 - README, sección "Próximos pasos":
-  - **Firebase Hosting**: `firebase init hosting` apuntando a `dist/`. Solo Hosting, sin Analytics, Storage, Firestore ni Authentication.
+  - **Firebase Hosting**: `firebase init hosting` apuntando a `dist/` (sin "single-page app": la app usa `#/`). Solo Hosting, sin Analytics, Storage, Firestore ni Authentication. Los pasos están en el README.
   - **App de celular**: PWA instalable o Capacitor (Android/iOS).
   - **App de escritorio**: Tauri o Electron (Windows/Mac).
 - **Versión 2** (solo listar): **OCR**. Abrir PDF con contraseña, quitar la protección y poner contraseña ya forman parte de la versión actual.
@@ -419,6 +427,17 @@ La primera versión es **solo local**. Más adelante se decidirá entre **Fireba
 - **Markdown:** el tamaño de letra del texto normal es el más usado (contando letras). Son títulos las líneas un 18 % más grandes y de hasta 140 caracteres; los tamaños a menos de un 8 % entre sí van al mismo nivel (#, ##, ###). Un cambio de tamaño de letra o un espacio mayor que 1,75 líneas separa párrafos. Una línea sigue en un elemento de lista solo si empieza más adentro que la viñeta.
 - **Diferencias:** sobre palabras (no letras ni líneas), porque al cambiar una palabra cambia dónde se cortan las líneas. Tras el algoritmo de Myers, dos cambios separados por una o dos palabras iguales ("de", "la") se juntan en uno para que la lista se lea mejor. Si un documento no tiene texto, no se marcan cambios.
 
+**Etapa 12: PWA, archivo único y pruebas**
+- **Service worker** (`pwa/sw.template.js`): al compilar, `vite.config.ts` lista todos los archivos de `dist/` y calcula una versión con su contenido. El service worker guarda esa lista al instalarse; responde **solo** a esas direcciones y a la página principal (cualquier `#/herramienta`), y deja pasar sin guardar todo lo demás. Nunca guarda nada en el momento. Al activarse borra las cachés de versiones anteriores. No usa `skipWaiting`: la versión nueva se usa al cerrar todas las pestañas (así una pestaña abierta nunca mezcla archivos de dos versiones). Solo se registra en la versión compilada y en `http(s)`.
+- **Archivo único:** `vite build --mode single` usa `src/platform/single.ts` en vez de `web.ts`, incrusta todo (fuentes, WebAssembly y el ícono en base64; un solo .js) y no copia `public/`; `scripts/build-single-file.mjs` mete el .js y el .css en el HTML, quita el manifest y pone la huella SHA-256 del script en la CSP. Lo que hizo falta para que funcione con `file://`:
+  - Los **workers** (pdf.js, qpdf, fotos y comparar) van incrustados y se compilan como **scripts clásicos**: desde un archivo local, el navegador no deja crear workers *de módulo* a partir de un `blob:` (pdf.js se quedaba en "Leyendo el archivo · 0 %"). El de pdf.js se le entrega como `port`.
+  - pdf.js recibe sus **recursos** (mapas de caracteres, fuentes estándar y WebAssembly: unos 3,7 MB) desde datos incrustados, con su opción `BinaryDataFactory` y `useWorkerFetch: false`. Los perfiles ICC no se incluyen (pdf.js los pide de forma síncrona): los colores CMYK usan su fórmula aproximada.
+  - heic-to ya trae su decodificador incrustado y crea un worker clásico desde un `blob:`, así que funciona igual que en la versión normal.
+- **Error grave corregido (qpdf en la página):** `qpdf.ts` importaba dos constantes de `qpdf.worker.ts`, y con eso todo el código del worker (incluido qpdf) se ejecutaba también en la página. Consecuencias: la consola de la página quedaba silenciada y, con cada mensaje interno de la página, se creaba una copia nueva de qpdf (268 al abrir la pantalla de inicio). Esas eran las "lecturas `blob:`" sin explicación de las etapas anteriores. Ahora los mensajes viven en `qpdf-protocol.ts` y la página nunca importa nada de un archivo de worker. El archivo único bajó de 15 a 13,2 MB.
+- **Escanear con cámara:** "Listo" ahora espera a que termine la foto que se está tomando antes de apagar la cámara (antes, tocar "Listo" justo después del botón redondo perdía esa foto).
+- **Rellenar formularios:** la página se vuelve a ajustar cuando cambia el ancho disponible (girar el celular, cambiar el tamaño de la ventana). Para medir el ancho libre, la página se encoge un instante; si no, ella misma mantenía ancho su contenedor.
+- **Pruebas con Playwright:** usan el canal `msedge` (el Edge instalado) y la cámara simulada del navegador (`--use-fake-device-for-media-stream`). En la página del editor, antes de hacer clic se desplaza la ventana hasta el punto (la página puede ser más alta que la ventana).
+
 **Interfaz del editor**
 - El campo de ángulo solo aplica lo que la persona escribió (antes, al salir del campo, el número podía aplicarse a otro elemento recién seleccionado).
 - Al entrar al modo de edición (por ejemplo, Recortar desde su botón) el foco pasa al editor para que funcionen Esc y Ctrl+Z.
@@ -429,18 +448,17 @@ La primera versión es **solo local**. Más adelante se decidirá entre **Fireba
 
 ## 11. Pendientes y problemas conocidos
 
-- **Revisión de la usuaria pendiente:** etapa 10 (Mejorar fotos, Escanear con cámara y "Mejorar foto" en Imágenes a PDF) y etapa 11 (Comparar PDF y PDF a texto).
+- **Revisión de la usuaria pendiente:** etapa 12 (PWA, archivo único, pruebas y pulido).
 - **PDF a texto y Comparar:** probados con PDF hechos con pdf-lib; falta probar con documentos reales (contratos de Word, extractos bancarios con tablas, documentos a dos columnas, fuentes sin información de letras). En dos columnas el texto puede salir mezclado línea por línea.
 - **Cámara sin probar con una cámara real** (ni en celular ni en computador): se probó con una cámara simulada. Tampoco con `takePhoto()` real ni con varias cámaras ("Cambiar de cámara").
 - **Mejorar fotos:** probado con fotos generadas; falta probar con fotos reales de documentos (papel arrugado, mesa clara, flash).
 - **Sin verificar con un dedo real** (en celular o pantalla táctil): dibujo, resaltador, corrector, firmar dibujando, tapar datos, recortar, crear formularios y las esquinas de Mejorar fotos. Se comprobó que con esas herramientas el área de la página no desplaza (`touch-action: none`), pero no con un dedo de verdad.
 - **Sin verificar** desde la etapa 7: Esc para cancelar un recorte de imagen, Deshacer de un recorte aplicado y girar con Shift (paso de 15°).
 - **Firmar:** no se ha probado con una foto real de una firma en papel (se usó una imitación hecha con canvas: papel con ruido y tinta azul).
-- **HEIC** no se ha probado con una foto real de iPhone.
+- **HEIC** no se ha probado con una foto real de iPhone (ni en la versión normal ni en el archivo único): en este computador no hay cómo crear una. Las pruebas confirman que el conversor carga y responde.
+- **Archivo único:** probado en Edge. Falta probarlo en Chrome (debería comportarse igual), Firefox y Safari, que pueden restringir más los archivos abiertos con doble clic.
+- **PWA:** la instalación ("Instalar app") y el uso sin conexión en un celular solo se podrán probar cuando la app esté publicada en `https`.
 - **Formularios:** probados con el PDF de prueba hecho con pdf-lib; falta probar con formularios reales (de bancos o entidades), incluidos los que solo traen XFA. Falta probar una descarga real de punta a punta en la etapa 9 (ver sección 7).
-- **Rellenar formularios:** la vista de la página no se vuelve a ajustar si cambia el ancho de la ventana (por ejemplo, al girar el celular) hasta cambiar de página.
 - **Firmar:** la firma aparece en la página que se está viendo cuando termina de prepararse; si se cambia de página justo en ese momento, puede quedar en la nueva.
-- **Peticiones internas `blob:`:** en la pestaña Red aparecen muchas lecturas `blob:` del mismo sitio, también en la versión compilada. No salen a internet ni afectan la privacidad, pero no se ha encontrado su origen. Investigar en la etapa 12 con el panel del navegador visible.
 - En el panel del navegador de la app de escritorio, las descargas pueden quedar un rato como archivo `.tmp` antes de completarse, y con el panel oculto pueden no llegar a la carpeta. Es del entorno de pruebas, no de la app; para probar descargas, tener el panel visible o usar un navegador normal.
-- Algunos recursos de pdf.js para PDF poco comunes se cargan del servidor la primera vez que se usan (se resolverá con el service worker).
-- Versión de un solo archivo HTML, base de PWA y pruebas con Playwright: etapa 12.
+- Sin cambios pendientes de código conocidos. Lo de arriba es lo que falta probar con archivos, cámaras o dedos reales.

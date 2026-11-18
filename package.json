@@ -1,7 +1,7 @@
 {
   "name": "pdf-studio",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Herramientas PDF 100 % privadas y locales: todo ocurre en el navegador.",
   "type": "module",
   "scripts": {
@@ -11,6 +11,10 @@
     "prebuild": "npm run assets",
     "build": "tsc --noEmit && vite build",
     "start": "vite preview --port 4173 --strictPort",
+    "prebuild:single": "npm run assets",
+    "build:single": "tsc --noEmit && vite build --mode single && node scripts/build-single-file.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "test": "npm run build && npm run build:single && playwright test",
     "test:fonts": "node scripts/test-fonts.mjs",
     "test-files": "node scripts/make-test-pdfs.mjs && node scripts/make-encrypted-test-pdfs.mjs && node scripts/make-test-images.mjs && node scripts/make-extra-test-files.mjs && node scripts/make-scan-test-photos.mjs && node scripts/make-text-test-pdfs.mjs"
   },
@@ -28,6 +32,8 @@
   },
   "devDependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
+    "@napi-rs/canvas": "^1.1.1",
+    "@playwright/test": "^1.65.1",
     "@types/sortablejs": "^1.15.9",
     "typescript": "^7.0.2",
     "vite": "^8.3.7"

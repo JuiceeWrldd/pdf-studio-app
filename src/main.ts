@@ -3,6 +3,8 @@
 // peticiones al servidor al cambiar de vista.
 
 import './styles.css';
+import logoUrl from './assets/logo.svg?url';
+import { registerServiceWorker } from 'app-platform';
 import { preloadHeicConverter } from './lib/images';
 import { preloadFonts } from './lib/text-marks';
 import { warmUpQpdf } from './lib/qpdf';
@@ -20,7 +22,7 @@ let cleanup: Cleanup | void;
 function layout(): void {
   const header = h('header', { class: 'topbar' },
     h('a', { class: 'brand', attrs: { href: '#/', 'aria-label': 'PDF Studio, ir al inicio' } },
-      h('img', { class: 'brand-logo', attrs: { src: './favicon.svg', alt: '', width: '32', height: '32' } }),
+      h('img', { class: 'brand-logo', attrs: { src: logoUrl, alt: '', width: '32', height: '32' } }),
       h('span', { text: 'PDF Studio' }),
     ),
     themeToggle(),
@@ -104,3 +106,7 @@ setTimeout(() => {
   preloadHeicConverter();
   preloadFonts();
 }, 300);
+
+// Base de PWA: la app queda guardada en el navegador (solo sus propios archivos)
+// para abrirse sin conexión. Ver src/platform/web.ts y pwa/sw.template.js.
+window.addEventListener('load', registerServiceWorker);

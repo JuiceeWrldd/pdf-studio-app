@@ -8,22 +8,19 @@ import { PDFDocument, PDFName } from 'pdf-lib';
 // (Safari y versiones no tan recientes de Chrome/Edge/Firefox).
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+import { pdfjsResourceOptions, pdfjsWorkerOptions } from 'app-platform';
 import { FriendlyError, MSG_DAMAGED } from './errors';
 import { unlockPdf, type AskPassword, type UnlockKind } from './unlock';
 
 // El "worker" de pdf.js queda empaquetado localmente por Vite (regla de privacidad 2).
-pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+const workerOptions = pdfjsWorkerOptions();
+if (workerOptions.src) pdfjs.GlobalWorkerOptions.workerSrc = workerOptions.src;
 
 // Un solo worker de pdf.js para toda la sesión, creado al abrir la app. Así
 // leer y dibujar PDF sigue funcionando aunque luego no haya conexión con el
 // servidor de la app (pdf.js, por defecto, lo descargaría con cada archivo).
-const sharedWorker = new pdfjs.PDFWorker();
-
-/** Carpeta local (dentro de la propia app) con los recursos de pdf.js. */
-function assetUrl(folder: string): string {
-  return new URL(`pdfjs/${folder}/`, document.baseURI).href;
-}
+// (Los tipos de pdf.js no admiten "port", aunque la opción existe.)
+const sharedWorker = new pdfjs.PDFWorker((workerOptions.port ? { port: workerOptions.port } : {}) as ConstructorParameters<typeof pdfjs.PDFWorker>[0]);
 
 export interface LoadedPdf {
   /** Nombre original del archivo. */
@@ -50,11 +47,8 @@ export async function openForPreview(bytes: Uint8Array): Promise<PDFDocumentProx
   const task = pdfjs.getDocument({
     data: bytes.slice(),
     worker: sharedWorker,
-    cMapUrl: assetUrl('cmaps'),
-    cMapPacked: true,
-    standardFontDataUrl: assetUrl('standard_fonts'),
-    wasmUrl: assetUrl('wasm'),
-    iccUrl: assetUrl('iccs'),
+    // Recursos de pdf.js, siempre desde la propia app (ver src/platform/).
+    ...pdfjsResourceOptions(),
   });
   // Si el PDF tiene contraseña, pdf.js rechaza con "PasswordException" y
   // errors.ts lo convierte en un mensaje amable. No se intenta romperla.

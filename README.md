@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> El proyecto se construye por etapas. Estado actual: etapas 1 a 11 terminadas y modo oscuro (las etapas 10 y 11 esperan revisión). Sigue la etapa 12: pulido final. La versión final (etapa 12) incluirá la versión de un solo archivo HTML y la guía de publicación.
+> **Versión 1.0.** Las 20 herramientas están listas, con modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
 
 ## Cómo instalar y ejecutar
 
@@ -30,10 +30,38 @@ Para abrir esa versión final en `http://localhost:4173`:
 npm run start
 ```
 
+### Versión de un solo archivo (sin instalar nada)
+
+Para crear `dist-single/PDF Studio.html`, un único archivo de unos 13 MB con toda la app adentro:
+
+```bash
+npm run build:single
+```
+
+Ese archivo se puede copiar a cualquier computador (o a una memoria USB) y se abre con **doble clic**, sin servidor y sin internet. Funciona en Chrome y Edge. Diferencias con la versión normal:
+
+- No se instala como app ni guarda nada en el navegador (no tiene service worker).
+- "Escanear con cámara" no puede usar la cámara en vivo, porque el navegador solo la permite en páginas `https` o `localhost`. Usa "Tomar o elegir una foto".
+- Firefox y Safari pueden bloquear algunas funciones en archivos abiertos con doble clic; ahí conviene la versión normal.
+
+### App instalable (PWA)
+
+La versión de `dist/` se puede **instalar** desde el navegador (ícono "Instalar" en la barra de direcciones de Chrome o Edge, o "Agregar a la pantalla de inicio" en el celular). Después de abrirla una vez, funciona **sin conexión**, incluso si el servidor está apagado.
+
+Para eso usa un *service worker* que guarda en el navegador **solo los archivos de la app** (código, fuentes, íconos y recursos de pdf.js). Nunca guarda tus documentos, fotos ni textos: esos se leen en la memoria y no pasan por la red. Cuando hay una versión nueva de la app, se usa al cerrar todas sus pestañas y volver a abrirla.
+
+### Pruebas
+
 Para crear los archivos de prueba en la carpeta `test-files/`:
 
 ```bash
 npm run test-files
+```
+
+Para correr todas las pruebas automáticas (compila las dos versiones y prueba cada herramienta en Microsoft Edge):
+
+```bash
+npm test
 ```
 
 Para comprobar que todas las fuentes salen completas en los PDF:
@@ -127,7 +155,7 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
 - No hay servidor: la app son solo archivos que se ejecutan en tu navegador.
 - Una política de seguridad (CSP) en `index.html` hace que el navegador bloquee cualquier conexión hacia afuera.
 - Todo viene dentro de la app: las librerías (pdf-lib, pdf.js, qpdf, heic-to, JSZip, SortableJS), las fuentes y los íconos. Nada se descarga de internet al usarla.
-- No se guarda nada en el navegador: ni localStorage, ni IndexedDB, ni cookies. Las imágenes que insertas en el editor se borran al salir.
+- No se guardan tus datos en el navegador: ni localStorage, ni IndexedDB, ni cookies. Las imágenes que insertas en el editor se borran al salir. Lo único que se guarda es la propia app (sus archivos), para que abra sin conexión.
 - Los PDF que generas salen sin autor ni título, con fechas nuevas y con "PDF Studio" como programa creador.
 - Si **recortas una imagen** en el editor, el PDF guarda solo la parte que se ve; lo recortado no queda escondido dentro del archivo.
 - **Tapar datos** convierte en imagen las páginas tapadas: lo que estaba debajo deja de existir en el archivo.
@@ -137,8 +165,11 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
 Para comprobarlo tú misma:
 
 1. Abre la app, presiona `F12` y ve a la pestaña **Red** (Network).
-2. Carga y procesa un archivo. No debe aparecer ninguna petición a direcciones distintas de `localhost`. (Las líneas que empiezan con `blob:` son lecturas de la memoria del propio navegador, no conexiones a internet.)
-3. Desconecta el internet y vuelve a usar la app: debe seguir funcionando.
+2. Carga y procesa un archivo. No debe aparecer ninguna petición a direcciones distintas de la propia app (`localhost` o tu dominio).
+3. En la pestaña **Aplicación** (Application) → **Almacenamiento en caché** (Cache storage) solo debe haber una caché `pdf-studio-app-…` con archivos de la app (`assets/…`, `pdfjs/…`, `icons/…`), nunca tus documentos. En **Almacenamiento local**, **IndexedDB** y **Cookies** no debe haber nada.
+4. Desconecta el internet (o apaga el servidor) y vuelve a usar la app: debe seguir funcionando.
+
+Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fallan si hay una sola petición a una dirección externa.
 
 ## Limitaciones conocidas
 
@@ -151,16 +182,22 @@ Para comprobarlo tú misma:
 - Los formularios en formato **XFA** (antiguo de Adobe) no se pueden llenar aquí.
 - **Tapar datos** convierte las páginas tapadas en imagen: pesan más y su texto ya no se puede seleccionar.
 - **Mejorar fotos:** la detección automática de bordes busca una hoja clara sobre un fondo más oscuro; con una mesa blanca o una sombra fuerte puede no encontrarla y hay que mover las esquinas a mano. El documento final mide como mucho 3000 píxeles de lado (unos 250 DPI en una hoja carta).
-- **Cámara en vivo:** solo en `localhost` o `https`; en otros casos, la cámara del sistema.
+- **Cámara en vivo:** solo en `localhost` o `https`; en otros casos (incluida la versión de un solo archivo), la cámara del sistema.
+- **Versión de un solo archivo:** pesa unos 13 MB y tarda un par de segundos en abrir. No convierte los colores CMYK con perfiles ICC (usa una fórmula aproximada; se nota poco).
 - **PDF a texto:** los títulos de Markdown se deducen del tamaño de la letra. En documentos a dos columnas o con tablas, el texto de las columnas puede salir mezclado línea por línea.
 - **Comparar PDF:** compara solo el texto, palabra por palabra; los cambios en imágenes, firmas, colores o formato no se detectan. Si los documentos son muy distintos, una parte se marca completa como quitada y agregada.
 - Archivos muy grandes dependen de la memoria disponible en tu computador.
 
 ## Próximos pasos
 
-- **Publicar en Firebase Hosting (gratis):** `firebase init hosting` apuntando a la carpeta `dist/`. Usar **solo Hosting**, sin activar Analytics, Storage, Firestore ni Authentication.
-- **App de celular:** PWA instalable o empaquetado con Capacitor (Android/iOS). La cámara en vivo de "Escanear con cámara" necesita que la app esté publicada (`https`) o instalada.
-- **App de escritorio:** empaquetado con Tauri o Electron (Windows/Mac).
+- **Publicar en Firebase Hosting (gratis):**
+  1. Instalar las herramientas de Firebase: `npm install -g firebase-tools` y `firebase login`.
+  2. En la carpeta del proyecto: `firebase init hosting`. Carpeta pública: `dist`. Configurar como app de una sola página: **No** (la app usa `#/` en la dirección). No sobrescribir `index.html`.
+  3. `npm run build` y luego `firebase deploy --only hosting`.
+  4. Usar **solo Hosting**: no activar Analytics, Storage, Firestore ni Authentication. La app no envía nada a Firebase; el servidor solo entrega los archivos de la app.
+  5. Opcional: en `firebase.json`, encabezado `Cache-Control: no-cache` para `sw.js`, así las versiones nuevas llegan antes.
+- **App de celular:** ya es una PWA instalable (una vez publicada en `https`). Para publicarla en las tiendas, empaquetarla con Capacitor (Android/iOS).
+- **App de escritorio:** la PWA se instala desde Chrome o Edge; también se puede empaquetar con Tauri o Electron (Windows/Mac).
 
 ## Funciones para una versión 2
 
@@ -182,7 +219,10 @@ Para comprobarlo tú misma:
   - `pdf-geometry.ts`: conversión de cajas giradas a coordenadas del PDF.
 - `src/lib/`: utilidades (abrir y guardar PDF, descargas, miniaturas, fuentes, qpdf, imágenes, formularios…).
 - `src/ui/`: componentes de interfaz.
-- `scripts/`: archivos de prueba y pruebas automáticas.
+- `src/platform/`: lo que cambia entre la versión normal (`web.ts`) y la de un solo archivo (`single.ts`): cómo se crean los workers y de dónde lee pdf.js sus recursos. `vite.config.ts` elige uno u otro.
+- `pwa/sw.template.js`: el service worker; al compilar se le agrega la lista de archivos de la app. `public/manifest.webmanifest` y `public/icons/` (creados con `npm run icons`).
+- `scripts/`: archivos de prueba, prueba de fuentes, íconos y el armado del archivo único (`build-single-file.mjs`).
+- `tests/`: pruebas automáticas con Playwright.
 
 ### Decisiones importantes
 - **PT Serif sin subconjunto.** pdf-lib/fontkit daña PT Serif normal al incrustarla solo con las letras usadas (en el PDF faltaban todas las letras). Por eso PT Serif (normal y negrita) se incrusta completa y las demás fuentes en subconjunto. La configuración está en `src/lib/font-subset.ts` y la comparten la app y la prueba de fuentes.
@@ -196,13 +236,15 @@ Para comprobarlo tú misma:
 - **Fotos de documentos** (`src/lib/scan/`): corrección de perspectiva con homografía propia (sin OpenCV), proporción real de la hoja estimada con el método de Zhang y He, papel emparejado dividiendo por el color del papel estimado por zonas, blanco y negro con umbral adaptativo (Bradley) y detección de la hoja por umbral de Otsu, zona clara más grande y cuadrilátero de mayor área. Corre en un worker; si el navegador no lo permite, en la página. En el PDF, el blanco y negro se guarda con 1 bit por píxel (muy liviano y nítido).
 - **Texto de los PDF** (`src/lib/pdf-text.ts`): con pdf.js; los trozos de texto se agrupan en líneas según su línea base, en la orientación en que se lee el texto (sirve para páginas rotadas). La posición de cada palabra se calcula midiendo las letras con una fuente parecida del sistema.
 - **Comparar** (`src/lib/compare/`): algoritmo de Myers en espacio lineal (como diff-match-patch) sobre las palabras convertidas en números, con un límite de 5 segundos. Corre en un worker; si el navegador no lo permite, en la página. Las páginas se dibujan solo cuando están cerca de verse y se borran al alejarse, para no llenar la memoria.
-- **PDF protegidos con qpdf (WebAssembly)** en un worker que se carga al abrir la app y no escribe nada en la consola.
+- **PDF protegidos con qpdf (WebAssembly)** en un worker que se carga al abrir la app y no escribe nada en la consola. Los mensajes entre la página y el worker están en `qpdf-protocol.ts`: la página nunca debe importar nada de `qpdf.worker.ts`, porque entonces ese código también correría en la página (pasó hasta la etapa 12: silenciaba la consola y creaba una copia de qpdf con cada mensaje interno).
+- **Service worker (PWA).** Guarda solo los archivos listados al compilar (`vite.config.ts` los lista y calcula la versión). Solo responde a esas direcciones y a la página principal; cualquier otra petición la deja pasar sin guardarla. No se usa durante el desarrollo.
+- **Archivo único** (`npm run build:single`): Vite compila en modo `single` con todo incrustado (fuentes y WebAssembly en base64, un solo .js) y `scripts/build-single-file.mjs` mete el .js y el .css dentro del HTML. Detalles que hicieron falta: los workers se compilan como scripts clásicos (desde un archivo local el navegador no deja crear workers de módulo a partir de un *blob*); pdf.js recibe sus recursos (mapas de caracteres, fuentes estándar, WebAssembly) desde datos incrustados; y como un archivo local no tiene dirección propia, la CSP permite el script incrustado por su huella SHA-256 en lugar de `'self'`.
 - **Sin conexión.** Al abrir la app se cargan en memoria qpdf, el conversor HEIC, las fuentes y el worker de pdf.js.
 - **Modo oscuro:** todos los colores son variables CSS en `src/styles.css`; el modo oscuro las redefine con `prefers-color-scheme` o con el atributo `data-theme` que pone el botón (`src/ui/theme-toggle.ts`). Nada se guarda. Las páginas de PDF, miniaturas y vistas previas no cambian de color.
-- **CSP:** la única excepción es `'wasm-unsafe-eval'`, necesaria para el WebAssembly local de pdf.js y qpdf. Por eso se usa `heic-to/csp` en vez de `heic2any`, que necesita `eval`.
+- **CSP:** la única excepción es `'wasm-unsafe-eval'`, necesaria para el WebAssembly local de pdf.js y qpdf. Por eso se usa `heic-to/csp` en vez de `heic2any`, que necesita `eval`. En el archivo único, `'self'` se cambia por la huella del script incrustado (ver arriba).
 
 ### Pruebas
 - `npm run test:fonts`: genera un PDF con cada fuente y peso, lo dibuja con pdf.js y compara **letra por letra** contra el archivo de la fuente. Falla si alguna letra no aparece o sale como un recuadro.
-- `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas), fotos (horizontal, con EXIF girada, grande, PNG transparente), un PDF con formulario fotos de documentos (hoja torcida sobre una mesa, hoja con sombra, y la hoja original para comparar), dos versiones de un contrato para comparar y un PDF escaneado sin texto.
+- `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas), fotos (horizontal, con EXIF girada, grande, PNG transparente), un PDF con formulario, fotos de documentos (hoja torcida sobre una mesa, hoja con sombra, y la hoja original para comparar), dos versiones de un contrato para comparar y un PDF escaneado sin texto.
 - Cada etapa se ha verificado comparando con números el editor contra el PDF resultante (posiciones de texto, esquinas de imágenes, trazos, recortes y campos, en páginas normales y rotadas), casi siempre con descargas reales. El detalle y lo que falta probar están en `INSTRUCCIONES_PDF_Studio.md` (secciones 7 y 11).
-- Pendientes (etapa 12): pruebas con Playwright y prueba sin conexión de toda la app.
+- `npm test` (Playwright, con el Edge instalado; no descarga navegadores): una prueba por herramienta sobre la versión compilada, con el archivo descargado revisado (páginas, metadatos, texto, fuentes, campos, cifrado); PDF con contraseña; foto HEIC dañada; la app instalable sin conexión y la caché solo con archivos de la app; y el archivo único abierto con `file://` (qpdf, HEIC, fuentes, pdf.js y los demás workers). **Todas fallan si hay una petición a una dirección externa.** "Escanear con cámara" se prueba con la cámara simulada del navegador.

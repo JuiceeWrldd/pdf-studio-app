@@ -1,13 +1,16 @@
 # Dependencias y versión compilada (se regeneran con npm install / npm run build)
 node_modules/
 dist/
+dist-single/
+dist-single-tmp/
+test-results/
+playwright-report/
 
 # Recursos de pdf.js que se copian solos al ejecutar la app (npm run assets)
 public/pdfjs/
 
-# Archivos de prueba (se regeneran con npm run test-files) y capturas de diagnóstico
+# Archivos de prueba (se regeneran con npm run test-files) y resultados de las pruebas
 test-files/
-_diagnostico/
 
 # Varios
 *.log

@@ -86,6 +86,9 @@ export function mountFillForm(root: HTMLElement): () => void {
     const view = (await pdf.preview.getPage(currentPage)).getViewport({ scale: 1 });
     if (token !== renderToken) return;
     // Tan ancha como quepa (en el celular, el ancho de la pantalla), sin pasar de VIEW_WIDTH.
+    // La página se encoge un instante para medir el ancho libre (si no, ella
+    // misma mantendría ancho su contenedor).
+    pageNode.style.width = '0px';
     const available = stage.clientWidth > 0 ? stage.clientWidth - 24 : VIEW_WIDTH;
     scale = Math.min(VIEW_WIDTH, available, view.width * 1.2) / view.width;
     pageNode.style.width = `${view.width * scale}px`;
@@ -98,6 +101,21 @@ export function mountFillForm(root: HTMLElement): () => void {
     canvas.style.height = '100%';
     canvasSlot.replaceChildren(canvas);
   }
+
+  // Si cambia el ancho disponible (por ejemplo, al girar el celular), la página
+  // se vuelve a ajustar. Se espera a que el cambio termine para no redibujar de más.
+  let lastWidth = 0;
+  let resizeTimer = 0;
+  const resizeObserver = new ResizeObserver(() => {
+    const width = results.clientWidth;
+    if (!pdf || !width || Math.abs(width - lastWidth) < 8) return;
+    const first = lastWidth === 0;
+    lastWidth = width;
+    if (first) return;
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => void showPage(currentPage), 150);
+  });
+  resizeObserver.observe(results);
 
   /** Texto que se muestra sobre un campo en la página. */
   function shownValue(field: FormField, option?: string): string {
@@ -332,6 +350,8 @@ export function mountFillForm(root: HTMLElement): () => void {
 
   return () => {
     renderToken++;
+    resizeObserver.disconnect();
+    window.clearTimeout(resizeTimer);
     fields = [];
     values.clear();
     inputs.clear();

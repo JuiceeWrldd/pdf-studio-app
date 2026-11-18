@@ -1,6 +1,7 @@
 // Comparar dos textos palabra por palabra. El cálculo corre en un worker de la
 // app; si el navegador no lo permite, en la página.
 
+import { createDiffWorker } from 'app-platform';
 import { diffWords, type Change, type DiffResult } from './diff';
 
 export type { Change, DiffResult };
@@ -33,7 +34,7 @@ function runInWorker(a: Int32Array, b: Int32Array): Promise<DiffResult | null> {
   return new Promise((resolve) => {
     let worker: Worker;
     try {
-      worker = new Worker(new URL('./diff.worker.ts', import.meta.url), { type: 'module' });
+      worker = createDiffWorker();
     } catch {
       resolve(null);
       return;
