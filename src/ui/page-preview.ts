@@ -3,7 +3,7 @@
 // solo se vuelve a pintar la capa de encima, por eso responde al instante.
 
 import type { LoadedPdf } from '../lib/pdf';
-import { renderPage } from '../lib/thumbnails';
+import { freeCanvas, renderPage } from '../lib/thumbnails';
 import { h, icon } from './dom';
 import { icons } from './icons';
 
@@ -83,9 +83,11 @@ export function createPagePreview(
     void (async () => {
       try {
         const rendered = await renderPage(pdf.preview, current, { maxSize });
-        if (mine !== token) return; // ya se pidió otra página
+        if (mine !== token) return freeCanvas(rendered); // ya se pidió otra página
         const page = await pdf.preview.getPage(current);
         const view = page.getViewport({ scale: 1 });
+        if (mine !== token) return freeCanvas(rendered);
+        if (base) freeCanvas(base.canvas);
         base = {
           canvas: rendered,
           info: { pageNumber: current, width: view.width, height: view.height, scale: rendered.width / view.width },

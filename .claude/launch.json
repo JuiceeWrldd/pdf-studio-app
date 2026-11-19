@@ -12,6 +12,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "start"],
       "port": 4173
+    },
+    {
+      "name": "pdf-studio-headers",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/serve-with-headers.mjs"],
+      "port": 4173
     }
   ]
 }

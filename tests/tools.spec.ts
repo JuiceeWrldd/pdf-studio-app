@@ -33,6 +33,32 @@ test.describe('Organizar', () => {
     expect((await expectCleanPdf(out.bytes)).getPageCount()).toBe(4);
   });
 
+  test('PDF de 300 páginas: las miniaturas lejos de la pantalla se liberan y vuelven', async ({ page }) => {
+    await openTool(page, 'organize');
+    await upload(page, ['prueba_grande_300-paginas.pdf']);
+    const thumbs = page.locator('.page-card .thumb');
+    await expect(thumbs).toHaveCount(300, { timeout: 60_000 });
+    await expect(thumbs.first().locator('canvas')).toBeVisible();
+    // Se baja hasta el final, de a una pantalla.
+    for (;;) {
+      const atEnd = await page.evaluate(() => {
+        window.scrollBy(0, innerHeight);
+        return window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+      });
+      await page.waitForTimeout(150);
+      if (atEnd) break;
+    }
+    await expect(thumbs.last().locator('canvas')).toBeVisible({ timeout: 30_000 });
+    // Solo quedan dibujadas las cercanas a la pantalla, no las 300.
+    const drawn = await page.locator('.page-card .thumb canvas').count();
+    expect(drawn).toBeGreaterThan(0);
+    expect(drawn).toBeLessThan(120);
+    await expect(thumbs.first().locator('canvas')).toHaveCount(0);
+    // Al volver arriba, la primera se dibuja otra vez.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(thumbs.first().locator('canvas')).toBeVisible();
+  });
+
   test('Comparar PDF', async ({ page }) => {
     await openTool(page, 'compare');
     await upload(page, ['contrato_version-1.pdf'], 0);

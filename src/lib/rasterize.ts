@@ -38,8 +38,13 @@ export async function rasterizePage(
   const scale = wanted * Math.min(1, Math.sqrt(maxPixels / (box.width * box.height * wanted * wanted)));
 
   const canvas = await renderPage(doc, pageNumber, { scale });
-  if (options.draw) options.draw(canvas.getContext('2d')!, canvas.width / box.width, box);
-  const blob = await canvasToBlob(canvas, 'image/jpeg', options.quality);
-  canvas.width = canvas.height = 0; // libera la memoria del lienzo
+  let blob: Blob;
+  try {
+    if (options.draw) options.draw(canvas.getContext('2d')!, canvas.width / box.width, box);
+    blob = await canvasToBlob(canvas, 'image/jpeg', options.quality);
+  } finally {
+    // Se libera el lienzo antes de seguir con la página siguiente, aunque haya fallado.
+    canvas.width = canvas.height = 0;
+  }
   return { jpeg: new Uint8Array(await blob.arrayBuffer()), ...box };
 }

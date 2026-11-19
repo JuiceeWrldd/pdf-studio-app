@@ -11,7 +11,8 @@ export function isHeic(file: File): boolean {
 
 // Las fotos HEIC de iPhone no las entiende el navegador: se convierten a JPG
 // con la librería heic-to, incluida en la app. Se usa su versión "csp", hecha
-// para funcionar con una política de seguridad estricta (sin eval).
+// para funcionar con una política de seguridad estricta (sin eval). Es grande
+// (unos 3 MB), así que se carga solo la primera vez que llega una foto HEIC.
 type HeicModule = typeof import('heic-to/csp');
 let heicConverter: Promise<HeicModule> | undefined;
 
@@ -19,11 +20,6 @@ function loadHeicConverter(): Promise<HeicModule> {
   heicConverter ??= import('heic-to/csp');
   heicConverter.catch(() => (heicConverter = undefined));
   return heicConverter;
-}
-
-/** Carga el conversor HEIC en memoria al abrir la app (ver main.ts). */
-export function preloadHeicConverter(): void {
-  void loadHeicConverter().catch(() => {});
 }
 
 async function heicToJpeg(file: File): Promise<Blob> {

@@ -5,11 +5,8 @@
 import './styles.css';
 import logoUrl from './assets/logo.svg?url';
 import { registerServiceWorker } from 'app-platform';
-import { preloadHeicConverter } from './lib/images';
-import { preloadFonts } from './lib/text-marks';
-import { warmUpQpdf } from './lib/qpdf';
-import { findTool, type Cleanup, type Tool } from './tools/registry';
-import { clear, h, icon } from './ui/dom';
+import { findTool, type Cleanup, type Mount, type Tool } from './tools/registry';
+import { clear, h, icon, notice } from './ui/dom';
 import { preventStrayDrops } from './ui/dropzone';
 import { renderHome, toolIcon } from './ui/home';
 import { icons } from './ui/icons';
@@ -18,6 +15,8 @@ import { themeToggle } from './ui/theme-toggle';
 const app = document.getElementById('app')!;
 const main = h('main', { class: 'main' });
 let cleanup: Cleanup | void;
+/** Cambia cada vez que se navega: una herramienta que termina de cargar tarde no se dibuja encima de otra vista. */
+let navigation = 0;
 
 function layout(): void {
   const header = h('header', { class: 'topbar' },
@@ -39,13 +38,17 @@ function renderTool(tool: Tool): void {
   document.title = `${tool.title} · PDF Studio`;
   const body = h('div', { class: 'tool-body' });
 
+  let draw: Mount | undefined;
   const mount = () => {
     cleanup?.();
     cleanup = undefined;
     clear(body);
-    if (tool.mount) {
-      cleanup = tool.mount(body);
-    } else {
+    if (draw) cleanup = draw(body);
+  };
+
+  const load = async () => {
+    const current = navigation;
+    if (!tool.load) {
       body.append(
         h('div', { class: 'soon-panel', attrs: { 'data-section': tool.section } },
           toolIcon(tool.icon),
@@ -53,6 +56,30 @@ function renderTool(tool: Tool): void {
           h('p', { text: 'Esta herramienta se está construyendo y estará disponible en una próxima etapa.' }),
         ),
       );
+      return;
+    }
+    // El código de cada herramienta es un archivo aparte que se carga al abrirla.
+    // Si tarda (conexión lenta la primera vez), se avisa que está cargando.
+    const waiting = h('p', { class: 'tool-loading', text: 'Cargando la herramienta…', attrs: { role: 'status' } });
+    const timer = setTimeout(() => body.append(waiting), 150);
+    try {
+      draw = await tool.load();
+    } catch {
+      draw = undefined;
+    } finally {
+      clearTimeout(timer);
+      waiting.remove();
+    }
+    if (current !== navigation) return;
+    if (draw) {
+      reset.hidden = false;
+      mount();
+    } else {
+      clear(body);
+      body.append(notice('error',
+        'No se pudo abrir esta herramienta. Si no tienes internet, conéctate un momento y vuelve a intentarlo: '
+        + 'la primera vez que se usa la app, cada herramienta termina de guardarse en el equipo unos segundos después de abrirla. '
+        + 'Si tienes internet, recarga la página (tecla F5).'));
     }
   };
 
@@ -61,7 +88,7 @@ function renderTool(tool: Tool): void {
     attrs: { type: 'button' },
     on: { click: mount },
   }, icon(icons.reset), 'Empezar de nuevo');
-  reset.hidden = !tool.mount;
+  reset.hidden = true;
 
   main.append(
     h('div', { class: 'tool-header', attrs: { 'data-section': tool.section } },
@@ -75,10 +102,11 @@ function renderTool(tool: Tool): void {
     ),
     body,
   );
-  mount();
+  void load();
 }
 
 function route(): void {
+  navigation++;
   cleanup?.();
   cleanup = undefined;
   clear(main);
@@ -98,15 +126,9 @@ preventStrayDrops();
 window.addEventListener('hashchange', route);
 route();
 
-// Con la app ya en pantalla, se cargan en memoria las piezas que de otro modo
-// se pedirían al usarlas por primera vez. Todo viene de la propia app; así
-// sigue funcionando aunque después se pierda la conexión con su servidor.
-setTimeout(() => {
-  warmUpQpdf();
-  preloadHeicConverter();
-  preloadFonts();
-}, 300);
-
 // Base de PWA: la app queda guardada en el navegador (solo sus propios archivos)
-// para abrirse sin conexión. Ver src/platform/web.ts y pwa/sw.template.js.
+// para abrirse sin conexión. Al abrirla por primera vez se guarda lo esencial y,
+// ya con la app en pantalla, el resto (herramientas, qpdf, conversor HEIC,
+// fuentes, recursos de pdf.js) en segundo plano. Ver src/platform/web.ts y
+// pwa/sw.template.js.
 window.addEventListener('load', registerServiceWorker);

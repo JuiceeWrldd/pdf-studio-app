@@ -26,7 +26,7 @@ function searchableText(tool: Tool): string {
 }
 
 function card(tool: Tool): HTMLAnchorElement {
-  const ready = !!tool.mount;
+  const ready = !!tool.load;
   return h('a', {
     class: `tool-card${ready ? '' : ' is-soon'}`,
     attrs: { href: `#/${tool.id}`, 'data-section': tool.section },

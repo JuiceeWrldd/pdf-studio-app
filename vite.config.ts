@@ -19,15 +19,38 @@ async function listFiles(dir: string): Promise<string[]> {
 
 /**
  * Base de PWA: al terminar la compilación escribe dist/sw.js con la lista de
- * TODOS los archivos de la app (y solo esos), para guardarlos en caché.
+ * TODOS los archivos de la app (y solo esos), para guardarlos en caché, y
+ * cuáles de ellos son esenciales para abrir la app (se guardan primero).
  */
 function serviceWorker(): Plugin {
   let outDir = '';
+  /** Código, estilos y archivos que necesita la pantalla de inicio. */
+  const core = new Set<string>();
   return {
     name: 'pdf-studio-service-worker',
     apply: 'build',
     configResolved(config) {
       outDir = config.build.outDir;
+    },
+    generateBundle(_options, bundle) {
+      core.clear();
+      const visit = (fileName: string) => {
+        const chunk = bundle[fileName];
+        if (!chunk || chunk.type !== 'chunk' || core.has(fileName)) return;
+        core.add(fileName);
+        chunk.viteMetadata?.importedCss.forEach((file) => core.add(file));
+        // Los workers (pdf.js, qpdf, escaneos…) también figuran como archivos
+        // importados, pero solo se usan dentro de las herramientas.
+        chunk.viteMetadata?.importedAssets.forEach((file) => {
+          if (!/\.(m?js|wasm)$/.test(file)) core.add(file);
+        });
+        // Solo lo que se importa de forma estática: las herramientas (import
+        // dinámico) quedan para después.
+        chunk.imports.forEach(visit);
+      };
+      for (const output of Object.values(bundle)) {
+        if (output.type === 'chunk' && output.isEntry) visit(output.fileName);
+      }
     },
     async closeBundle() {
       const root = here('./');
@@ -40,9 +63,13 @@ function serviceWorker(): Plugin {
       // descarga la app nueva y borra la copia anterior.
       const hash = createHash('sha256');
       for (const file of files) hash.update(file).update(await readFile(join(dist, file)));
+      // Esenciales: lo de arriba más el ícono, el manifiesto y los íconos de la app instalada.
+      const essential = files.filter((file) => core.has(file) || !file.startsWith('assets/') && !file.startsWith('pdfjs/'));
+      if (!essential.some((file) => file.endsWith('.js'))) throw new Error('No se encontró el código principal para el service worker.');
       const template = await readFile(join(root, 'pwa', 'sw.template.js'), 'utf8');
       const code = template
         .replace("'__VERSION__'", JSON.stringify(hash.digest('hex').slice(0, 12)))
+        .replace('__CORE__', JSON.stringify(essential.map((file) => `./${file}`), null, 2))
         .replace('__FILES__', JSON.stringify(files.map((file) => `./${file}`), null, 2));
       await writeFile(join(dist, 'sw.js'), code);
     },

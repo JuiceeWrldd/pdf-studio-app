@@ -7,7 +7,7 @@
 // con sus ElementKind (ver types.ts).
 
 import type { LoadedPdf } from '../lib/pdf';
-import { renderPage } from '../lib/thumbnails';
+import { freeCanvas, renderPage, swapCanvas } from '../lib/thumbnails';
 import { h, icon } from '../ui/dom';
 import { icons } from '../ui/icons';
 import { normalizeDegrees, rotatePoint, rotatedExtent } from './pdf-geometry';
@@ -813,10 +813,10 @@ export function createPageEditor(pdf: LoadedPdf, options: PageEditorOptions): Pa
 
       const density = Math.min(window.devicePixelRatio || 1, 2);
       const canvas = await renderPage(pdf.preview, current, { scale: scale * density });
-      if (token !== renderToken) return;
+      if (token !== renderToken) return freeCanvas(canvas);
       canvas.style.width = '100%';
       canvas.style.height = '100%';
-      canvasSlot.replaceChildren(canvas);
+      swapCanvas(canvasSlot, canvas);
     } catch {
       /* si la página no se puede dibujar, la capa de elementos sigue funcionando */
     }
@@ -895,6 +895,7 @@ export function createPageEditor(pdf: LoadedPdf, options: PageEditorOptions): Pa
       window.clearTimeout(resizeTimer);
       firstTimers.forEach((timer) => window.clearTimeout(timer));
       renderToken++;
+      canvasSlot.querySelectorAll('canvas').forEach(freeCanvas);
       elements = [];
       history = [];
       mounted.clear();

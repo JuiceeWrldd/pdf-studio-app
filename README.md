@@ -50,6 +50,8 @@ La versión de `dist/` se puede **instalar** desde el navegador (ícono "Instala
 
 Para eso usa un *service worker* que guarda en el navegador **solo los archivos de la app** (código, fuentes, íconos y recursos de pdf.js). Nunca guarda tus documentos, fotos ni textos: esos se leen en la memoria y no pasan por la red. Cuando hay una versión nueva de la app, se usa al cerrar todas sus pestañas y volver a abrirla.
 
+**Carga por partes.** Para que la primera visita sea rápida (sobre todo en el celular), al abrir la app solo se descarga la pantalla de inicio (unos 100 KB). Cada herramienta trae su código al abrirla, y las piezas grandes llegan solo cuando se necesitan: qpdf al abrir un PDF protegido o usar Proteger, Reparar o Comprimir; el conversor HEIC con la primera foto de iPhone; las fuentes y fontkit al escribir texto. Mientras tanto, con la app ya en pantalla, el service worker guarda todo lo demás en segundo plano (de a pocos archivos), así que unos segundos después la app completa funciona sin internet. Si se pierde la conexión antes de que termine, la herramienta que falte avisa que hay que conectarse un momento.
+
 ### Publicar en internet (Firebase Hosting)
 
 La app está configurada para publicarse en **Firebase Hosting** (plan gratuito Spark), en el proyecto `pdf-studio-app-c2f59`. Firebase solo entrega los archivos de la app: no se usa ningún otro servicio de Firebase (ni Analytics, Firestore, Storage, Functions o Authentication) y la app no incluye el SDK de Firebase. Tus documentos siguen sin salir de tu computador o celular.
@@ -79,7 +81,7 @@ Si algo sale mal, en la consola de Firebase (Hosting → historial de versiones)
 **Qué hay en la configuración** (`firebase.json` y `.firebaserc`):
 
 - Carpeta publicada: `dist/`. Proyecto: `pdf-studio-app-c2f59`.
-- Encabezados de seguridad en todas las respuestas: la misma política de seguridad (CSP) de `index.html`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: no-referrer`; `Permissions-Policy: camera=(self), microphone=(), geolocation=()` (la cámara solo para la propia app, sin micrófono ni ubicación); `X-Frame-Options: DENY` (nadie puede meter la app dentro de otra página).
+- Encabezados de seguridad en todas las respuestas: la misma política de seguridad (CSP) de `index.html`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: no-referrer`; `Permissions-Policy: camera=(self), microphone=(), geolocation=()` (la cámara solo para la propia app, sin micrófono ni ubicación); `X-Frame-Options: DENY` (nadie puede meter la app dentro de otra página); `Cross-Origin-Opener-Policy: same-origin` (otra página que abra la app no puede manejar su ventana); `Cross-Origin-Resource-Policy: same-origin` (otros sitios no pueden cargar los archivos de la app).
 - Caché: `no-cache` en `/`, `index.html`, `sw.js` y `manifest.webmanifest`; un año (`immutable`) en `assets/`; lo demás (íconos, recursos de pdf.js) con la caché normal de Firebase.
 
 Para comprobar los encabezados ya publicados:
@@ -88,7 +90,7 @@ Para comprobar los encabezados ya publicados:
 curl -I https://pdf-studio-app-c2f59.web.app/sw.js
 ```
 
-> El emulador local de Firebase (`firebase emulators:start`) no aplica los encabezados en Windows: convierte las rutas a barras invertidas y ninguna regla coincide. En Firebase Hosting (y en Mac o Linux) sí se aplican.
+> El emulador local de Firebase (`firebase emulators:start`) no aplica los encabezados en Windows: convierte las rutas a barras invertidas y ninguna regla coincide. En Firebase Hosting (y en Mac o Linux) sí se aplican. Para probar la app con los encabezados en tu computador, después de `npm run build` usa `node scripts/serve-with-headers.mjs` (sirve `dist/` en `http://localhost:4173` con las reglas de `firebase.json`); `npm test` usa ese servidor si ya está abierto.
 
 ### Copia de seguridad en GitHub
 
@@ -121,6 +123,18 @@ Para comprobar que todas las fuentes salen completas en los PDF:
 ```bash
 npm run test:fonts
 ```
+
+Para medir cuánto se descarga al abrir la app y cuánta memoria usa (útil después de actualizar dependencias):
+
+```bash
+node scripts/measure-load.mjs https://pdf-studio-app-c2f59.web.app/ --mobile
+```
+
+```bash
+node scripts/measure-memory.mjs
+```
+
+El primero mide la primera visita (sin nada guardado) en la dirección indicada; con `--mobile` simula un celular. El segundo necesita `npm run build` y `npm run start` abiertos, y mide la memoria con el PDF de 300 páginas en Organizar páginas y Comprimir.
 
 ## Herramientas
 
@@ -267,8 +281,8 @@ Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fal
 - `src/lib/`: utilidades (abrir y guardar PDF, descargas, miniaturas, fuentes, qpdf, imágenes, formularios…).
 - `src/ui/`: componentes de interfaz.
 - `src/platform/`: lo que cambia entre la versión normal (`web.ts`) y la de un solo archivo (`single.ts`): cómo se crean los workers y de dónde lee pdf.js sus recursos. `vite.config.ts` elige uno u otro.
-- `pwa/sw.template.js`: el service worker; al compilar se le agrega la lista de archivos de la app. `public/manifest.webmanifest` y `public/icons/` (creados con `npm run icons`).
-- `scripts/`: archivos de prueba, prueba de fuentes, íconos y el armado del archivo único (`build-single-file.mjs`).
+- `pwa/sw.template.js`: el service worker; al compilar se le agrega la lista de archivos de la app y cuáles son esenciales. `public/manifest.webmanifest` y `public/icons/` (creados con `npm run icons`).
+- `scripts/`: archivos de prueba, prueba de fuentes, íconos, el armado del archivo único (`build-single-file.mjs`), un servidor local con los encabezados de Firebase (`serve-with-headers.mjs`) y las mediciones de descarga y memoria (`measure-load.mjs`, `measure-memory.mjs`).
 - `tests/`: pruebas automáticas con Playwright.
 
 ### Decisiones importantes
@@ -283,10 +297,12 @@ Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fal
 - **Fotos de documentos** (`src/lib/scan/`): corrección de perspectiva con homografía propia (sin OpenCV), proporción real de la hoja estimada con el método de Zhang y He, papel emparejado dividiendo por el color del papel estimado por zonas, blanco y negro con umbral adaptativo (Bradley) y detección de la hoja por umbral de Otsu, zona clara más grande y cuadrilátero de mayor área. Corre en un worker; si el navegador no lo permite, en la página. En el PDF, el blanco y negro se guarda con 1 bit por píxel (muy liviano y nítido).
 - **Texto de los PDF** (`src/lib/pdf-text.ts`): con pdf.js; los trozos de texto se agrupan en líneas según su línea base, en la orientación en que se lee el texto (sirve para páginas rotadas). La posición de cada palabra se calcula midiendo las letras con una fuente parecida del sistema.
 - **Comparar** (`src/lib/compare/`): algoritmo de Myers en espacio lineal (como diff-match-patch) sobre las palabras convertidas en números, con un límite de 5 segundos. Corre en un worker; si el navegador no lo permite, en la página. Las páginas se dibujan solo cuando están cerca de verse y se borran al alejarse, para no llenar la memoria.
-- **PDF protegidos con qpdf (WebAssembly)** en un worker que se carga al abrir la app y no escribe nada en la consola. Los mensajes entre la página y el worker están en `qpdf-protocol.ts`: la página nunca debe importar nada de `qpdf.worker.ts`, porque entonces ese código también correría en la página (pasó hasta la etapa 12: silenciaba la consola y creaba una copia de qpdf con cada mensaje interno).
-- **Service worker (PWA).** Guarda solo los archivos listados al compilar (`vite.config.ts` los lista y calcula la versión). Solo responde a esas direcciones y a la página principal; cualquier otra petición la deja pasar sin guardarla. No se usa durante el desarrollo.
+- **PDF protegidos con qpdf (WebAssembly)** en un worker que se crea la primera vez que se necesita, se cierra tras 60 segundos sin uso (libera unos MB de memoria) y no escribe nada en la consola. Los mensajes entre la página y el worker están en `qpdf-protocol.ts`: la página nunca debe importar nada de `qpdf.worker.ts`, porque entonces ese código también correría en la página (pasó hasta la etapa 12: silenciaba la consola y creaba una copia de qpdf con cada mensaje interno).
+- **Carga por partes.** `src/tools/registry.ts` carga cada herramienta con `import()`; `main.ts` muestra "Cargando la herramienta…" si tarda y un aviso si no se pudo (sin conexión antes de terminar de guardar la app). heic-to (`lib/images.ts`), fontkit (`lib/text-marks.ts`), las fuentes y qpdf se piden la primera vez que se usan. Lucide se importa ícono por ícono: solo entran los que se usan.
+- **Service worker (PWA), en dos partes.** Guarda solo los archivos listados al compilar (`vite.config.ts` los lista, calcula la versión y marca como esenciales los que importa de forma estática el código de inicio, más el ícono, el manifiesto y los íconos de la app). Al instalarse guarda lo esencial y reutiliza de la versión anterior lo que no cambió; la página, ya abierta, le pide (`guardar-resto`) que guarde el resto en segundo plano, primero el código y después lo pesado, de a 3 archivos. Un archivo de la lista que se pida antes se guarda al pedirlo. Solo responde a esas direcciones y a la página principal; cualquier otra petición la deja pasar sin guardarla. No se usa durante el desarrollo.
+- **Memoria.** Las miniaturas (`lib/thumbnails.ts`) se dibujan al acercarse a la pantalla y se borran al quedar a más de 1500 px; si se vuelve, se dibujan otra vez. Cada lienzo de una página se libera (`width = height = 0`) apenas se convierte en imagen, también si algo falla, antes de seguir con la siguiente. Los workers de qpdf y de fotos de documentos se cierran tras 60 s sin uso (el de fotos guarda en la página una copia reducida de cada foto abierta y se la vuelve a enviar al reabrirse).
 - **Archivo único** (`npm run build:single`): Vite compila en modo `single` con todo incrustado (fuentes y WebAssembly en base64, un solo .js) y `scripts/build-single-file.mjs` mete el .js y el .css dentro del HTML. Detalles que hicieron falta: los workers se compilan como scripts clásicos (desde un archivo local el navegador no deja crear workers de módulo a partir de un *blob*); pdf.js recibe sus recursos (mapas de caracteres, fuentes estándar, WebAssembly) desde datos incrustados; y como un archivo local no tiene dirección propia, la CSP permite el script incrustado por su huella SHA-256 en lugar de `'self'`.
-- **Sin conexión.** Al abrir la app se cargan en memoria qpdf, el conversor HEIC, las fuentes y el worker de pdf.js.
+- **Sin conexión.** Lo garantiza el service worker, que guarda todos los archivos de la app (ver arriba). Ya no se precargan qpdf, el conversor HEIC ni las fuentes al abrir la app.
 - **Modo oscuro:** todos los colores son variables CSS en `src/styles.css`; el modo oscuro las redefine con `prefers-color-scheme` o con el atributo `data-theme` que pone el botón (`src/ui/theme-toggle.ts`). Nada se guarda. Las páginas de PDF, miniaturas y vistas previas no cambian de color.
 - **CSP:** la única excepción es `'wasm-unsafe-eval'`, necesaria para el WebAssembly local de pdf.js y qpdf. Por eso se usa `heic-to/csp` en vez de `heic2any`, que necesita `eval`. En el archivo único, `'self'` se cambia por la huella del script incrustado (ver arriba).
 
@@ -294,4 +310,4 @@ Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fal
 - `npm run test:fonts`: genera un PDF con cada fuente y peso, lo dibuja con pdf.js y compara **letra por letra** contra el archivo de la fuente. Falla si alguna letra no aparece o sale como un recuadro.
 - `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas), fotos (horizontal, con EXIF girada, grande, PNG transparente), un PDF con formulario, fotos de documentos (hoja torcida sobre una mesa, hoja con sombra, y la hoja original para comparar), dos versiones de un contrato para comparar y un PDF escaneado sin texto.
 - Cada etapa se ha verificado comparando con números el editor contra el PDF resultante (posiciones de texto, esquinas de imágenes, trazos, recortes y campos, en páginas normales y rotadas), casi siempre con descargas reales. El detalle y lo que falta probar están en `INSTRUCCIONES_PDF_Studio.md` (secciones 7 y 11).
-- `npm test` (Playwright, con el Edge instalado; no descarga navegadores): una prueba por herramienta sobre la versión compilada, con el archivo descargado revisado (páginas, metadatos, texto, fuentes, campos, cifrado); PDF con contraseña; foto HEIC dañada; la app instalable sin conexión y la caché solo con archivos de la app; y el archivo único abierto con `file://` (qpdf, HEIC, fuentes, pdf.js y los demás workers). **Todas fallan si hay una petición a una dirección externa.** "Escanear con cámara" se prueba con la cámara simulada del navegador.
+- `npm test` (Playwright, con el Edge instalado; no descarga navegadores): una prueba por herramienta sobre la versión compilada, con el archivo descargado revisado (páginas, metadatos, texto, fuentes, campos, cifrado); PDF con contraseña; foto HEIC dañada; la app instalable sin conexión, que el inicio no descargue herramientas ni piezas grandes y la caché solo con archivos de la app; que las miniaturas de un PDF de 300 páginas se liberen al alejarse; y el archivo único abierto con `file://` (qpdf, HEIC, fuentes, pdf.js y los demás workers). **Todas fallan si hay una petición a una dirección externa.** "Escanear con cámara" se prueba con la cámara simulada del navegador.

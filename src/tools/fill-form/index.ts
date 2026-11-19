@@ -9,7 +9,7 @@ import { downloadBytes, formatSize, outputName } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
 import { readForm, writeForm, type FieldValue, type FormField } from '../../lib/forms';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
-import { renderPage } from '../../lib/thumbnails';
+import { freeCanvas, renderPage, swapCanvas } from '../../lib/thumbnails';
 import { embedFullSans } from '../../lib/text-marks';
 import { checkbox } from '../../ui/controls';
 import { h, icon, notice } from '../../ui/dom';
@@ -96,10 +96,10 @@ export function mountFillForm(root: HTMLElement): () => void {
     paintOverlay();
     const density = Math.min(window.devicePixelRatio || 1, 2);
     const canvas = await renderPage(pdf.preview, currentPage, { scale: scale * density });
-    if (token !== renderToken) return;
+    if (token !== renderToken) return freeCanvas(canvas);
     canvas.style.width = '100%';
     canvas.style.height = '100%';
-    canvasSlot.replaceChildren(canvas);
+    swapCanvas(canvasSlot, canvas);
   }
 
   // Si cambia el ancho disponible (por ejemplo, al girar el celular), la página
@@ -350,6 +350,7 @@ export function mountFillForm(root: HTMLElement): () => void {
 
   return () => {
     renderToken++;
+    canvasSlot.querySelectorAll('canvas').forEach(freeCanvas);
     resizeObserver.disconnect();
     window.clearTimeout(resizeTimer);
     fields = [];

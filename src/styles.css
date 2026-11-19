@@ -411,6 +411,9 @@ h1, h2, h3, p, figure { margin: 0; }
 }
 .soon-panel h2 { color: var(--text); }
 
+/* Mientras se carga el código de una herramienta (solo se nota con conexión lenta). */
+.tool-loading { color: var(--muted); text-align: center; padding: 48px 16px; }
+
 /* --- Zona de carga -------------------------------------------------------- */
 
 .dropzone {

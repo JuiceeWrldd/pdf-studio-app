@@ -1,7 +1,7 @@
 {
   "name": "pdf-studio",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Herramientas PDF 100 % privadas y locales: todo ocurre en el navegador.",
   "type": "module",
   "scripts": {

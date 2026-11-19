@@ -49,7 +49,29 @@ export function pdfjsResourceOptions(): Record<string, unknown> {
 export function registerServiceWorker(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   if (!/^https?:$/.test(location.protocol)) return;
-  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
-    /* sin service worker la app funciona igual, solo que necesita el servidor */
-  });
+  void (async () => {
+    let registration: ServiceWorkerRegistration;
+    try {
+      registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+    } catch {
+      return; // sin service worker la app funciona igual, solo que necesita el servidor
+    }
+    // Al instalarse, el service worker guarda solo lo esencial para abrir la
+    // app. Con la app ya en pantalla se le pide que guarde el resto (código de
+    // las herramientas, qpdf, conversor HEIC, fuentes, recursos de pdf.js) en
+    // segundo plano, para que todo funcione después sin internet. Se le pide
+    // también a una versión nueva que esté esperando para reemplazar a la actual.
+    const ask = (worker: ServiceWorker | null) => worker?.postMessage({ type: 'guardar-resto' });
+    const whenInstalled = (worker: ServiceWorker | null) => {
+      if (!worker) return;
+      if (worker.state !== 'installing') return ask(worker);
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' || worker.state === 'activated') ask(worker);
+      });
+    };
+    whenInstalled(registration.installing);
+    ask(registration.waiting);
+    ask(registration.active);
+    registration.addEventListener('updatefound', () => whenInstalled(registration.installing));
+  })();
 }

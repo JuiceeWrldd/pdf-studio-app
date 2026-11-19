@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (18/11/2026): versión 1.0.** Las 12 etapas están terminadas, más el modo oscuro. La usuaria revisó las etapas 1 a 11; la 12 (PWA, pruebas finales, versión de un solo archivo y pulido) espera su revisión. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (18/11/2026): versión 1.0.1** (1.0 más carga por partes, caché en dos pasos, memoria y encabezados COOP/CORP; ver el final de la sección 10). Las 12 etapas están terminadas, más el modo oscuro. La usuaria revisó las etapas 1 a 11; la 12 (PWA, pruebas finales, versión de un solo archivo y pulido) espera su revisión. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -348,7 +348,7 @@ La primera versión fue **solo local**. Después de la versión 1.0 se eligió *
 - Probar en Chrome y Edge, y si es posible en Safari y Firefox.
 - README, sección "Próximos pasos":
   - ✅ **Firebase Hosting** (después de la versión 1.0): `firebase-tools` como dependencia de desarrollo (no global) y `npm run deploy` (= `npm run build` + `firebase deploy --only hosting`). `firebase.json` y `.firebaserc` escritos a mano, sin `firebase init`: `public: "dist"`, solo Hosting; sin Analytics, Firestore, Storage, Functions ni Authentication, y sin el SDK de Firebase en la app.
-    - Encabezados en todas las respuestas: la misma CSP de `index.html` (si se cambia una, cambiar la otra), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()` y `X-Frame-Options: DENY`.
+    - Encabezados en todas las respuestas: la misma CSP de `index.html` (si se cambia una, cambiar la otra), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy: camera=(self), microphone=(), geolocation=()`, `X-Frame-Options: DENY`, y desde la versión 1.0.1 `Cross-Origin-Opener-Policy: same-origin` y `Cross-Origin-Resource-Policy: same-origin` (verificados con `scripts/serve-with-headers.mjs`: pasan todas las pruebas, incluidas la cámara simulada, los workers y qpdf).
     - Caché: `no-cache` en `/`, `index.html`, `sw.js` y `manifest.webmanifest` (para que las actualizaciones lleguen); `public, max-age=31536000, immutable` en `assets/` (sus nombres llevan huella).
     - Verificación: el emulador de Firebase **no aplica encabezados en Windows** (superstatic convierte las rutas a `\…` y ninguna regla coincide). Se comprobó con el mismo comparador de reglas usando barras normales (como en el servidor real) y sirviendo `dist/` con esos encabezados en local: pasaron las pruebas de todas las herramientas, la cámara simulada y la de PWA sin conexión. Falta mirar los encabezados reales después de la primera publicación (`curl -I`).
   - **App de celular**: PWA instalable o Capacitor (Android/iOS).
@@ -446,6 +446,19 @@ La primera versión fue **solo local**. Después de la versión 1.0 se eligió *
 - Al entrar al modo de edición (por ejemplo, Recortar desde su botón) el foco pasa al editor para que funcionen Esc y Ctrl+Z.
 - El área para dibujar la firma tolera que el navegador no permita "capturar" el puntero (no se corta el trazo).
 - La página de Rellenar formularios se dibuja tan ancha como quepa (en el celular, el ancho de la pantalla), sin pasar de 520 px.
+
+**Versión 1.0.1: carga por partes, caché en dos pasos y memoria (18/11/2026)**
+- **Carga por partes:** cada herramienta se carga con `import()` al abrirla (`registry.ts`); el código del inicio pasó de 1,99 MB a unos 30 KB (sin comprimir). heic-to, qpdf, fontkit y las fuentes se piden la primera vez que se usan; ya no se precargan al abrir la app. Lucide ya se importaba ícono por ícono: solo entran los 22 que se usan.
+- **Service worker en dos pasos:** al instalarse guarda lo esencial (página, código de inicio, estilos, ícono, manifiesto e íconos de la app: unos 96 KB sin comprimir); la página, ya abierta, le pide guardar el resto en segundo plano, primero el código y después lo pesado, de a 3 archivos. Sigue guardando solo archivos de la app. La prueba sin conexión comprueba además que el inicio no descarga herramientas ni piezas grandes.
+- **Memoria:** miniaturas que se liberan al alejarse de la pantalla y se redibujan al volver; cada lienzo se libera (también si algo falla) antes de pasar a la página siguiente; los workers de qpdf y de fotos de documentos se cierran tras 60 s sin uso (comprobado: se cierran y vuelven a funcionar). Medido con `scripts/measure-memory.mjs` sobre `npm run build`, PDF de 300 páginas, una medición por caso (Edge, todos sus procesos):
+
+  | | Antes | Después |
+  |---|---|---|
+  | App abierta, sin archivo | 348 MB | 312 MB |
+  | Organizar páginas, tras recorrer las 300 miniaturas | +246 MB (300 lienzos) | +160 MB (24 lienzos) |
+  | Organizar páginas, máximo | 652 MB | 525 MB |
+  | Comprimir (Recomendada), máximo | 467 MB | 412 MB |
+  | Comprimir, al terminar | 388 MB | 347 MB |
 
 ---
 

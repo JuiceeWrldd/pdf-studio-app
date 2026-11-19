@@ -24,26 +24,51 @@ let workerBroken = false;
 let local: ((request: ScanRequest) => ScanResponse) | undefined;
 let nextId = 1;
 const waiting = new Map<number, (response: ScanResponse) => void>();
-/** Fotos registradas, para volver a enviarlas si hubo que pasar al modo sin worker. */
+/**
+ * Fotos registradas (copias reducidas), para volver a enviarlas si el worker se
+ * cerró por estar sin uso o si hubo que pasar al modo sin worker.
+ */
 const registered = new Map<string, Pixels>();
+
+/** Tiempo sin usarse tras el cual se cierra el worker para liberar memoria. */
+const IDLE_MS = 60_000;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleIdleClose(): void {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (waiting.size > 0) return;
+    worker?.terminate();
+    worker = undefined;
+  }, IDLE_MS);
+}
+
+/** Copia de los píxeles, para que la página conserve la suya. */
+function copyPixels(pixels: Pixels): Pixels {
+  return { ...pixels, data: new Uint8ClampedArray(pixels.data) };
+}
 
 function getWorker(): Worker | undefined {
   if (workerBroken) return undefined;
   if (worker) return worker;
+  let created: Worker;
   try {
-    worker = createScanWorker();
+    created = createScanWorker();
   } catch {
     workerBroken = true;
     return undefined;
   }
-  worker.onmessage = (event: MessageEvent<{ id: number; response: ScanResponse }>) => {
+  worker = created;
+  created.onmessage = (event: MessageEvent<{ id: number; response: ScanResponse }>) => {
     const resolve = waiting.get(event.data.id);
     waiting.delete(event.data.id);
+    if (waiting.size === 0) scheduleIdleClose();
     resolve?.(event.data.response);
   };
   // A propósito no se registra el detalle del error (regla de privacidad).
-  worker.onerror = (event) => {
+  created.onerror = (event) => {
     event.preventDefault();
+    clearTimeout(idleTimer);
     workerBroken = true;
     worker?.terminate();
     worker = undefined;
@@ -52,7 +77,13 @@ function getWorker(): Worker | undefined {
       resolve({ kind: 'error' });
     }
   };
-  return worker;
+  // Si se había cerrado por estar sin uso, recibe de nuevo las fotos abiertas.
+  // Los mensajes llegan en orden, así que esto ocurre antes de cualquier pedido.
+  for (const [key, pixels] of registered) {
+    const kind: ScanRequest['kind'] = 'source';
+    created.postMessage({ id: 0, request: { kind, key, pixels: copyPixels(pixels) } });
+  }
+  return created;
 }
 
 function runLocally(request: ScanRequest): ScanResponse {
@@ -68,6 +99,7 @@ function runLocally(request: ScanRequest): ScanResponse {
 }
 
 async function send(request: ScanRequest, transfer: Transferable[] = []): Promise<ScanResponse> {
+  clearTimeout(idleTimer);
   const target = getWorker();
   if (target) {
     const response = await new Promise<ScanResponse>((resolve) => {
@@ -174,8 +206,10 @@ export async function loadScanPhoto(
   const preview = paintPixels(pixels);
   const key = `foto-${++photoCount}`;
   registered.set(key, pixels);
-  // Se envía una copia: la página conserva la suya por si hay que procesar sin worker.
-  await send({ kind: 'source', key, pixels: { ...pixels, data: new Uint8ClampedArray(pixels.data) } });
+  // Se envía una copia: la página conserva la suya (ver `registered`). Si el
+  // worker no está abierto, la recibe al crearse con el próximo pedido.
+  if (worker) await send({ kind: 'source', key, pixels: copyPixels(pixels) });
+  else if (workerBroken && local) local({ kind: 'source', key, pixels });
 
   const settings = defaultSettings(options.filter);
   if (options.detect) {
@@ -244,7 +278,8 @@ export async function renderFull(photo: ScanPhoto): Promise<ScanResult> {
 /** Libera la memoria de una foto. */
 export function releasePhoto(photo: ScanPhoto): void {
   registered.delete(photo.key);
-  void send({ kind: 'drop', key: photo.key });
+  if (worker) void send({ kind: 'drop', key: photo.key });
+  else if (local) local({ kind: 'drop', key: photo.key });
   photo.preview.width = photo.preview.height = 0;
   photo.thumbnail.width = photo.thumbnail.height = 0;
 }

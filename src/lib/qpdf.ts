@@ -1,9 +1,10 @@
 // Puerta de entrada a qpdf (WebAssembly), que corre en un worker de la app.
 // Lo usan: abrir PDF protegidos, Proteger PDF, Reparar PDF y Comprimir PDF.
 //
-// El worker se crea una sola vez (al abrir la app) y se reutiliza. De esa
-// forma qpdf ya está en memoria y funciona aunque luego no haya conexión con
-// el servidor de la app.
+// El worker (y con él qpdf, unos 1,3 MB de WebAssembly) se crea la primera vez
+// que se necesita y se reutiliza mientras se esté usando. Si pasa un rato sin
+// usarse se cierra para liberar memoria; la próxima vez se vuelve a crear desde
+// los archivos de la app (que el service worker guarda para usarlos sin internet).
 
 import { createQpdfWorker } from 'app-platform';
 import { FriendlyError } from './errors';
@@ -21,7 +22,21 @@ let worker: Worker | undefined;
 let nextId = 1;
 const waiting = new Map<number, (response: QpdfResponse) => void>();
 
+/** Tiempo sin usarse tras el cual se cierra el worker de qpdf. */
+const IDLE_MS = 60_000;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleIdleClose(): void {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (waiting.size > 0) return;
+    worker?.terminate();
+    worker = undefined;
+  }, IDLE_MS);
+}
+
 function failAll(): void {
+  clearTimeout(idleTimer);
   worker?.terminate();
   worker = undefined;
   for (const [id, resolve] of waiting) resolve({ id, status: 'unavailable' });
@@ -34,6 +49,7 @@ function getWorker(): Worker {
   created.onmessage = (event: MessageEvent<QpdfResponse>) => {
     const resolve = waiting.get(event.data.id);
     waiting.delete(event.data.id);
+    if (waiting.size === 0) scheduleIdleClose();
     resolve?.(event.data);
   };
   // Si el worker no pudo cargarse, se descarta para reintentar la próxima vez.
@@ -46,10 +62,11 @@ function getWorker(): Worker {
   return created;
 }
 
-type Outgoing = { kind: 'warm' } | { kind: 'run'; bytes: Uint8Array<ArrayBuffer>; args: string[] };
+type Outgoing = { kind: 'run'; bytes: Uint8Array<ArrayBuffer>; args: string[] };
 
 function send(message: Outgoing): Promise<QpdfResponse> {
   return new Promise((resolve) => {
+    clearTimeout(idleTimer);
     const id = nextId++;
     waiting.set(id, resolve);
     const request: QpdfRequest = { id, ...message };
@@ -59,13 +76,6 @@ function send(message: Outgoing): Promise<QpdfResponse> {
       waiting.delete(id);
       resolve({ id, status: 'unavailable' });
     }
-  });
-}
-
-/** Deja qpdf cargado en memoria desde que se abre la app (ver main.ts). */
-export function warmUpQpdf(): void {
-  void send({ kind: 'warm' }).then((response) => {
-    if (response.status !== 'ready') failAll();
   });
 }
 

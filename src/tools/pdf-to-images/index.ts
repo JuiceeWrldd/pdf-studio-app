@@ -109,8 +109,12 @@ export function mountPdfToImages(root: HTMLElement): () => void {
         const fit = Math.min(1, Math.sqrt(MAX_PIXELS / (view.width * view.height)), MAX_SIDE / Math.max(view.width, view.height));
         if (fit < 1) reduced++;
         const canvas = await renderPage(current.preview, pages[i], { scale: scale * fit });
-        const blob = await canvasToBlob(canvas, type, jpegQuality);
-        canvas.width = canvas.height = 0; // libera la memoria del lienzo
+        let blob: Blob;
+        try {
+          blob = await canvasToBlob(canvas, type, jpegQuality);
+        } finally {
+          canvas.width = canvas.height = 0; // libera el lienzo antes de la página siguiente
+        }
         files.push({ name: `${base}_pagina-${String(pages[i]).padStart(width, '0')}.${format.value}`, data: blob });
         report(((i + 1) / pages.length) * 0.9);
         await yieldToUi();

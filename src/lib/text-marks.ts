@@ -14,7 +14,6 @@ import courierBoldUrl from '@expo-google-fonts/courier-prime/700Bold/CourierPrim
 import courierUrl from '@expo-google-fonts/courier-prime/400Regular/CourierPrime_400Regular.ttf?url';
 import serifUrl from '@expo-google-fonts/pt-serif/400Regular/PTSerif_400Regular.ttf?url';
 import serifBoldUrl from '@expo-google-fonts/pt-serif/700Bold/PTSerif_700Bold.ttf?url';
-import fontkit from '@pdf-lib/fontkit';
 import { degrees, PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import sansBoldUrl from 'pdfjs-dist/standard_fonts/LiberationSans-Bold.ttf?url';
 import sansUrl from 'pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf?url';
@@ -62,6 +61,17 @@ type FontBytes = Record<FontFamily, { regular: ArrayBuffer; bold: ArrayBuffer }>
 
 let fontBytes: Promise<FontBytes> | undefined;
 
+// fontkit (para incrustar fuentes TTF con pdf-lib) es grande: se carga solo
+// cuando se necesita una fuente, no al abrir la app ni la herramienta.
+type Fontkit = Parameters<PDFDocument['registerFontkit']>[0];
+let fontkitModule: Promise<Fontkit> | undefined;
+
+function loadFontkit(): Promise<Fontkit> {
+  fontkitModule ??= import('@pdf-lib/fontkit').then((module) => module.default);
+  fontkitModule.catch(() => (fontkitModule = undefined));
+  return fontkitModule;
+}
+
 async function fetchFont(url: string): Promise<ArrayBuffer> {
   const response = await fetch(url);
   if (!response.ok) throw new Error('font');
@@ -72,6 +82,7 @@ async function fetchFont(url: string): Promise<ArrayBuffer> {
 export function loadFonts(): Promise<FontBytes> {
   fontBytes ??= (async () => {
     const result = {} as FontBytes;
+    const fontkit = await loadFontkit();
     await Promise.all(
       FONT_FAMILIES.map(async (family) => {
         const [regular, bold] = await Promise.all([fetchFont(family.regular), fetchFont(family.bold)]);
@@ -84,18 +95,13 @@ export function loadFonts(): Promise<FontBytes> {
         for (const face of faces) document.fonts.add(await face.load());
       }),
     );
-    await buildMeasures(result);
+    await buildMeasures(result, fontkit);
     return result;
   })();
   fontBytes.catch(() => (fontBytes = undefined));
   return fontBytes.catch(() => {
     throw new FriendlyError('No se pudieron cargar las fuentes de la app. Recarga la página (tecla F5) e inténtalo de nuevo.');
   });
-}
-
-/** Deja las fuentes en memoria al abrir la app (ver main.ts). */
-export function preloadFonts(): void {
-  void loadFonts().catch(() => {});
 }
 
 export function cssFamily(family: FontFamily = 'sans'): string {
@@ -119,7 +125,7 @@ export async function embedFonts(doc: PDFDocument, needBold = true, family: Font
   const bytes = (await loadFonts())[family];
   let cache = embedded.get(doc);
   if (!cache) {
-    doc.registerFontkit(fontkit);
+    doc.registerFontkit(await loadFontkit());
     cache = new Map();
     embedded.set(doc, cache);
   }
@@ -143,7 +149,7 @@ export async function embedFonts(doc: PDFDocument, needBold = true, family: Font
  */
 export async function embedFullSans(doc: PDFDocument): Promise<PDFFont> {
   const bytes = (await loadFonts()).sans.regular;
-  doc.registerFontkit(fontkit);
+  doc.registerFontkit(await loadFontkit());
   return doc.embedFont(bytes, { subset: false });
 }
 
@@ -159,7 +165,7 @@ export type TextMeasure = (text: string, size: number) => number;
 
 const measures = new Map<string, TextMeasure>();
 
-async function buildMeasures(bytes: FontBytes): Promise<void> {
+async function buildMeasures(bytes: FontBytes, fontkit: Fontkit): Promise<void> {
   if (measures.size > 0) return;
   // Documento de trabajo que nunca se guarda: solo sirve para medir.
   const scratch = await PDFDocument.create();

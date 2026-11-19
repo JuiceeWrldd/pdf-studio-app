@@ -282,10 +282,13 @@ export function mountWatermark(root: HTMLElement): () => void {
           const wanted = RASTER_DPI / 72;
           const scale = wanted * Math.min(1, Math.sqrt(MAX_PIXELS / (box.width * box.height * wanted * wanted)));
           const canvas = await renderPage(current.preview, index + 1, { scale });
-          const ctx = canvas.getContext('2d')!;
-          drawMarksOnCanvas(ctx, canvas.width / box.width, layout(box, chosen), look);
-          const jpeg = await canvasToBlob(canvas, 'image/jpeg', RASTER_JPEG_QUALITY);
-          canvas.width = canvas.height = 0;
+          let jpeg: Blob;
+          try {
+            drawMarksOnCanvas(canvas.getContext('2d')!, canvas.width / box.width, layout(box, chosen), look);
+            jpeg = await canvasToBlob(canvas, 'image/jpeg', RASTER_JPEG_QUALITY);
+          } finally {
+            canvas.width = canvas.height = 0; // libera el lienzo antes de la página siguiente
+          }
           const image = await output.embedJpg(new Uint8Array(await jpeg.arrayBuffer()));
           const page = output.addPage([box.width, box.height]);
           page.drawImage(image, { x: 0, y: 0, width: box.width, height: box.height });
