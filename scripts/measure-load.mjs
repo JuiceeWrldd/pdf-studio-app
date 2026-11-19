@@ -18,6 +18,7 @@ process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
 const args = process.argv.slice(2);
 const url = args.find((arg) => !arg.startsWith('--')) ?? 'http://localhost:4173/';
 const mobile = args.includes('--mobile');
+const detail = args.includes('--detalle');
 
 const browser = await chromium.launch({ channel: 'msedge' });
 const context = await browser.newContext(mobile ? { ...devices['Pixel 7'] } : { viewport: { width: 1280, height: 900 } });
@@ -82,5 +83,11 @@ console.log(JSON.stringify({
   archivosEnCache: last,
   porArchivo: pageUrls.map((fileUrl) => `${fileUrl.replace(/^.*\//, '') || '(página)'} ${kb(sizeOf(fileUrl))}`),
 }, null, 2));
+if (detail) {
+  // Los 25 archivos más pesados de toda la primera visita.
+  for (const entry of [...log].sort((a, b) => b.bytes - a.bytes).slice(0, 25)) {
+    console.log(`${kb(entry.bytes).padStart(9)}  ${entry.fromWorker ? 'sw    ' : 'página'}  ${entry.url.replace(/^https?:\/\/[^/]+\//, '')}`);
+  }
+}
 
 await browser.close();

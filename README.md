@@ -50,7 +50,7 @@ La versión de `dist/` se puede **instalar** desde el navegador (ícono "Instala
 
 Para eso usa un *service worker* que guarda en el navegador **solo los archivos de la app** (código, fuentes, íconos y recursos de pdf.js). Nunca guarda tus documentos, fotos ni textos: esos se leen en la memoria y no pasan por la red. Cuando hay una versión nueva de la app, se usa al cerrar todas sus pestañas y volver a abrirla.
 
-**Carga por partes.** Para que la primera visita sea rápida (sobre todo en el celular), al abrir la app solo se descarga la pantalla de inicio (unos 100 KB). Cada herramienta trae su código al abrirla, y las piezas grandes llegan solo cuando se necesitan: qpdf al abrir un PDF protegido o usar Proteger, Reparar o Comprimir; el conversor HEIC con la primera foto de iPhone; las fuentes y fontkit al escribir texto. Mientras tanto, con la app ya en pantalla, el service worker guarda todo lo demás en segundo plano (de a pocos archivos), así que unos segundos después la app completa funciona sin internet. Si se pierde la conexión antes de que termine, la herramienta que falte avisa que hay que conectarse un momento.
+**Carga por partes.** Para que la primera visita sea rápida (sobre todo en el celular), al abrir la app solo se descarga la pantalla de inicio (unos 21 KB por internet, antes 628 KB). Cada herramienta trae su código al abrirla, y las piezas grandes llegan solo cuando se necesitan: qpdf al abrir un PDF protegido o usar Proteger, Reparar o Comprimir; el conversor HEIC con la primera foto de iPhone; las fuentes y fontkit al escribir texto. Mientras tanto, con la app ya en pantalla, el service worker guarda todo lo demás en segundo plano (de a pocos archivos), así que unos segundos después la app completa funciona sin internet. Si se pierde la conexión antes de que termine, la herramienta que falte avisa que hay que conectarse un momento.
 
 ### Publicar en internet (Firebase Hosting)
 
@@ -134,7 +134,7 @@ node scripts/measure-load.mjs https://pdf-studio-app-c2f59.web.app/ --mobile
 node scripts/measure-memory.mjs
 ```
 
-El primero mide la primera visita (sin nada guardado) en la dirección indicada; con `--mobile` simula un celular. El segundo necesita `npm run build` y `npm run start` abiertos, y mide la memoria con el PDF de 300 páginas en Organizar páginas y Comprimir.
+El primero mide la primera visita (sin nada guardado) en la dirección indicada; con `--mobile` simula un celular y con `--detalle` lista los archivos más pesados. El segundo necesita `npm run build` y `npm run start` abiertos, y mide la memoria con el PDF de 300 páginas en Organizar páginas y Comprimir.
 
 ## Herramientas
 

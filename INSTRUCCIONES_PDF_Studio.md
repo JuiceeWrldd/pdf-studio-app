@@ -450,6 +450,15 @@ La primera versión fue **solo local**. Después de la versión 1.0 se eligió *
 **Versión 1.0.1: carga por partes, caché en dos pasos y memoria (18/11/2026)**
 - **Carga por partes:** cada herramienta se carga con `import()` al abrirla (`registry.ts`); el código del inicio pasó de 1,99 MB a unos 30 KB (sin comprimir). heic-to, qpdf, fontkit y las fuentes se piden la primera vez que se usan; ya no se precargan al abrir la app. Lucide ya se importaba ícono por ícono: solo entran los 22 que se usan.
 - **Service worker en dos pasos:** al instalarse guarda lo esencial (página, código de inicio, estilos, ícono, manifiesto e íconos de la app: unos 96 KB sin comprimir); la página, ya abierta, le pide guardar el resto en segundo plano, primero el código y después lo pesado, de a 3 archivos. Sigue guardando solo archivos de la app. La prueba sin conexión comprueba además que el inicio no descarga herramientas ni piezas grandes.
+- **Descarga en la primera visita**, medida en la app publicada con `scripts/measure-load.mjs` (tamaños comprimidos, como viajan por internet; igual en computador y en celular simulado):
+
+  | | Antes (1.0) | Después (1.0.1) |
+  |---|---|---|
+  | Para ver el inicio | 628 KB, 3 archivos | 21 KB, 3 archivos |
+  | Todo lo que pide la página sola, sin abrir herramientas | 1.880 KB, 14 archivos (código completo, HEIC, qpdf, fuentes) | 22 KB, 4 archivos |
+  | Guardado para usar sin internet (service worker) | ~4,1 MB, todo al instalarse | ~4,2 MB: 96 KB al instalarse y el resto en segundo plano |
+
+  La medición de 1.0 dio 3,76 MB de total, pero quedó contada de menos: la página y el service worker se repartían algunos archivos y unos 400 KB (por ejemplo el worker de pdf.js) figuraron como 0 KB.
 - **Memoria:** miniaturas que se liberan al alejarse de la pantalla y se redibujan al volver; cada lienzo se libera (también si algo falla) antes de pasar a la página siguiente; los workers de qpdf y de fotos de documentos se cierran tras 60 s sin uso (comprobado: se cierran y vuelven a funcionar). Medido con `scripts/measure-memory.mjs` sobre `npm run build`, PDF de 300 páginas, una medición por caso (Edge, todos sus procesos):
 
   | | Antes | Después |
