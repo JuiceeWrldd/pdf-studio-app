@@ -377,12 +377,14 @@ La primera versión fue **solo local**. Después de la versión 1.0 se eligió *
 - Recorte: se guarda como fracciones de la imagen completa; al exportar se genera una imagen nueva con los píxeles visibles.
 
 **PDF protegidos y qpdf**
-- Un solo worker de qpdf, creado al abrir la app, con el programa en memoria; una copia nueva de qpdf por archivo, que se descarta al terminar.
+- Un solo worker de qpdf, creado la primera vez que se necesita (desde la 1.0.1; antes, al abrir la app) y cerrado tras 60 s sin uso; una copia nueva de qpdf por archivo, que se descarta al terminar.
 - Los mensajes de qpdf se redirigen a memoria dentro del worker (antes llegaban a la consola); el worker solo responde con un estado.
 - Detección de cifrado: búsqueda rápida de `/Encrypt` en los bytes y confirmación con pdf-lib.
 
 **Funcionamiento sin conexión y rendimiento**
-- Al abrir la app se cargan en memoria el worker de pdf.js (uno compartido), qpdf, el conversor HEIC y las fuentes. Así siguen funcionando aunque luego no responda el servidor.
+- **Desde la 1.0.1 nada pesado se carga al abrir la app.** El inicio solo trae su propio código (unos 21 KB por internet). Cada herramienta carga su código al abrirla (`import()` en `registry.ts`), y las piezas grandes llegan la primera vez que se usan: el worker de pdf.js (uno compartido) al abrir una herramienta que lee PDF; qpdf con un PDF protegido o en Proteger, Reparar y Comprimir; el conversor HEIC con la primera foto HEIC; fontkit y las fuentes al escribir texto.
+- **Sin conexión lo garantiza el service worker**, no la memoria: al instalarse guarda lo esencial y, con la app ya abierta, guarda en segundo plano todos los demás archivos de la app (código de las herramientas, qpdf, HEIC, fuentes, recursos de pdf.js). Unos segundos después de la primera visita, la app completa funciona sin internet aunque nunca se haya abierto una herramienta. Si se pierde la conexión antes, la herramienta que falte muestra un aviso para conectarse un momento. (Hasta la 1.0, en cambio, se precargaban en memoria qpdf, el conversor HEIC y las fuentes al abrir la app.)
+- **Memoria:** las miniaturas se liberan al alejarse de la pantalla y se redibujan al volver; cada lienzo se libera antes de pasar a la página siguiente; los workers de qpdf y de fotos de documentos se cierran tras 60 s sin uso. Mediciones en la sección "Versión 1.0.1", al final de esta sección.
 - Las páginas se dibujan con `intent: 'print'` para que pdf.js no dependa de que la pestaña esté visible.
 - Vite reemplaza `fs`, `path` y `crypto` de Node por un módulo vacío (los menciona qpdf-wasm, pero solo los usa fuera del navegador).
 
