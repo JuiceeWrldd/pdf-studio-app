@@ -504,6 +504,14 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
 - Opción de agregar más documentos con el mismo formato (por ejemplo, otra cédula o la tarjeta de identidad).
 - Botones: Descargar, Compartir (12.3) y Usar en otra herramienta (12.2).
 
+**Avance, por partes (cada una espera la confirmación de la usuaria):**
+- ✅ **Parte 1, captura (19/11/2026).** Herramienta `id-copy` en Convertir y destacada arriba de todo en el inicio (`featured` en `registry.ts`; al buscar aparece en su sección). Dos caras, cada una con "Tomar foto" (cámara en vivo con un recuadro de 85,6 × 54; pasa sola del frente al reverso y se apaga al terminar; sin cámara en vivo, la del sistema) y "Elegir archivo" (JPG, PNG, WEBP, HEIC; también arrastrando la foto). Cada foto pasa por el editor de Mejorar fotos (4 esquinas con lupa, girar, enderezar, filtro; por defecto "Original" para no alterar la foto de la persona).
+  - **Detección de bordes para tarjetas** (`detectCard` en `src/lib/scan/ops.ts`): las cédulas tienen franjas oscuras o de colores, así que no sirve buscar "la zona más clara" como con una hoja (la franja azul de la prueba quedaba afuera). Se mide el color de la mesa en el borde de la foto y es documento lo que se aparta de él; se aceptan tarjetas chicas en la foto (desde 3 %) y las esquinas se entran un poco más. Si falla, se intenta como hoja. Con las fotos de prueba quedan a menos de 2 % de las reales.
+  - La cámara en vivo pasó a `src/lib/camera.ts`, compartida con Escanear con cámara.
+  - Fotos de prueba de un documento inventado ("DOCUMENTO DE PRUEBA"): `scripts/make-id-test-photos.mjs`. Pruebas en `tests/id-copy.spec.ts`: destacada en el inicio, bordes encontrados y ajuste manual, cámara simulada (frente → reverso → se apaga), HEIC dañada.
+  - Encontrado y corregido con las pruebas: si el frente aún se estaba preparando al tomar el reverso, la cámara volvía a pedir el frente.
+- ⏳ Parte 2: la hoja. ⏳ Parte 3: marca de agua. ⏳ Parte 4: más documentos y uso con el dedo.
+
 ### 12.2 Encadenar herramientas
 - Junto al botón de descargar de cada herramienta, un botón **"Usar en otra herramienta"** que abre la lista de herramientas compatibles y pasa el resultado **en memoria**, sin descargarlo ni volver a cargarlo.
 - Ejemplo: Escanear con cámara → Tapar datos → Proteger PDF.

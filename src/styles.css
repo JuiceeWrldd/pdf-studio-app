@@ -1629,3 +1629,85 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
   .cmp-column-head { flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px; }
   .cmp-name { font-size: 0.85rem; max-width: 100%; }
 }
+
+/* ===== Versión 1.1: Copia de cédula ===== */
+
+/* Herramienta destacada en el inicio. */
+.featured { margin-bottom: 30px; }
+.tool-card-featured {
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  min-height: 0;
+  padding: 22px 24px;
+  border: 2px solid var(--accent, var(--primary));
+  background: linear-gradient(120deg, var(--accent-soft, var(--primary-soft)), var(--surface) 70%);
+}
+.tool-card-featured .tool-icon { width: 60px; height: 60px; flex: none; }
+.tool-card-featured .tool-icon svg { width: 32px; height: 32px; }
+.tool-card-featured .tool-title { font-size: 1.2rem; }
+@media (max-width: 520px) {
+  .tool-card-featured { padding: 16px; gap: 14px; }
+  .tool-card-featured .tool-icon { width: 52px; height: 52px; }
+}
+
+/* Las caras del documento. */
+.id-faces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 560px) { .id-faces { grid-template-columns: minmax(0, 1fr); } }
+.id-face {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.id-face.is-ready { border-color: var(--ok-border); }
+.id-face.is-selected { border-color: var(--primary); background: var(--primary-softer); box-shadow: 0 0 0 3px var(--primary-ring); }
+.id-face.is-dragover { border-style: dashed; border-color: var(--primary); }
+.id-face-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.id-face-head strong { font-size: 1.05rem; }
+.id-face-state { font-size: 0.88rem; color: var(--muted); }
+.id-face.is-ready .id-face-state { color: var(--ok); font-weight: 600; }
+.id-face-preview {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 85.6 / 54;
+  padding: 6px;
+  border: 2px dashed var(--border-strong);
+  border-radius: 12px;
+  background: var(--stage);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+}
+.id-face.is-ready .id-face-preview { border-style: solid; border-color: var(--border); }
+.id-face-preview:hover { border-color: var(--primary); }
+.id-face-preview:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.id-face-preview canvas { display: block; width: 100% !important; height: 100%; object-fit: contain; }
+.id-face-placeholder { display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 600; }
+.id-face-placeholder svg { width: 36px; height: 36px; }
+.id-face-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.id-face-actions:not(:has(> :not([hidden]))) { display: none; }
+.id-face-actions .btn { flex: 1 1 auto; }
+.id-summary { font-weight: 600; }
+
+/* Cámara: recuadro con la forma del documento (85,6 × 54 mm). */
+.id-guide {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 82%;
+  max-height: 82%;
+  aspect-ratio: 85.6 / 54;
+  transform: translate(-50%, -50%);
+  border: 3px solid #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.id-camera-title { text-align: center; }

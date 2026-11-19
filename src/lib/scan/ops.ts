@@ -627,14 +627,23 @@ export function detectDocument(src: Pixels): Quad | null {
   const { threshold, separation } = otsu(gray);
   if (separation < 30) return null; // la hoja casi no se distingue del fondo
 
-  // Zona clara conectada más grande (vecinos en 4 direcciones).
-  const label = new Int32Array(width * height).fill(-1);
-  const stack = new Int32Array(width * height);
+  return quadFromMask((i) => gray[i] > threshold, width, height);
+}
+
+/**
+ * De una máscara (true = parece documento), la zona conectada más grande y sus
+ * 4 esquinas en fracciones; null si no parece un documento.
+ */
+function quadFromMask(inside: (index: number) => boolean, width: number, height: number, minFraction = 0.15, insetPx = 1.2): Quad | null {
+  const total = width * height;
+  // Zona conectada más grande (vecinos en 4 direcciones).
+  const label = new Int32Array(total).fill(-1);
+  const stack = new Int32Array(total);
   let bestLabel = -1;
   let bestSize = 0;
   let current = 0;
-  for (let start = 0; start < gray.length; start++) {
-    if (label[start] !== -1 || gray[start] <= threshold) continue;
+  for (let start = 0; start < total; start++) {
+    if (label[start] !== -1 || !inside(start)) continue;
     let top = 0;
     stack[top++] = start;
     label[start] = current;
@@ -646,7 +655,7 @@ export function detectDocument(src: Pixels): Quad | null {
       const y = (p - x) / width;
       const neighbors = [x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1, y > 0 ? p - width : -1, y < height - 1 ? p + width : -1];
       for (const q of neighbors) {
-        if (q >= 0 && label[q] === -1 && gray[q] > threshold) {
+        if (q >= 0 && label[q] === -1 && inside(q)) {
           label[q] = current;
           stack[top++] = q;
         }
@@ -686,15 +695,104 @@ export function detectDocument(src: Pixels): Quad | null {
   const area = triArea(quad[0], quad[1], quad[2]) + triArea(quad[0], quad[2], quad[3]);
   const fraction = area / (width * height);
   // Muy chica: probablemente no es la hoja. Casi toda la foto: la hoja ya ocupa todo.
-  if (fraction < 0.15 || fraction > 0.97) return null;
+  if (fraction < minFraction || fraction > 0.97) return null;
   // Se entra un poco (medio píxel de la copia reducida, unos 4 de la foto)
   // hacia el centro, para que no quede una línea de la mesa en el borde.
   const cx = quad.reduce((sum, p) => sum + p.x, 0) / 4;
   const cy = quad.reduce((sum, p) => sum + p.y, 0) / 4;
   const inset = (p: Point) => {
     const d = Math.hypot(p.x - cx, p.y - cy) || 1;
-    return { x: (p.x + ((cx - p.x) / d) * 1.2) / width, y: (p.y + ((cy - p.y) / d) * 1.2) / height };
+    return { x: (p.x + ((cx - p.x) / d) * insetPx) / width, y: (p.y + ((cy - p.y) / d) * insetPx) / height };
   };
   const corners = orderCorners(quad.map(inset));
   return isConvex(corners) ? corners : null;
+}
+
+/**
+ * Busca una tarjeta (cédula, licencia…) en la foto. A diferencia de una hoja,
+ * una tarjeta puede tener franjas oscuras o de colores, así que no se busca
+ * "lo más claro" sino "lo que no se parece a la mesa": el color de la mesa se
+ * mide en el borde de la foto, y es documento todo lo que se aparta de él.
+ * Si no lo encuentra así, prueba como si fuera una hoja.
+ */
+export function detectCard(src: Pixels): Quad | null {
+  const maxSide = 500;
+  const scale = Math.min(1, maxSide / Math.max(src.width, src.height));
+  const width = Math.max(1, Math.round(src.width * scale));
+  const height = Math.max(1, Math.round(src.height * scale));
+  // Copia reducida a color (promediando).
+  const rgb = new Float32Array(width * height * 3);
+  const count = new Float32Array(width * height);
+  for (let y = 0; y < src.height; y++) {
+    const Y = Math.min(height - 1, Math.floor(y * scale));
+    for (let x = 0; x < src.width; x++) {
+      const X = Math.min(width - 1, Math.floor(x * scale));
+      const i = (y * src.width + x) * 4;
+      const o = (Y * width + X) * 3;
+      rgb[o] += src.data[i];
+      rgb[o + 1] += src.data[i + 1];
+      rgb[o + 2] += src.data[i + 2];
+      count[Y * width + X]++;
+    }
+  }
+  for (let i = 0; i < count.length; i++) {
+    const n = count[i] || 1;
+    rgb[i * 3] /= n;
+    rgb[i * 3 + 1] /= n;
+    rgb[i * 3 + 2] /= n;
+  }
+
+  // Color de la mesa: promedio y dispersión de una franja en el borde de la foto.
+  const ring = Math.max(2, Math.round(Math.min(width, height) * 0.04));
+  const mean = [0, 0, 0];
+  const sq = [0, 0, 0];
+  let n = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (x >= ring && x < width - ring && y >= ring && y < height - ring) continue;
+      const o = (y * width + x) * 3;
+      for (let c = 0; c < 3; c++) {
+        mean[c] += rgb[o + c];
+        sq[c] += rgb[o + c] * rgb[o + c];
+      }
+      n++;
+    }
+  }
+  const spread = [0, 0, 0];
+  for (let c = 0; c < 3; c++) {
+    mean[c] /= n;
+    spread[c] = Math.sqrt(Math.max(0, sq[c] / n - mean[c] * mean[c]));
+  }
+
+  // Distancia de cada punto al color de la mesa (medida en "dispersiones"),
+  // suavizada 5 × 5 para que el ruido y la letra no corten la tarjeta.
+  const distance = new Float32Array(width * height);
+  for (let i = 0; i < distance.length; i++) {
+    let d = 0;
+    for (let c = 0; c < 3; c++) {
+      const z = (rgb[i * 3 + c] - mean[c]) / (spread[c] + 10);
+      d += z * z;
+    }
+    distance[i] = Math.sqrt(d);
+  }
+  const smooth = new Float32Array(distance.length);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let sum = 0;
+      let k = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        const Y = y + dy;
+        if (Y < 0 || Y >= height) continue;
+        for (let dx = -2; dx <= 2; dx++) {
+          const X = x + dx;
+          if (X < 0 || X >= width) continue;
+          sum += distance[Y * width + X];
+          k++;
+        }
+      }
+      smooth[y * width + x] = sum / k;
+    }
+  }
+  // El suavizado agranda la zona unos 2 px: las esquinas se entran un poco más que en una hoja.
+  return quadFromMask((i) => smooth[i] > 3, width, height, 0.03, 2.6) ?? detectDocument(src);
 }

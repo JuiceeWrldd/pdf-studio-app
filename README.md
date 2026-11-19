@@ -146,6 +146,7 @@ El primero mide la primera visita (sin nada guardado) en la dirección indicada;
 | Organizar | Comparar PDF (lado a lado, diferencias de texto resaltadas) | Lista |
 | Optimizar | Comprimir PDF (ligera, recomendada, máxima) | Lista |
 | Optimizar | Reparar PDF | Lista |
+| Convertir | **Copia de cédula** (destacada en el inicio): frente y reverso con la cámara o desde archivo, bordes encontrados solos | En construcción (versión 1.1, parte 1 de 4) |
 | Convertir | Imágenes a PDF (JPG, PNG, WEBP, HEIC), con "Mejorar foto" | Lista |
 | Convertir | PDF a imágenes (JPG o PNG; 72, 150 o 300 DPI) | Lista |
 | Convertir | Escanear con cámara | Lista |
@@ -165,6 +166,16 @@ El primero mide la primera visita (sin nada guardado) en la dirección indicada;
 **Modo oscuro:** la app usa el mismo modo que tu Windows o tu celular y cambia sola si el sistema cambia. Con el botón de arriba a la derecha (luna o sol) puedes cambiarlo a mano; esa elección dura mientras la pestaña esté abierta y no se guarda en ningún lado. Las páginas de tus PDF se ven siempre con sus colores reales.
 
 En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("firmar", "cédula", "foto", "contraseña") y presiona Enter.
+
+## Copia de cédula (versión 1.1, en construcción)
+
+Está destacada arriba de todo en la pantalla de inicio.
+
+1. Para cada cara (**Frente** y **Reverso**) toca **Tomar foto** o **Elegir archivo** (JPG, PNG, WEBP o HEIC del iPhone). En el computador también puedes soltar la foto sobre la cara.
+2. Con la cámara, un recuadro con la forma de la cédula ayuda a encuadrarla. Después del frente, la cámara pasa sola al reverso y se apaga al terminar.
+3. Los bordes del documento se buscan solos. Revisa las 4 esquinas en "Ajustar"; con el dedo aparece una lupa para ubicarlas bien.
+
+Próximamente: armar la hoja Carta, Oficio o A4 a tamaño real, la marca de agua para el trámite y más documentos en la misma hoja.
 
 ## Cómo usar Editar PDF
 

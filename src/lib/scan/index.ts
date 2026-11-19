@@ -187,7 +187,8 @@ export function cloneSettings(settings: ScanSettings): ScanSettings {
  */
 export async function loadScanPhoto(
   file: { blob: Blob; name: string; size: number },
-  options: { filter: ScanFilter; detect: boolean },
+  /** `detect`: buscar los bordes de una hoja (true) o de una tarjeta ('card'). */
+  options: { filter: ScanFilter; detect: boolean | 'card' },
 ): Promise<ScanPhoto> {
   const source = file.blob;
   let bitmap: ImageBitmap;
@@ -213,14 +214,14 @@ export async function loadScanPhoto(
 
   const settings = defaultSettings(options.filter);
   if (options.detect) {
-    const found = await detectCorners(key);
+    const found = await detectCorners(key, options.detect === 'card' ? 'card' : 'sheet');
     if (found) settings.corners = found;
   }
   return { key, name: file.name, source, size: file.size, width, height, preview, settings, thumbnail: canvasOf(1, 1) };
 }
 
-export async function detectCorners(key: string): Promise<Quad | null> {
-  const response = await send({ kind: 'detect', key });
+export async function detectCorners(key: string, target: 'sheet' | 'card' = 'sheet'): Promise<Quad | null> {
+  const response = await send({ kind: 'detect', key, target });
   return response.kind === 'corners' ? response.corners : null;
 }
 

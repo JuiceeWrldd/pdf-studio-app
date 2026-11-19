@@ -16,6 +16,7 @@ import {
   FilePenLine,
   FileText,
   Hash,
+  IdCard,
   Images,
   LayoutGrid,
   LockKeyhole,
@@ -60,6 +61,8 @@ export interface Tool {
   icon: IconNode;
   /** Palabras extra para el buscador (sinónimos que la gente suele escribir). */
   keywords: string;
+  /** Se muestra además destacada, arriba de todo en la pantalla de inicio. */
+  featured?: boolean;
   /**
    * Carga el código de la herramienta (solo al abrirla: cada una es un archivo
    * aparte) y devuelve la función que la dibuja. Si falta, se muestra "Próximamente".
@@ -103,6 +106,12 @@ export const tools: Tool[] = [
   },
 
   // --- Convertir ---
+  {
+    id: 'id-copy', section: 'convertir', title: 'Copia de cédula', icon: IdCard, featured: true,
+    load: () => import('./id-copy').then((m) => m.mountIdCopy),
+    description: 'Foto del frente y del reverso de tu cédula, recortadas y listas para imprimir en una hoja.',
+    keywords: 'cedula ciudadania documento identidad tarjeta fotocopia copia frente reverso tramite foto camara',
+  },
   {
     id: 'images-to-pdf', section: 'convertir', title: 'Imágenes a PDF', icon: Images, load: () => import('./images-to-pdf').then((m) => m.mountImagesToPdf),
     description: 'Convierte fotos (JPG, PNG, HEIC) en un PDF.',

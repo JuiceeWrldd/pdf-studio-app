@@ -72,6 +72,15 @@ export function renderHome(root: HTMLElement): void {
     return { section, element };
   });
 
+  // --- Destacadas: las de uso más frecuente, arriba de todo ---
+  const featured = tools.filter((tool) => tool.featured).map((tool) => {
+    const element = card(tool);
+    element.classList.add('tool-card-featured');
+    return element;
+  });
+  const featuredBlock = h('section', { class: 'featured', attrs: { 'aria-label': 'Herramienta destacada' } }, ...featured);
+  featuredBlock.hidden = featured.length === 0;
+
   const empty = h('div', { class: 'search-empty' },
     toolIcon(SearchX, 'search-empty-icon'),
     h('p', { class: 'search-empty-title' }),
@@ -91,6 +100,8 @@ export function renderHome(root: HTMLElement): void {
     for (const group of groups) {
       group.element.hidden = !entries.some((e) => e.tool.section === group.section.id && !e.element.hidden);
     }
+    // Al buscar, la destacada aparece en su sección como las demás.
+    featuredBlock.hidden = featured.length === 0 || words.length > 0;
     empty.hidden = shown > 0;
     empty.querySelector('.search-empty-title')!.textContent = `No hay ninguna herramienta para "${input.value.trim()}".`;
     status.textContent = words.length === 0 ? '' : `${shown} ${shown === 1 ? 'herramienta encontrada' : 'herramientas encontradas'}`;
@@ -115,6 +126,7 @@ export function renderHome(root: HTMLElement): void {
       search,
       status,
     ),
+    featuredBlock,
     ...groups.map((group) => group.element),
     empty,
   );

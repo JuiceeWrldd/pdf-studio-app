@@ -37,6 +37,8 @@ export interface PhotoEditor {
   show(photo: ScanPhoto | null): void;
   /** Muestra u oculta el botón "Usar este filtro en todas". */
   setMultiple(multiple: boolean): void;
+  /** Mensaje bajo la barra de botones (por ejemplo, si se encontraron los bordes). */
+  say(text: string): void;
 }
 
 export interface PhotoEditorOptions {
@@ -44,10 +46,19 @@ export interface PhotoEditorOptions {
   onChange?: (photo: ScanPhoto) => void;
   /** "Usar este filtro en todas las fotos". */
   onFilterAll?: (filter: ScanFilter) => void;
+  /** Qué se fotografió, para los textos ("la hoja", "el documento"). */
+  subject?: string;
+  /** Lado mayor de la miniatura del resultado (por defecto 160). */
+  thumbnailSize?: number;
+  /** "Detectar bordes" busca una hoja (por defecto) o una tarjeta. */
+  detectTarget?: 'sheet' | 'card';
 }
 
 export function createPhotoEditor(options: PhotoEditorOptions = {}): PhotoEditor {
   let photo: ScanPhoto | null = null;
+  const subject = options.subject ?? 'la hoja';
+  /** "de la hoja", "del documento". */
+  const ofSubject = subject.startsWith('el ') ? `del ${subject.slice(3)}` : `de ${subject}`;
 
   const status = h('p', { class: 'scan-status', attrs: { role: 'status' } });
   const say = (text: string) => (status.textContent = text);
@@ -83,7 +94,7 @@ export function createPhotoEditor(options: PhotoEditorOptions = {}): PhotoEditor
   const beforePane = h('figure', { class: 'scan-pane' },
     h('figcaption', { class: 'scan-pane-title' },
       h('strong', { text: 'Antes' }),
-      h('span', { text: ' · mueve las 4 esquinas hasta los bordes de la hoja' }),
+      h('span', { text: ` · mueve las 4 esquinas hasta los bordes ${ofSubject}` }),
     ),
     h('div', { class: 'scan-frame' }, stage),
   );
@@ -136,15 +147,15 @@ export function createPhotoEditor(options: PhotoEditorOptions = {}): PhotoEditor
     if (!photo) return;
     const target = photo;
     detectButton.disabled = true;
-    say('Buscando los bordes de la hoja…');
-    const corners = await detectCorners(target.key);
+    say(`Buscando los bordes ${ofSubject}…`);
+    const corners = await detectCorners(target.key, options.detectTarget);
     detectButton.disabled = false;
     if (target !== photo) return;
     if (corners) {
       setCorners(corners);
-      say('Listo: se marcaron los bordes de la hoja. Revisa que cada esquina quede en su lugar.');
+      say(`Listo: se marcaron los bordes ${ofSubject}. Revisa que cada esquina quede en su lugar.`);
     } else {
-      say('No se encontraron los bordes de la hoja. Mueve las esquinas a mano.');
+      say(`No se encontraron los bordes ${ofSubject}. Mueve las esquinas a mano.`);
     }
   });
   fullButton.addEventListener('click', () => {
@@ -300,7 +311,7 @@ export function createPhotoEditor(options: PhotoEditorOptions = {}): PhotoEditor
       const pixels = await renderPreview(target, target.settings, PREVIEW_SIZE);
       if (target === photo) {
         paintPixels(pixels, result);
-        paintThumbnail(target, result);
+        paintThumbnail(target, result, options.thumbnailSize);
         options.onChange?.(target);
       }
     } catch {
@@ -333,5 +344,6 @@ export function createPhotoEditor(options: PhotoEditorOptions = {}): PhotoEditor
     setMultiple(multiple) {
       filterAllButton.hidden = !multiple || !options.onFilterAll;
     },
+    say,
   };
 }

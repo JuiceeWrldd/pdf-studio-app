@@ -6,16 +6,11 @@
 // páginas https o abiertas desde el propio equipo (localhost). Si no se
 // puede, queda el botón que abre la cámara del celular.
 
+import { cameraErrorMessage, capturePhoto, listCameras, liveCameraSupported, openStream, stopStream } from '../../lib/camera';
 import { h, icon, notice } from '../../ui/dom';
 import { icons } from '../../ui/icons';
 import { createProgress } from '../../ui/progress';
 import { createScanWorkspace } from '../scan-enhance/workspace';
-
-/** ImageCapture (Chrome y Edge) toma la foto con toda la resolución del sensor. */
-interface ImageCaptureLike {
-  takePhoto(): Promise<Blob>;
-}
-declare const ImageCapture: { new (track: MediaStreamTrack): ImageCaptureLike } | undefined;
 
 function today(): string {
   const now = new Date();
@@ -23,28 +18,10 @@ function today(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** Mensaje amable según el error del navegador al pedir la cámara. */
-function cameraError(error: unknown): string {
-  const name = error instanceof DOMException ? error.name : '';
-  switch (name) {
-    case 'NotAllowedError':
-    case 'SecurityError':
-      return 'No se dio permiso para usar la cámara. Puedes permitirlo en el candado o ícono de cámara junto a la dirección de la página, o usar el botón "Tomar o elegir una foto".';
-    case 'NotFoundError':
-    case 'OverconstrainedError':
-      return 'No se encontró una cámara en este equipo. Usa el botón "Tomar o elegir una foto".';
-    case 'NotReadableError':
-    case 'AbortError':
-      return 'La cámara está ocupada por otra aplicación (por ejemplo, una videollamada). Ciérrala y vuelve a intentarlo.';
-    default:
-      return 'No se pudo abrir la cámara. Usa el botón "Tomar o elegir una foto".';
-  }
-}
-
 export function mountCameraScan(root: HTMLElement): () => void {
   const messages = h('div', { class: 'messages' });
   const progress = createProgress();
-  const liveSupported = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
+  const liveSupported = liveCameraSupported();
 
   let stream: MediaStream | null = null;
   let devices: MediaDeviceInfo[] = [];
@@ -130,7 +107,7 @@ export function mountCameraScan(root: HTMLElement): () => void {
   }
 
   function stopCamera(): void {
-    for (const track of stream?.getTracks() ?? []) track.stop();
+    stopStream(stream);
     stream = null;
     video.srcObject = null;
   }
@@ -151,16 +128,9 @@ export function mountCameraScan(root: HTMLElement): () => void {
     moreButton.disabled = true;
     stopCamera();
     try {
-      const video_: MediaTrackConstraints = deviceId
-        ? { deviceId: { exact: deviceId } }
-        : { facingMode: { ideal: 'environment' } };
-      // Se pide buena resolución para que la letra se lea bien.
-      const next = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { ...video_, width: { ideal: 3840 }, height: { ideal: 2160 } },
-      });
+      const next = await openStream(deviceId);
       if (closed) {
-        for (const track of next.getTracks()) track.stop();
+        stopStream(next);
         return;
       }
       stream = next;
@@ -176,7 +146,7 @@ export function mountCameraScan(root: HTMLElement): () => void {
       showLive(true);
       paintCounter();
       // Después del permiso ya se conocen todas las cámaras del equipo.
-      devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+      devices = await listCameras();
       const current = track.getSettings().deviceId;
       deviceIndex = devices.findIndex((d) => d.deviceId === current);
       switchButton.hidden = devices.length < 2;
@@ -184,38 +154,11 @@ export function mountCameraScan(root: HTMLElement): () => void {
     } catch (error) {
       stopCamera();
       showLive(false);
-      messages.replaceChildren(notice('error', cameraError(error)));
+      messages.replaceChildren(notice('error', cameraErrorMessage(error, 'Tomar o elegir una foto')));
     } finally {
       openButton.disabled = false;
       moreButton.disabled = false;
     }
-  }
-
-  /**
-   * Toma la foto. Devuelve la foto, o una función que la termina de preparar
-   * (así el botón se libera apenas se copia la imagen del video).
-   */
-  async function capture(): Promise<Blob | (() => Promise<Blob | null>) | null> {
-    const track = stream?.getVideoTracks()[0];
-    if (!track) return null;
-    if (typeof ImageCapture !== 'undefined') {
-      try {
-        const photo = await new ImageCapture(track).takePhoto();
-        if (photo.size > 0) return photo;
-      } catch {
-        /* algunas cámaras no lo permiten: se usa la imagen del video */
-      }
-    }
-    if (!video.videoWidth) return null;
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext('2d')!.drawImage(video, 0, 0);
-    return async () => {
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-      canvas.width = canvas.height = 0;
-      return blob;
-    };
   }
 
   /** Foto que se está tomando: "Listo" la espera antes de apagar la cámara. */
@@ -226,9 +169,9 @@ export function mountCameraScan(root: HTMLElement): () => void {
     frame.classList.remove('is-flash');
     void frame.offsetWidth; // reinicia la animación
     frame.classList.add('is-flash');
-    let result: Awaited<ReturnType<typeof capture>> = null;
+    let result: Awaited<ReturnType<typeof capturePhoto>> = null;
     try {
-      const work = capture();
+      const work = capturePhoto(stream, video);
       pendingCapture = work.catch(() => null);
       result = await work;
     } finally {
