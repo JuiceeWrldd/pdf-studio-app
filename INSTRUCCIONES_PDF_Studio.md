@@ -465,3 +465,38 @@ La primera versión fue **solo local**. Después de la versión 1.0 se eligió *
 - **Firmar:** la firma aparece en la página que se está viendo cuando termina de prepararse; si se cambia de página justo en ese momento, puede quedar en la nueva.
 - En el panel del navegador de la app de escritorio, las descargas pueden quedar un rato como archivo `.tmp` antes de completarse, y con el panel oculto pueden no llegar a la carpeta. Es del entorno de pruebas, no de la app; para probar descargas, tener el panel visible o usar un navegador normal.
 - Sin cambios pendientes de código conocidos. Lo de arriba es lo que falta probar con archivos, cámaras o dedos reales.
+
+---
+
+## 12. Próximas mejoras (versión 1.1) — pendientes, en este orden
+
+Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por partes, verificar cada una y esperar la confirmación de la usuaria; commit y `git push` al terminar cada mejora; `npm run deploy` para publicarla.
+
+### 12.1 Copia de cédula en un clic
+- Herramienta nueva (sección Convertir o Editar): pide la foto del **frente** y del **reverso** (cámara o archivo; acepta también HEIC).
+- Cada foto pasa por Mejorar fotos (recorte con 4 esquinas, corrección de perspectiva, filtro "documento") con detección automática de bordes si es posible y ajuste manual siempre disponible.
+- Arma **una sola hoja tamaño Carta** (opción Oficio/A4) con las dos caras una debajo de la otra, a **tamaño real** del documento (85,6 × 54 mm, tipo tarjeta) por defecto, con opción de agrandar.
+- Marca de agua opcional, activada por defecto: "Copia solo para trámite ante ___ – fecha ___" (campos editables, fecha de hoy dd/mm/aaaa), en mosaico sobre cada cara y **no removible** (la hoja se genera como imagen).
+- Opción de agregar más documentos con el mismo formato (por ejemplo, otra cédula o la tarjeta de identidad).
+- Botones: Descargar, Compartir (12.3) y Usar en otra herramienta (12.2).
+
+### 12.2 Encadenar herramientas
+- Junto al botón de descargar de cada herramienta, un botón **"Usar en otra herramienta"** que abre la lista de herramientas compatibles y pasa el resultado **en memoria**, sin descargarlo ni volver a cargarlo.
+- Ejemplo: Escanear con cámara → Tapar datos → Proteger PDF.
+- El archivo se pasa como bytes en memoria (nunca localStorage, IndexedDB ni caché). Al salir o presionar "Empezar de nuevo" se libera.
+- Mostrar el recorrido ("Escaneado → Datos tapados → …") y conservar el nombre original con los sufijos de cada paso.
+- Si el resultado son varios archivos (por ejemplo, Separar), dejar elegir cuál pasar o unirlos.
+
+### 12.3 Compartir y recibir en el celular
+- **Compartir:** botón "Compartir" en los resultados, con la Web Share API (`navigator.share` con archivos), para enviar a WhatsApp, correo, etc. sin pasar por Descargas. Si el navegador no lo soporta, ocultar el botón.
+- **Recibir:** agregar `share_target` al manifest (método POST, archivos PDF e imágenes) para que PDF Studio aparezca en el menú "Compartir" del celular cuando la app está instalada. El service worker recibe el archivo y lo entrega a la app **solo en memoria** (sin guardarlo en caché ni almacenamiento) y la app pregunta con qué herramienta abrirlo.
+- Probar en Android con la app instalada desde Firebase (requiere https). Documentar que en iPhone el menú Compartir de las PWA tiene limitaciones.
+
+### 12.4 Más adelante: OCR
+- Reconocimiento de texto en PDF escaneados y fotos (español), por ejemplo con Tesseract compilado a WebAssembly, incluido en el proyecto (nada de CDN).
+- El modelo de idioma se descarga **desde la propia app** solo la primera vez que se usa, para no hacer más pesada la carga inicial; luego queda en la caché de archivos de la app (nunca documentos).
+- Resultado: PDF con texto que se puede buscar y copiar, y opción de exportar a texto.
+
+### 12.5 Mantenimiento
+- Cada 2 o 3 meses: actualizar dependencias (`npm outdated`, `npm update` y revisar versiones mayores con cuidado), `npm audit`, correr `npm test` y `npm run test:fonts`, revisar que no haya peticiones externas, hacer commit, `git push` y `npm run deploy`.
+- Hacer commit solo en el repositorio de PDF Studio (nunca en otro repositorio de la carpeta de usuario) y usar el correo privado de GitHub.
