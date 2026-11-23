@@ -1,7 +1,9 @@
 // Copia de cédula: foto del frente y del reverso (cámara o archivo, también
 // HEIC), cada una recortada con 4 esquinas y corrección de perspectiva, en una
-// hoja lista para imprimir (Carta, Oficio o A4), a tamaño real o más grande.
-// La hoja se genera como una sola imagen dentro del PDF.
+// hoja lista para imprimir (Carta, Oficio o A4), a tamaño real o más grande,
+// con una marca de agua "Copia solo para trámite ante… – fecha" en mosaico.
+// La hoja se genera como una sola imagen dentro del PDF: la marca de agua no
+// se puede quitar.
 //
 // Las fotos solo existen en la memoria del navegador y se borran al salir; la
 // cámara se apaga al terminar o al salir de la herramienta.
@@ -21,19 +23,21 @@ import {
   renderPreview,
   type ScanPhoto,
 } from '../../lib/scan';
-import { segmented } from '../../ui/controls';
+import { checkbox, segmented, textField } from '../../ui/controls';
 import { h, icon, notice } from '../../ui/dom';
 import { icons } from '../../ui/icons';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner } from '../../ui/task';
 import { createPhotoEditor } from '../scan-enhance/photo-editor';
 import { createCameraPanel } from './camera-panel';
-import { cardSizeText, drawSheet, layoutSheet, PAPERS, SIZES, type PaperId, type SheetLayout, type SizeId, type Slot } from './sheet';
+import { cardSizeText, drawSheet, layoutSheet, PAPERS, SIZES, watermarkText, type PaperId, type SheetLayout, type SizeId, type Slot } from './sheet';
 
 /** Resolución de la hoja en el PDF: 300 puntos por pulgada, como una fotocopia buena. */
 const SHEET_DPI = 300;
 /** Ancho máximo de la vista previa de la hoja, en píxeles de pantalla. */
 const PREVIEW_WIDTH = 460;
+/** Atajos para escribir menos: se tocan y luego se completa el nombre. */
+const ENTITY_SHORTCUTS = ['Banco', 'EPS', 'Notaría', 'Empresa', 'Universidad', 'Inmobiliaria'];
 
 /** Tipos de documento: por ahora la cédula, con sus dos caras. */
 interface DocumentKind {
@@ -345,6 +349,60 @@ export function mountIdCopy(root: HTMLElement): () => void {
     (Object.keys(SIZES) as SizeId[]).map((value) => ({ value, label: SIZES[value].label })),
     size, (value) => { size = value; schedulePreview(); });
   const sizeHint = h('p', { class: 'hint' });
+
+  // --- Marca de agua ---
+  const watermarkToggle = checkbox('Poner marca de agua (recomendado)',
+    'Así nadie puede usar esta copia para otro trámite. Queda dentro de la imagen: no se puede borrar.',
+    () => schedulePreview());
+  watermarkToggle.set(true);
+  const entity = textField('¿Para qué entidad es la copia?', { placeholder: 'Por ejemplo: Banco de Bogotá' }, () => schedulePreview());
+  entity.input.maxLength = 60;
+  entity.input.setAttribute('autocapitalize', 'words');
+  entity.input.setAttribute('enterkeyhint', 'done');
+  entity.input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') entity.input.blur(); // en el celular, cierra el teclado
+  });
+  const shortcuts = h('div', { class: 'id-shortcuts', attrs: { role: 'group', 'aria-label': 'Entidades frecuentes' } },
+    ...ENTITY_SHORTCUTS.map((name) => h('button', {
+      class: 'chip',
+      text: name,
+      attrs: { type: 'button' },
+      on: {
+        click: () => {
+          // Se pone la palabra y el cursor queda al final para completar el nombre.
+          entity.input.value = `${name} `;
+          entity.input.focus();
+          entity.input.setSelectionRange(entity.input.value.length, entity.input.value.length);
+          schedulePreview();
+        },
+      },
+    })),
+  );
+  const dateId = 'id-copy-date';
+  const dateInput = h('input', { class: 'text-input is-short', attrs: { id: dateId, type: 'date', required: '' } });
+  dateInput.value = today();
+  dateInput.addEventListener('input', () => schedulePreview());
+  const sample = h('p', { class: 'id-watermark-sample' });
+  const offWarning = notice('warn', 'Sin marca de agua, la copia podría usarse para cualquier trámite. Ponla salvo que te pidan la copia sin marcas.');
+  const watermarkFields = h('div', { class: 'id-watermark-fields' },
+    h('div', { class: 'field' }, entity.element, shortcuts),
+    h('div', { class: 'field' },
+      h('label', { class: 'field-label', text: 'Fecha', attrs: { for: dateId } }),
+      dateInput,
+    ),
+    sample,
+  );
+  const watermarkBox = h('div', { class: 'id-watermark' },
+    h('h3', { class: 'id-subtitle', text: 'Marca de agua' }),
+    watermarkToggle.element,
+    watermarkFields,
+    offWarning,
+  );
+
+  /** Texto de la marca de agua, o null si está desactivada. */
+  function currentWatermark(): string | null {
+    return watermarkToggle.checked ? watermarkText(entity.value, dateInput.value) : null;
+  }
   const sheetCanvas = h('canvas', { class: 'id-sheet-canvas', attrs: { role: 'img' } });
   const sheetCaption = h('figcaption', { class: 'id-sheet-caption' });
   const downloadButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
@@ -354,6 +412,7 @@ export function mountIdCopy(root: HTMLElement): () => void {
     h('h2', { class: 'panel-title', text: 'La hoja' }),
     h('div', { class: 'options-grid' }, paperControl.element, sizeControl.element),
     sizeHint,
+    watermarkBox,
     h('figure', { class: 'id-sheet-preview' }, h('div', { class: 'id-sheet-paper' }, sheetCanvas), sheetCaption),
     h('div', { class: 'actions' }, downloadButton),
     downloadHint,
@@ -385,7 +444,13 @@ export function mountIdCopy(root: HTMLElement): () => void {
     sheetCanvas.width = Math.round(page.width * pxPerMm);
     sheetCanvas.height = Math.round(page.height * pxPerMm);
     sheetCanvas.style.aspectRatio = `${page.width} / ${page.height}`;
-    drawSheet(sheetCanvas.getContext('2d')!, pxPerMm, layout, (slot) => faceOf(slot).photo?.thumbnail ?? null, missingText);
+    const mark = currentWatermark();
+    drawSheet(sheetCanvas.getContext('2d')!, pxPerMm, layout, (slot) => faceOf(slot).photo?.thumbnail ?? null, missingText, mark);
+    watermarkFields.hidden = !mark;
+    offWarning.hidden = !!mark;
+    sample.textContent = mark ? `Así se verá: «${mark}»` : '';
+    sample.classList.toggle('is-incomplete', !!mark && !entity.value.trim());
+    if (mark && !entity.value.trim()) sample.textContent += ' · Escribe la entidad para que se sepa a quién va dirigida.';
 
     const sizeLabel = layout.reduced
       ? `achicada a ${cardSizeText(layout.scale)} para que quepa`
@@ -422,7 +487,7 @@ export function mountIdCopy(root: HTMLElement): () => void {
         canvas.height = Math.round(page.height * pxPerMm);
         let jpeg: Blob;
         try {
-          drawSheet(canvas.getContext('2d')!, pxPerMm, layout, (slot) => images.get(faceOf(slot)) ?? null, missingText);
+          drawSheet(canvas.getContext('2d')!, pxPerMm, layout, (slot) => images.get(faceOf(slot)) ?? null, missingText, currentWatermark());
           jpeg = await canvasToBlob(canvas, 'image/jpeg', 0.92);
         } finally {
           canvas.width = canvas.height = 0;

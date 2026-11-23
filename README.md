@@ -146,7 +146,7 @@ El primero mide la primera visita (sin nada guardado) en la dirección indicada;
 | Organizar | Comparar PDF (lado a lado, diferencias de texto resaltadas) | Lista |
 | Optimizar | Comprimir PDF (ligera, recomendada, máxima) | Lista |
 | Optimizar | Reparar PDF | Lista |
-| Convertir | **Copia de cédula** (destacada en el inicio): frente y reverso con la cámara o desde archivo, en una hoja Carta, Oficio o A4 a tamaño real | En construcción (versión 1.1, parte 2 de 4) |
+| Convertir | **Copia de cédula** (destacada en el inicio): frente y reverso con la cámara o desde archivo, en una hoja Carta, Oficio o A4 a tamaño real, con marca de agua para el trámite | En construcción (versión 1.1, parte 3 de 4) |
 | Convertir | Imágenes a PDF (JPG, PNG, WEBP, HEIC), con "Mejorar foto" | Lista |
 | Convertir | PDF a imágenes (JPG o PNG; 72, 150 o 300 DPI) | Lista |
 | Convertir | Escanear con cámara | Lista |
@@ -175,11 +175,12 @@ Está destacada arriba de todo en la pantalla de inicio.
 2. Con la cámara, un recuadro con la forma de la cédula ayuda a encuadrarla. Después del frente, la cámara pasa sola al reverso y se apaga al terminar.
 3. Los bordes del documento se buscan solos. Revisa las 4 esquinas en "Ajustar"; con el dedo aparece una lupa para ubicarlas bien.
 4. En **La hoja** elige el papel (Carta, Oficio o A4) y el tamaño: **Tamaño real** (8,56 × 5,4 cm, como la cédula; es el que piden casi todos los trámites), **Más grande** o **El doble**. La vista previa muestra la hoja tal como se va a descargar: el frente arriba y el reverso abajo, centrados.
-5. **Descargar PDF.** Al imprimir, elige "Tamaño real" o "100 %" (no "Ajustar a la página"); si no, la impresora la agranda o la achica.
+5. **Marca de agua** (activada desde el principio): escribe para qué entidad es la copia; los botones "Banco", "EPS", "Notaría"… ponen la palabra para que solo completes el nombre. La fecha es la de hoy y se puede cambiar. Debajo se ve el texto exacto: «Copia solo para trámite ante Banco de Bogotá – 23/11/2026». Se repite inclinado sobre cada cara, en azul semitransparente, y queda dentro de la imagen: no se puede borrar.
+6. **Descargar PDF.** Al imprimir, elige "Tamaño real" o "100 %" (no "Ajustar a la página"); si no, la impresora la agranda o la achica.
 
 La hoja se guarda como una sola imagen de 300 DPI dentro del PDF. Las esquinas de cada cara se redondean como las de la tarjeta, con una línea fina alrededor para recortarla.
 
-Próximamente: la marca de agua para el trámite y más documentos en la misma hoja.
+Próximamente: más documentos en la misma hoja.
 
 ## Cómo usar Editar PDF
 

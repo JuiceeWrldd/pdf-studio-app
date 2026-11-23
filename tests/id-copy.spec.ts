@@ -40,7 +40,7 @@ async function loadBothFaces(page: Page): Promise<void> {
  * La hoja del PDF es una sola imagen JPEG: se extrae y se miden las zonas que
  * no son blancas (cada cara del documento), en milímetros.
  */
-async function measureSheet(doc: PDFDocument, pageWidthMm: number) {
+async function sheetPixels(doc: PDFDocument) {
   const images = doc.context.enumerateIndirectObjects()
     .map(([, object]) => object)
     .filter((object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype')) === PDFName.of('Image'));
@@ -49,7 +49,11 @@ async function measureSheet(doc: PDFDocument, pageWidthMm: number) {
   const canvas = createCanvas(image.width, image.height);
   const ctx = canvas.getContext('2d');
   ctx.drawImage(image, 0, 0);
-  const { data, width, height } = ctx.getImageData(0, 0, image.width, image.height);
+  return ctx.getImageData(0, 0, image.width, image.height);
+}
+
+async function measureSheet(doc: PDFDocument, pageWidthMm: number) {
+  const { data, width, height } = await sheetPixels(doc);
   const mm = pageWidthMm / width;
   const ink = (x: number, y: number) => {
     const i = (y * width + x) * 4;
@@ -214,5 +218,59 @@ test.describe('Copia de cédula', () => {
       expect(Math.abs(f.width - 171.2)).toBeLessThan(0.6);
       expect(Math.abs(f.height - 108)).toBeLessThan(0.6);
     }
+  });
+
+  test('Marca de agua: activada, con la entidad y la fecha, solo sobre las caras', async ({ page }) => {
+    await openTool(page, 'id-copy');
+    await loadBothFaces(page);
+    const toggle = page.getByLabel('Poner marca de agua (recomendado)');
+    await expect(toggle).toBeChecked();
+    const now = new Date();
+    const today = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+    const sample = page.locator('.id-watermark-sample');
+    await expect(sample).toContainText(`«Copia solo para trámite – ${today}»`);
+    await expect(sample).toContainText('Escribe la entidad');
+    // Atajo "Banco" y se completa el nombre; fecha cambiada a mano.
+    await page.getByRole('button', { name: 'Banco', exact: true }).click();
+    await page.keyboard.type('de Prueba');
+    await page.getByLabel('Fecha').fill('2026-01-05');
+    await expect(sample).toHaveText('Así se verá: «Copia solo para trámite ante Banco de Prueba – 05/01/2026»');
+
+    const withMark = await download(page, () => page.getByRole('button', { name: 'Descargar PDF' }).click());
+    await toggle.uncheck();
+    await expect(page.locator('.id-watermark .notice-warn')).toBeVisible();
+    await expect(page.getByLabel('¿Para qué entidad es la copia?')).toBeHidden();
+    const without = await download(page, () => page.getByRole('button', { name: 'Descargar PDF' }).click());
+
+    // La marca de agua está DENTRO de la imagen de la hoja (no es una capa aparte)…
+    const marked = await expectCleanPdf(withMark.bytes);
+    const plain = await expectCleanPdf(without.bytes);
+    const a = await sheetPixels(marked);
+    const b = await sheetPixels(plain);
+    const { faces } = await measureSheet(plain, 215.9);
+    expect(faces).toHaveLength(2);
+    const pxPerMm = b.width / 215.9;
+    const inFace = (x: number, y: number) => faces.some((f) =>
+      x >= f.left * pxPerMm && x <= (215.9 - f.right) * pxPerMm && y >= f.top * pxPerMm && y <= f.top * pxPerMm + f.height * pxPerMm);
+    let changedInside = 0;
+    let inside = 0;
+    let changedOutside = 0;
+    for (let y = 0; y < b.height; y += 2) {
+      for (let x = 0; x < b.width; x += 2) {
+        const i = (y * b.width + x) * 4;
+        const diff = Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]);
+        if (inFace(x, y)) {
+          inside++;
+          if (diff > 60) changedInside++;
+        } else if (diff > 60) {
+          changedOutside++;
+        }
+      }
+    }
+    // …cubre buena parte de cada cara (mosaico) y no se sale de ellas.
+    expect(changedInside / inside).toBeGreaterThan(0.08);
+    expect(changedOutside).toBe(0);
+    // Sigue siendo una sola página con una sola imagen (ver sheetPixels): no hay texto aparte que borrar.
+    expect(marked.getPageCount()).toBe(1);
   });
 });

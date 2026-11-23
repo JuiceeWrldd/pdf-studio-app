@@ -1730,3 +1730,31 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
 }
 .id-sheet-caption { font-size: 0.9rem; color: var(--muted); text-align: center; }
 .id-download-hint { text-align: center; }
+
+/* Copia de cédula: marca de agua. */
+.id-watermark { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
+.id-subtitle { font-size: 1.05rem; }
+.id-watermark-fields { display: flex; flex-direction: column; gap: 14px; }
+.id-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--primary); background: var(--primary-softer); }
+.chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.id-watermark-sample {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--info-soft);
+  color: var(--info);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.id-watermark-sample.is-incomplete { background: var(--warn-soft); color: var(--warn); }

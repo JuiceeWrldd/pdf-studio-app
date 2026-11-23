@@ -115,10 +115,41 @@ function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.closePath();
 }
 
+/** Color de la marca de agua: azul oscuro semitransparente (se lee y deja ver el documento). */
+const WATERMARK_COLOR = 'rgba(24, 45, 110, 0.42)';
+/** Giro de la marca de agua, en grados (sube hacia la derecha). */
+const WATERMARK_ANGLE = -18;
+
+/**
+ * Marca de agua en mosaico sobre una cara: filas inclinadas del mismo texto,
+ * que cubren toda la cara. Se dibuja dentro del recorte de la cara.
+ */
+function drawWatermark(ctx: CanvasRenderingContext2D, slot: Slot, text: string, scale: number): void {
+  const size = 2.9 * scale; // alto de letra en mm (unos 8 puntos a tamaño real)
+  ctx.save();
+  ctx.translate(slot.x + slot.width / 2, slot.y + slot.height / 2);
+  ctx.rotate((WATERMARK_ANGLE * Math.PI) / 180);
+  ctx.font = `700 ${size}px Arial, "Liberation Sans", "Helvetica Neue", sans-serif`;
+  ctx.fillStyle = WATERMARK_COLOR;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  const step = ctx.measureText(text).width + size * 2.5; // texto + espacio
+  const lineGap = size * 2.6;
+  const reach = Math.hypot(slot.width, slot.height) / 2 + step;
+  let row = 0;
+  for (let y = -reach; y <= reach; y += lineGap, row++) {
+    // Cada fila corrida media palabra, como un ladrillo.
+    const shift = (row % 2) * (step / 2);
+    for (let x = -reach - shift; x <= reach; x += step) ctx.fillText(text, x, y);
+  }
+  ctx.restore();
+}
+
 /**
  * Dibuja la hoja en un lienzo de `pxPerMm` píxeles por milímetro.
  * `image(slot)` da la imagen de cada cara; `missing(slot)` el texto para una
- * que falta (solo en la vista previa).
+ * que falta (solo en la vista previa). `watermark`: texto de la marca de agua
+ * sobre cada cara, o null para no ponerla.
  */
 export function drawSheet(
   ctx: CanvasRenderingContext2D,
@@ -126,6 +157,7 @@ export function drawSheet(
   layout: SheetLayout,
   image: (slot: Slot) => FaceImage,
   missing: (slot: Slot) => string,
+  watermark: string | null = null,
 ): void {
   const page = PAPERS[layout.paper];
   ctx.save();
@@ -144,6 +176,8 @@ export function drawSheet(
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(source, slot.x, slot.y, slot.width, slot.height);
+      // La marca de agua queda en la misma imagen que la cédula: no se puede quitar.
+      if (watermark) drawWatermark(ctx, slot, watermark, layout.scale);
       ctx.restore();
       // Línea fina alrededor, para recortarla con tijeras si hace falta.
       roundedRect(ctx, slot.x, slot.y, slot.width, slot.height, radius);
@@ -173,4 +207,17 @@ export function drawSheet(
 export function cardSizeText(scale: number): string {
   const cm = (mm: number) => (Math.round(mm * scale * 10) / 100).toLocaleString('es-CO', { maximumFractionDigits: 2 });
   return `${cm(CARD.width)} × ${cm(CARD.height)} cm`;
+}
+
+/** "23/11/2026" a partir de "2026-11-23" (el valor de un campo de fecha). */
+export function formatDate(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : '';
+}
+
+/** Texto de la marca de agua: "Copia solo para trámite ante Banco X – 23/11/2026". */
+export function watermarkText(entity: string, isoDate: string): string {
+  const who = entity.trim().replace(/\s+/g, ' ');
+  const date = formatDate(isoDate);
+  return `Copia solo para trámite${who ? ` ante ${who}` : ''}${date ? ` – ${date}` : ''}`;
 }

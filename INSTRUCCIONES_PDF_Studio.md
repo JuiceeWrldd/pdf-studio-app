@@ -515,7 +515,10 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
   - Cada cara se ajusta a la medida exacta de la tarjeta (no a la proporción estimada de la foto), con las esquinas redondeadas (radio 3,18 mm, como la tarjeta real: así no se ve la mesa en las esquinas) y una línea gris fina para recortar. Una cara vertical (más alta que ancha) se pone vertical.
   - El PDF lleva una sola imagen JPEG de la hoja completa a 300 DPI (Carta: 2550 × 3300 px), sin metadatos. Nombre: `copia-cedula_aaaa-mm-dd.pdf`. Se recuerda imprimir a "Tamaño real" o "100 %".
   - Pruebas: extraen la imagen del PDF y miden cada cara en mm: 85,6 × 54 con menos de 0,5 mm de diferencia, centradas a lo ancho y a lo alto, con 12 a 25 mm entre ellas; y Oficio al doble (171,2 × 108 mm).
-- ⏳ Parte 3: marca de agua. ⏳ Parte 4: más documentos y uso con el dedo.
+- ✅ **Parte 3, marca de agua (23/11/2026).** Activada por defecto. Texto: «Copia solo para trámite ante {entidad} – {dd/mm/aaaa}» (sin entidad: «Copia solo para trámite – fecha», con un aviso para escribirla). Campo de la entidad (máx. 60 letras, mayúscula inicial en el celular, Enter cierra el teclado) con atajos "Banco", "EPS", "Notaría", "Empresa", "Universidad", "Inmobiliaria" que ponen la palabra y dejan el cursor al final; fecha con el selector de fechas del navegador, hoy por defecto; vista del texto exacto antes de descargar.
+  - `drawWatermark` en `sheet.ts`: filas inclinadas −18° del mismo texto, corridas media palabra en filas alternas (como ladrillos), en negrita de 2,9 mm × escala, azul oscuro al 42 %, recortadas a la forma de cada cara. Se dibuja en la misma imagen de la hoja, así que no es una capa que se pueda quitar. Sin marca de agua se muestra un aviso.
+  - Prueba: descarga con y sin marca de agua y compara la imagen de la hoja píxel por píxel: cambia más del 8 % de cada cara y ningún píxel fuera de ellas; el PDF sigue teniendo una sola imagen (no hay texto aparte que borrar).
+- ⏳ Parte 4: más documentos y uso con el dedo.
 
 ### 12.2 Encadenar herramientas
 - Junto al botón de descargar de cada herramienta, un botón **"Usar en otra herramienta"** que abre la lista de herramientas compatibles y pasa el resultado **en memoria**, sin descargarlo ni volver a cargarlo.
