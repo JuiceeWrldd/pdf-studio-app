@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (18/11/2026): versión 1.0.1** (1.0 más carga por partes, caché en dos pasos, memoria y encabezados COOP/CORP; ver el final de la sección 10). Las 12 etapas están terminadas, más el modo oscuro. La usuaria revisó las etapas 1 a 11; la 12 (PWA, pruebas finales, versión de un solo archivo y pulido) espera su revisión. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (23/11/2026): versión 1.1** (Copia de cédula, sección 12.1; antes, la 1.0.1: carga por partes, caché en dos pasos, memoria y encabezados COOP/CORP, al final de la sección 10). Las 12 etapas están terminadas, más el modo oscuro. La usuaria revisó las etapas 1 a 11; la 12 (PWA, pruebas finales, versión de un solo archivo y pulido) espera su revisión. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -518,7 +518,12 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
 - ✅ **Parte 3, marca de agua (23/11/2026).** Activada por defecto. Texto: «Copia solo para trámite ante {entidad} – {dd/mm/aaaa}» (sin entidad: «Copia solo para trámite – fecha», con un aviso para escribirla). Campo de la entidad (máx. 60 letras, mayúscula inicial en el celular, Enter cierra el teclado) con atajos "Banco", "EPS", "Notaría", "Empresa", "Universidad", "Inmobiliaria" que ponen la palabra y dejan el cursor al final; fecha con el selector de fechas del navegador, hoy por defecto; vista del texto exacto antes de descargar.
   - `drawWatermark` en `sheet.ts`: filas inclinadas −18° del mismo texto, corridas media palabra en filas alternas (como ladrillos), en negrita de 2,9 mm × escala, azul oscuro al 42 %, recortadas a la forma de cada cara. Se dibuja en la misma imagen de la hoja, así que no es una capa que se pueda quitar. Sin marca de agua se muestra un aviso.
   - Prueba: descarga con y sin marca de agua y compara la imagen de la hoja píxel por píxel: cambia más del 8 % de cada cara y ningún píxel fuera de ellas; el PDF sigue teniendo una sola imagen (no hay texto aparte que borrar).
-- ⏳ Parte 4: más documentos y uso con el dedo.
+- ✅ **Parte 4, más documentos y uso con el dedo (23/11/2026).** Botones "Otra cédula", "Tarjeta de identidad", "Licencia de conducción" y "Otro documento" (todos tamaño tarjeta, con frente y reverso); hasta 4 por hoja (`MAX_DOCUMENTS`). Cada documento tiene un menú "Tipo de documento" y "Quitar documento" (pide confirmación si ya tiene fotos).
+  - Hoja: con un documento, frente arriba y reverso abajo; con varios, uno por fila (frente a la izquierda, reverso a la derecha, 12 mm entre ellos y entre filas): 4 documentos caben a tamaño real en Carta (252 de 255 mm útiles). Si no cabe con el tamaño elegido, se achica y se avisa.
+  - La cámara pasa sola del frente al reverso del mismo documento y se apaga.
+  - Con el dedo: todos los botones miden al menos 44 px de alto (se subieron a 44 px los botones de opciones de toda la app y los atajos de entidades); tocar una cara en la vista previa de la hoja la abre en el editor y baja la pantalla hasta él; "Listo, ver la hoja" vuelve a la vista previa; las manijas de las esquinas ya medían 44 px, no desplazan la página al arrastrarlas y muestran la lupa.
+  - Pruebas: dos documentos en la hoja (dos filas, cuatro caras de 85,6 × 54 mm), límite de 4 y quitar con confirmación; en un celular simulado (Pixel 7): tamaño de todos los botones, tocar la hoja para abrir una cara y arrastrar una esquina con eventos táctiles. En total, 38 pruebas.
+- **Pendiente de probar con cosas reales:** cámara de un celular, cédulas de verdad (reflejos, mesa blanca), una foto HEIC real e imprimir para medir con una regla.
 
 ### 12.2 Encadenar herramientas
 - Junto al botón de descargar de cada herramienta, un botón **"Usar en otra herramienta"** que abre la lista de herramientas compatibles y pasa el resultado **en memoria**, sin descargarlo ni volver a cargarlo.

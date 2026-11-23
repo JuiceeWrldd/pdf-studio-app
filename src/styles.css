@@ -688,7 +688,7 @@ button.page-card.is-selectable:hover { border-color: var(--border-hover); }
 
 .segmented { display: flex; flex-wrap: wrap; gap: 6px; }
 .segment {
-  min-height: 42px;
+  min-height: 44px; /* cómodo para el dedo */
   padding: 7px 14px;
   font: inherit;
   font-size: 0.93rem;
@@ -1737,7 +1737,7 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
 .id-watermark-fields { display: flex; flex-direction: column; gap: 14px; }
 .id-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 14px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
@@ -1758,3 +1758,22 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
   overflow-wrap: anywhere;
 }
 .id-watermark-sample.is-incomplete { background: var(--warn-soft); color: var(--warn); }
+
+/* Copia de cédula: varios documentos y uso con el dedo. */
+.id-docs { display: flex; flex-direction: column; gap: 16px; }
+.id-doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.id-doc-head .panel-title { flex: 1 1 auto; margin: 0; }
+.id-kind { width: auto; max-width: 100%; flex: 0 1 260px; }
+.id-capture { margin-top: 16px; }
+.id-add { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border); }
+.chip-add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.chip-add svg { width: 18px; height: 18px; }
+.chip:disabled { opacity: 0.5; cursor: not-allowed; }
+.hint.is-warning { color: var(--warn); font-weight: 600; }
+.id-sheet-canvas { cursor: pointer; }
+.id-sheet-tip { text-align: center; }
+.id-editor .actions { margin-top: 12px; }
+@media (max-width: 560px) {
+  .id-kind { flex-basis: 100%; }
+  .id-doc-head .btn { flex: 1 1 auto; }
+}

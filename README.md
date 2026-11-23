@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> **Versión 1.0.** Las 20 herramientas están listas, con modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
+> **Versión 1.1.** Las 21 herramientas están listas (nueva: **Copia de cédula**), con modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
 
 ## Cómo instalar y ejecutar
 
@@ -146,7 +146,7 @@ El primero mide la primera visita (sin nada guardado) en la dirección indicada;
 | Organizar | Comparar PDF (lado a lado, diferencias de texto resaltadas) | Lista |
 | Optimizar | Comprimir PDF (ligera, recomendada, máxima) | Lista |
 | Optimizar | Reparar PDF | Lista |
-| Convertir | **Copia de cédula** (destacada en el inicio): frente y reverso con la cámara o desde archivo, en una hoja Carta, Oficio o A4 a tamaño real, con marca de agua para el trámite | En construcción (versión 1.1, parte 3 de 4) |
+| Convertir | **Copia de cédula** (destacada en el inicio): frente y reverso con la cámara o desde archivo, en una hoja Carta, Oficio o A4 a tamaño real, con marca de agua para el trámite; hasta 4 documentos por hoja | Lista (versión 1.1) |
 | Convertir | Imágenes a PDF (JPG, PNG, WEBP, HEIC), con "Mejorar foto" | Lista |
 | Convertir | PDF a imágenes (JPG o PNG; 72, 150 o 300 DPI) | Lista |
 | Convertir | Escanear con cámara | Lista |
@@ -167,7 +167,7 @@ El primero mide la primera visita (sin nada guardado) en la dirección indicada;
 
 En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("firmar", "cédula", "foto", "contraseña") y presiona Enter.
 
-## Copia de cédula (versión 1.1, en construcción)
+## Copia de cédula (versión 1.1)
 
 Está destacada arriba de todo en la pantalla de inicio.
 
@@ -180,7 +180,9 @@ Está destacada arriba de todo en la pantalla de inicio.
 
 La hoja se guarda como una sola imagen de 300 DPI dentro del PDF. Las esquinas de cada cara se redondean como las de la tarjeta, con una línea fina alrededor para recortarla.
 
-Próximamente: más documentos en la misma hoja.
+**Más documentos en la misma hoja:** en "Agregar otro documento" toca **Otra cédula**, **Tarjeta de identidad**, **Licencia de conducción** u **Otro documento** (cualquiera del tamaño de una tarjeta). Caben hasta 4 en una hoja Carta a tamaño real: cada documento va en una fila, con el frente a la izquierda y el reverso a la derecha. Cada documento tiene su menú "Tipo de documento" y su botón "Quitar documento".
+
+**En el celular:** todos los botones son grandes para el dedo. Al tocar una cara (en su recuadro o en la vista previa de la hoja) se abre su editor y la pantalla baja hasta él; para mover una esquina, arrástrala con el dedo y una lupa muestra lo que queda debajo. "Listo, ver la hoja" lleva de vuelta a la vista previa.
 
 ## Cómo usar Editar PDF
 

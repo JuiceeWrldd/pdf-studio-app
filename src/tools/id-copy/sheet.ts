@@ -45,38 +45,38 @@ export interface SheetLayout {
   reduced: boolean;
 }
 
+/** Máximo de documentos en una hoja (4 caben a tamaño real en Carta). */
+export const MAX_DOCUMENTS = 4;
+
 /**
- * Ubica las caras: cada documento en una columna (frente arriba y reverso
- * abajo), centrado en la hoja y con buen espacio entre caras. `portrait`
- * indica qué caras son verticales (foto más alta que ancha).
+ * Ubica las caras, centradas en la hoja y con buen espacio entre ellas:
+ * - un documento: el frente arriba y el reverso abajo;
+ * - varios: cada documento en una fila, el frente a la izquierda y el reverso
+ *   a la derecha (así caben hasta 4 a tamaño real en una hoja Carta).
+ * `portrait` indica qué caras son verticales (foto más alta que ancha).
+ * Si no cabe con la escala pedida, se achica y se avisa con `reduced`.
  */
 export function layoutSheet(paper: PaperId, docs: { portrait: boolean[] }[], wanted: number): SheetLayout {
   const page = PAPERS[paper];
-  const columns = docs.length > 1 ? 2 : 1;
-  const rows = Math.ceil(docs.length / columns);
+  const single = docs.length === 1;
 
   const measure = (scale: number) => {
-    const gapFace = Math.max(12, CARD.height * scale * 0.3);
-    const gapColumn = 15;
-    const gapRow = Math.max(18, CARD.height * scale * 0.35);
-    // Tamaño de cada documento (su columna de caras).
-    const sizes = docs.map((doc) => {
+    const cardH = CARD.height * scale;
+    const gapFace = single ? Math.max(12, cardH * 0.3) : 12;
+    const gapRow = Math.max(12, cardH * 0.22);
+    const blocks = docs.map((doc) => {
       const faces = doc.portrait.map((portrait) =>
         portrait ? { w: CARD.height * scale, h: CARD.width * scale } : { w: CARD.width * scale, h: CARD.height * scale });
-      return {
-        faces,
-        w: Math.max(...faces.map((f) => f.w)),
-        h: faces.reduce((sum, f) => sum + f.h, 0) + gapFace * (faces.length - 1),
-      };
+      const gaps = gapFace * (faces.length - 1);
+      return single
+        ? { faces, w: Math.max(...faces.map((f) => f.w)), h: faces.reduce((sum, f) => sum + f.h, 0) + gaps }
+        : { faces, w: faces.reduce((sum, f) => sum + f.w, 0) + gaps, h: Math.max(...faces.map((f) => f.h)) };
     });
-    const colWidth = [...Array(columns).keys()].map((c) => Math.max(0, ...sizes.filter((_, i) => i % columns === c).map((s) => s.w)));
-    const rowHeight = [...Array(rows).keys()].map((r) => Math.max(0, ...sizes.filter((_, i) => Math.floor(i / columns) === r).map((s) => s.h)));
-    const width = colWidth.reduce((a, b) => a + b, 0) + gapColumn * (columns - 1);
-    const height = rowHeight.reduce((a, b) => a + b, 0) + gapRow * (rows - 1);
-    return { sizes, colWidth, rowHeight, width, height, gapFace, gapColumn, gapRow };
+    const width = Math.max(...blocks.map((b) => b.w));
+    const height = blocks.reduce((sum, b) => sum + b.h, 0) + gapRow * (blocks.length - 1);
+    return { blocks, width, height, gapFace, gapRow };
   };
 
-  // Si no cabe, se achica hasta que quepa (nunca más chico que tamaño real si cabe así).
   let scale = wanted;
   let m = measure(scale);
   while ((m.width > page.width - 2 * MARGIN || m.height > page.height - 2 * MARGIN) && scale > 0.3) {
@@ -85,19 +85,20 @@ export function layoutSheet(paper: PaperId, docs: { portrait: boolean[] }[], wan
   }
 
   const slots: Slot[] = [];
-  const left = (page.width - m.width) / 2;
-  const top = (page.height - m.height) / 2;
-  m.sizes.forEach((size, i) => {
-    const col = i % columns;
-    const row = Math.floor(i / columns);
-    const colX = left + m.colWidth.slice(0, col).reduce((a, b) => a + b, 0) + m.gapColumn * col;
-    const rowY = top + m.rowHeight.slice(0, row).reduce((a, b) => a + b, 0) + m.gapRow * row;
-    // Cada documento, centrado dentro de su celda.
-    let y = rowY + (m.rowHeight[row] - size.h) / 2;
-    size.faces.forEach((face, f) => {
-      slots.push({ x: colX + (m.colWidth[col] - face.w) / 2, y, width: face.w, height: face.h, doc: i, face: f });
-      y += face.h + m.gapFace;
+  let y = (page.height - m.height) / 2;
+  m.blocks.forEach((block, doc) => {
+    let x = (page.width - block.w) / 2;
+    let faceY = y;
+    block.faces.forEach((face, f) => {
+      if (single) {
+        slots.push({ x: (page.width - face.w) / 2, y: faceY, width: face.w, height: face.h, doc, face: f });
+        faceY += face.h + m.gapFace;
+      } else {
+        slots.push({ x, y: y + (block.h - face.h) / 2, width: face.w, height: face.h, doc, face: f });
+        x += face.w + m.gapFace;
+      }
     });
+    y += block.h + m.gapRow;
   });
   return { paper, slots, scale, reduced: scale < wanted - 1e-6 };
 }

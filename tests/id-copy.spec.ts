@@ -1,7 +1,7 @@
 // Copia de cédula (versión 1.1). Usa fotos de un documento INVENTADO
 // (scripts/make-id-test-photos.mjs) y la cámara simulada del navegador.
 
-import type { Page } from '@playwright/test';
+import { devices, type Page } from '@playwright/test';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { PDFName, PDFRawStream, type PDFDocument } from 'pdf-lib';
 import { download, expect, expectCleanPdf, openTool, test, testFile } from './helpers';
@@ -80,8 +80,26 @@ async function measureSheet(doc: PDFDocument, pageWidthMm: number) {
       current = null;
     }
   }
+  // Dentro de cada banda, columnas vacías separan las caras que van lado a lado.
+  const boxes = bands.flatMap((b) => {
+    const found: { left: number; right: number }[] = [];
+    let open: { left: number; right: number } | null = null;
+    for (let x = b.left; x <= b.right + 1; x++) {
+      let any = false;
+      for (let y = b.top; y <= b.bottom && x <= b.right; y += 2) if (ink(x, y)) { any = true; break; }
+      if (any) {
+        if (!open) found.push((open = { left: x, right: x }));
+        open.right = x;
+      } else {
+        open = null;
+      }
+    }
+    return found.map((c) => ({ ...b, left: c.left, right: c.right }));
+  });
   return {
     pixels: { width, height },
+    rows: bands.length,
+    boxes: boxes.map((b) => ({ width: (b.right - b.left + 1) * mm, height: (b.bottom - b.top + 1) * mm, left: b.left * mm, top: b.top * mm })),
     faces: bands.map((b) => ({
       width: (b.right - b.left + 1) * mm,
       height: (b.bottom - b.top + 1) * mm,
@@ -272,5 +290,91 @@ test.describe('Copia de cédula', () => {
     expect(changedOutside).toBe(0);
     // Sigue siendo una sola página con una sola imagen (ver sheetPixels): no hay texto aparte que borrar.
     expect(marked.getPageCount()).toBe(1);
+  });
+
+  test('Varios documentos: hasta 4 en la misma hoja, uno por fila, a tamaño real', async ({ page }) => {
+    await openTool(page, 'id-copy');
+    await page.getByRole('button', { name: 'Tarjeta de identidad' }).click();
+    await expect(page.locator('.id-doc')).toHaveCount(2);
+    await expect(page.locator('.id-doc').nth(1).getByLabel('Tipo de documento')).toHaveValue('tarjeta');
+    await expect(page.locator('.id-doc').nth(0).locator('.panel-title')).toHaveText('Documento 1');
+    // Las 4 caras (las fotos de prueba sirven para los dos documentos).
+    for (let i = 0; i < 4; i++) {
+      await choose(page, i, `cedula-prueba_${i % 2 === 0 ? 'frente' : 'reverso'}.jpg`);
+      await expect(face(page, i)).toHaveClass(/is-ready/, { timeout: 30_000 });
+    }
+    await expect(page.locator('.id-editor .panel-title')).toHaveText('Ajustar: Reverso del documento 2 (tarjeta)');
+    await expect(page.locator('.id-sheet-caption')).toHaveText('Vista previa · hoja Carta · documentos tamaño real (8,56 × 5,4 cm)');
+
+    const two = await download(page, () => page.getByRole('button', { name: 'Descargar PDF' }).click());
+    expect(two.name).toMatch(/^copia-documentos_/);
+    const sheet = await measureSheet(await expectCleanPdf(two.bytes), 215.9);
+    // Dos filas (una por documento), cada una con frente y reverso lado a lado, a tamaño real.
+    expect(sheet.rows).toBe(2);
+    expect(sheet.boxes).toHaveLength(4);
+    for (const box of sheet.boxes) {
+      expect(Math.abs(box.width - 85.6)).toBeLessThan(0.5);
+      expect(Math.abs(box.height - 54)).toBeLessThan(0.5);
+    }
+
+    // Hasta 4 documentos: después, los botones de agregar se desactivan.
+    await page.getByRole('button', { name: 'Licencia de conducción' }).click();
+    await page.getByRole('button', { name: 'Otra cédula' }).click();
+    await expect(page.locator('.id-doc')).toHaveCount(4);
+    await expect(page.getByRole('button', { name: 'Otro documento' })).toBeDisabled();
+    await expect(page.locator('.id-add .hint')).toContainText('Caben hasta 4 documentos');
+    // 4 documentos caben a tamaño real en Carta (no se achican).
+    await expect(page.locator('.id-sheet-caption')).toHaveText('Vista previa · hoja Carta · documentos tamaño real (8,56 × 5,4 cm)');
+    await expect(page.getByRole('button', { name: 'Descargar PDF' })).toBeDisabled();
+    await expect(page.locator('.id-download-hint')).toContainText('faltan 4 fotos');
+
+    // Quitar un documento con fotos pide confirmación.
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.locator('.id-doc').nth(1).getByRole('button', { name: 'Quitar documento' }).click();
+    await expect(page.locator('.id-doc')).toHaveCount(3);
+    await expect(page.getByRole('button', { name: 'Otro documento' })).toBeEnabled();
+  });
+});
+
+test.describe('Copia de cédula en el celular (con el dedo)', () => {
+  // Celular simulado (sin cambiar de navegador: se sigue usando Edge).
+  const { defaultBrowserType: _browser, ...phone } = devices['Pixel 7'];
+  test.use(phone);
+
+  test('Botones grandes, tocar la hoja abre la cara y la esquina se mueve con el dedo', async ({ page }) => {
+    await openTool(page, 'id-copy');
+    await loadBothFaces(page);
+    // Todos los botones de la herramienta miden al menos 44 px de alto (cómodos para el dedo).
+    const small = await page.locator('.tool-body button:visible').evaluateAll((buttons) =>
+      buttons.filter((b) => b.getBoundingClientRect().height < 43.5 && !b.classList.contains('scan-handle'))
+        .map((b) => `${b.textContent?.trim() || b.getAttribute('aria-label')} (${Math.round(b.getBoundingClientRect().height)} px)`));
+    expect(small).toEqual([]);
+
+    // Tocar el frente en la vista previa de la hoja lo abre en el editor, a la vista.
+    await page.getByRole('button', { name: 'Listo, ver la hoja' }).tap();
+    const canvas = page.locator('.id-sheet-canvas');
+    await expect(canvas).toBeInViewport();
+    const box = (await canvas.boundingBox())!;
+    // El frente está arriba del centro de la hoja (a tamaño real, entre 30 % y 48 % del alto).
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * 0.4);
+    await expect(page.locator('.id-editor .panel-title')).toHaveText('Ajustar: Frente de la cédula');
+    await expect(page.locator('.id-editor .panel-title')).toBeInViewport();
+
+    // Arrastrar una esquina con el dedo (eventos táctiles de puntero).
+    const handle = page.locator('.id-editor .scan-handle').nth(2);
+    await handle.scrollIntoViewIfNeeded();
+    const before = await handle.evaluate((el: HTMLElement) => parseFloat(el.style.left));
+    const start = (await handle.boundingBox())!;
+    const at = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+    const pointer = (type: string, x: number, y: number) => handle.dispatchEvent(type, {
+      pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y,
+    });
+    await pointer('pointerdown', at.x, at.y);
+    await expect(page.locator('.id-editor .scan-loupe')).toBeVisible(); // la lupa muestra lo que tapa el dedo
+    await pointer('pointermove', at.x - 20, at.y - 10);
+    await pointer('pointerup', at.x - 20, at.y - 10);
+    const after = await handle.evaluate((el: HTMLElement) => parseFloat(el.style.left));
+    expect(after).toBeLessThan(before - 1);
+    await expect(page.locator('.id-editor .scan-loupe')).toBeHidden();
   });
 });
