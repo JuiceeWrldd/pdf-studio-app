@@ -37,8 +37,7 @@ test.beforeAll(() => {
 test('Abre sin servidor y sin errores', async ({ page }) => {
   const problems = watchConsole(page);
   await page.goto(url);
-  await expect(page.locator('.tool-section .tool-card')).toHaveCount(21);
-  await expect(page.locator('.featured .tool-card')).toHaveText(/Copia de cédula/);
+  await expect(page.locator('.tool-card')).toHaveCount(21);
   await expect(page.locator('.brand-logo')).toHaveJSProperty('complete', true);
   expect(await page.locator('.brand-logo').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await page.waitForTimeout(1500); // por si algo fallara un momento después de abrir

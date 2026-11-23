@@ -1632,25 +1632,6 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
 
 /* ===== Versión 1.1: Copia de cédula ===== */
 
-/* Herramienta destacada en el inicio. */
-.featured { margin-bottom: 30px; }
-.tool-card-featured {
-  flex-direction: row;
-  align-items: center;
-  gap: 18px;
-  min-height: 0;
-  padding: 22px 24px;
-  border: 2px solid var(--accent, var(--primary));
-  background: linear-gradient(120deg, var(--accent-soft, var(--primary-soft)), var(--surface) 70%);
-}
-.tool-card-featured .tool-icon { width: 60px; height: 60px; flex: none; }
-.tool-card-featured .tool-icon svg { width: 32px; height: 32px; }
-.tool-card-featured .tool-title { font-size: 1.2rem; }
-@media (max-width: 520px) {
-  .tool-card-featured { padding: 16px; gap: 14px; }
-  .tool-card-featured .tool-icon { width: 52px; height: 52px; }
-}
-
 /* Las caras del documento. */
 .id-faces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 560px) { .id-faces { grid-template-columns: minmax(0, 1fr); } }

@@ -112,16 +112,17 @@ async function measureSheet(doc: PDFDocument, pageWidthMm: number) {
 }
 
 test.describe('Copia de cédula', () => {
-  test('Está destacada en el inicio', async ({ page }) => {
+  test('Está en la sección Convertir, como las demás (sin bloque destacado)', async ({ page }) => {
     await page.goto('/');
-    const featured = page.locator('.featured .tool-card-featured');
-    await expect(featured).toHaveText(/Copia de cédula/);
-    await expect(featured.locator('svg')).toBeVisible();
-    // Al buscar, aparece en su sección como las demás.
+    const card = page.locator('.tool-section[data-section="convertir"] .tool-card', { hasText: 'Copia de cédula' });
+    await expect(card).toBeVisible();
+    await expect(card.locator('svg')).toBeVisible();
+    // Aparece una sola vez en el inicio.
+    await expect(page.locator('.tool-card', { hasText: 'Copia de cédula' })).toHaveCount(1);
+    // El buscador la encuentra.
     await page.getByRole('searchbox').fill('cedula');
-    await expect(page.locator('.featured')).toBeHidden();
-    await expect(page.locator('.tool-section .tool-card', { hasText: 'Copia de cédula' })).toBeVisible();
-    await page.locator('.tool-section .tool-card', { hasText: 'Copia de cédula' }).click();
+    await expect(card).toBeVisible();
+    await card.click();
     await expect(page.locator('.tool-header h1')).toHaveText('Copia de cédula');
   });
 
@@ -354,6 +355,14 @@ test.describe('Copia de cédula en el celular (con el dedo)', () => {
     await page.getByRole('button', { name: 'Listo, ver la hoja' }).tap();
     const canvas = page.locator('.id-sheet-canvas');
     await expect(canvas).toBeInViewport();
+    // La pantalla baja con un desplazamiento suave: se espera a que la hoja quede quieta.
+    let last = -1;
+    await expect.poll(async () => {
+      const y = (await canvas.boundingBox())!.y;
+      const still = Math.abs(y - last) < 0.5;
+      last = y;
+      return still;
+    }, { intervals: [150] }).toBe(true);
     const box = (await canvas.boundingBox())!;
     // El frente está arriba del centro de la hoja (a tamaño real, entre 30 % y 48 % del alto).
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * 0.4);

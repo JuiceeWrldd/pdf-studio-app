@@ -146,7 +146,7 @@ El primero mide la primera visita (sin nada guardado) en la dirección indicada;
 | Organizar | Comparar PDF (lado a lado, diferencias de texto resaltadas) | Lista |
 | Optimizar | Comprimir PDF (ligera, recomendada, máxima) | Lista |
 | Optimizar | Reparar PDF | Lista |
-| Convertir | **Copia de cédula** (destacada en el inicio): frente y reverso con la cámara o desde archivo, en una hoja Carta, Oficio o A4 a tamaño real, con marca de agua para el trámite; hasta 4 documentos por hoja | Lista (versión 1.1) |
+| Convertir | **Copia de cédula**: frente y reverso con la cámara o desde archivo, en una hoja Carta, Oficio o A4 a tamaño real, con marca de agua para el trámite; hasta 4 documentos por hoja | Lista (versión 1.1) |
 | Convertir | Imágenes a PDF (JPG, PNG, WEBP, HEIC), con "Mejorar foto" | Lista |
 | Convertir | PDF a imágenes (JPG o PNG; 72, 150 o 300 DPI) | Lista |
 | Convertir | Escanear con cámara | Lista |
@@ -169,7 +169,7 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
 
 ## Copia de cédula (versión 1.1)
 
-Está destacada arriba de todo en la pantalla de inicio.
+Está en la sección **Convertir** de la pantalla de inicio (o escribe "cédula" en el buscador).
 
 1. Para cada cara (**Frente** y **Reverso**) toca **Tomar foto** o **Elegir archivo** (JPG, PNG, WEBP o HEIC del iPhone). En el computador también puedes soltar la foto sobre la cara.
 2. Con la cámara, un recuadro con la forma de la cédula ayuda a encuadrarla. Después del frente, la cámara pasa sola al reverso y se apaga al terminar.
