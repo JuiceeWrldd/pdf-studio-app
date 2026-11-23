@@ -2,7 +2,9 @@
 // (scripts/make-id-test-photos.mjs) y la cámara simulada del navegador.
 
 import type { Page } from '@playwright/test';
-import { expect, openTool, test, testFile } from './helpers';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { PDFName, PDFRawStream, type PDFDocument } from 'pdf-lib';
+import { download, expect, expectCleanPdf, openTool, test, testFile } from './helpers';
 
 /** Esquinas reales del documento en cada foto (fracciones), según el script de las fotos. */
 const REAL = {
@@ -24,6 +26,67 @@ async function choose(page: Page, index: number, file: string | { name: string; 
 async function corners(page: Page): Promise<number[][]> {
   return page.locator('.id-editor .scan-handle').evaluateAll((handles) =>
     handles.map((handle) => [parseFloat((handle as HTMLElement).style.left) / 100, parseFloat((handle as HTMLElement).style.top) / 100]));
+}
+
+/** Carga el frente y el reverso de prueba desde archivo. */
+async function loadBothFaces(page: Page): Promise<void> {
+  for (const [index, side] of [[0, 'frente'], [1, 'reverso']] as const) {
+    await choose(page, index, `cedula-prueba_${side}.jpg`);
+    await expect(face(page, index)).toHaveClass(/is-ready/, { timeout: 30_000 });
+  }
+}
+
+/**
+ * La hoja del PDF es una sola imagen JPEG: se extrae y se miden las zonas que
+ * no son blancas (cada cara del documento), en milímetros.
+ */
+async function measureSheet(doc: PDFDocument, pageWidthMm: number) {
+  const images = doc.context.enumerateIndirectObjects()
+    .map(([, object]) => object)
+    .filter((object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype')) === PDFName.of('Image'));
+  expect(images).toHaveLength(1);
+  const image = await loadImage(Buffer.from(images[0].contents));
+  const canvas = createCanvas(image.width, image.height);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(image, 0, 0);
+  const { data, width, height } = ctx.getImageData(0, 0, image.width, image.height);
+  const mm = pageWidthMm / width;
+  const ink = (x: number, y: number) => {
+    const i = (y * width + x) * 4;
+    return Math.min(data[i], data[i + 1], data[i + 2]) < 240;
+  };
+  // Filas con algo dibujado → bandas (una por cara).
+  const bands: { top: number; bottom: number; left: number; right: number }[] = [];
+  let current: { top: number; bottom: number; left: number; right: number } | null = null;
+  for (let y = 0; y < height; y++) {
+    let left = -1;
+    let right = -1;
+    for (let x = 0; x < width; x++) {
+      if (ink(x, y)) {
+        if (left < 0) left = x;
+        right = x;
+      }
+    }
+    if (left >= 0) {
+      if (!current) bands.push((current = { top: y, bottom: y, left, right }));
+      current.bottom = y;
+      current.left = Math.min(current.left, left);
+      current.right = Math.max(current.right, right);
+    } else {
+      current = null;
+    }
+  }
+  return {
+    pixels: { width, height },
+    faces: bands.map((b) => ({
+      width: (b.right - b.left + 1) * mm,
+      height: (b.bottom - b.top + 1) * mm,
+      left: b.left * mm,
+      right: (width - 1 - b.right) * mm,
+      top: b.top * mm,
+      bottom: (height - 1 - b.bottom) * mm,
+    })),
+  };
 }
 
 test.describe('Copia de cédula', () => {
@@ -100,5 +163,56 @@ test.describe('Copia de cédula', () => {
     await choose(page, 0, { name: 'cedula_iphone.heic', mimeType: 'image/heic', buffer: Buffer.from('esto no es una foto HEIC') });
     await expect(page.locator('.notice-error')).toContainText('cedula_iphone.heic');
     await expect(face(page, 0)).not.toHaveClass(/is-ready/);
+  });
+
+  test('Hoja: vista previa y PDF Carta con la cédula a tamaño real', async ({ page }) => {
+    await openTool(page, 'id-copy');
+    const button = page.getByRole('button', { name: 'Descargar PDF' });
+    await expect(button).toBeDisabled();
+    await expect(page.locator('.id-download-hint')).toContainText('falta la foto del frente y del reverso');
+    await loadBothFaces(page);
+    await expect(button).toBeEnabled();
+    await expect(page.locator('.id-sheet-caption')).toHaveText('Vista previa · hoja Carta · cédula tamaño real (8,56 × 5,4 cm)');
+    await expect(page.locator('.id-download-hint')).toContainText('Tamaño real');
+    const out = await download(page, () => button.click());
+    expect(out.name).toMatch(/^copia-cedula_\d{4}-\d{2}-\d{2}\.pdf$/);
+    const doc = await expectCleanPdf(out.bytes);
+    expect(doc.getPageCount()).toBe(1);
+    const { width, height } = doc.getPage(0).getSize();
+    expect([Math.round(width), Math.round(height)]).toEqual([612, 792]);
+
+    const sheet = await measureSheet(doc, 215.9);
+    expect(sheet.pixels).toEqual({ width: 2550, height: 3300 }); // 300 DPI
+    expect(sheet.faces).toHaveLength(2);
+    for (const f of sheet.faces) {
+      // Medida real de la cédula: 85,6 × 54 mm (con medio milímetro de tolerancia).
+      expect(Math.abs(f.width - 85.6)).toBeLessThan(0.5);
+      expect(Math.abs(f.height - 54)).toBeLessThan(0.5);
+      // Centrada a lo ancho.
+      expect(Math.abs(f.left - f.right)).toBeLessThan(0.5);
+    }
+    // Centradas a lo alto y con buen espacio entre ellas.
+    expect(Math.abs(sheet.faces[0].top - sheet.faces[1].bottom)).toBeLessThan(0.5);
+    const gap = sheet.faces[1].top - (sheet.faces[0].top + sheet.faces[0].height);
+    expect(gap).toBeGreaterThan(12);
+    expect(gap).toBeLessThan(25);
+  });
+
+  test('Hoja: Oficio con la cédula al doble', async ({ page }) => {
+    await openTool(page, 'id-copy');
+    await loadBothFaces(page);
+    await page.getByRole('radio', { name: 'Oficio' }).click();
+    await page.getByRole('radio', { name: 'El doble' }).click();
+    await expect(page.locator('.id-sheet-caption')).toHaveText('Vista previa · hoja Oficio · cédula el doble (17,12 × 10,8 cm)');
+    const out = await download(page, () => page.getByRole('button', { name: 'Descargar PDF' }).click());
+    const doc = await expectCleanPdf(out.bytes);
+    const { width, height } = doc.getPage(0).getSize();
+    expect([Math.round(width), Math.round(height)]).toEqual([612, 936]);
+    const sheet = await measureSheet(doc, 215.9);
+    expect(sheet.faces).toHaveLength(2);
+    for (const f of sheet.faces) {
+      expect(Math.abs(f.width - 171.2)).toBeLessThan(0.6);
+      expect(Math.abs(f.height - 108)).toBeLessThan(0.6);
+    }
   });
 });

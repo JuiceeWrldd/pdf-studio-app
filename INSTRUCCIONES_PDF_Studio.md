@@ -510,7 +510,12 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
   - La cámara en vivo pasó a `src/lib/camera.ts`, compartida con Escanear con cámara.
   - Fotos de prueba de un documento inventado ("DOCUMENTO DE PRUEBA"): `scripts/make-id-test-photos.mjs`. Pruebas en `tests/id-copy.spec.ts`: destacada en el inicio, bordes encontrados y ajuste manual, cámara simulada (frente → reverso → se apaga), HEIC dañada.
   - Encontrado y corregido con las pruebas: si el frente aún se estaba preparando al tomar el reverso, la cámara volvía a pedir el frente.
-- ⏳ Parte 2: la hoja. ⏳ Parte 3: marca de agua. ⏳ Parte 4: más documentos y uso con el dedo.
+- ✅ **Parte 2, la hoja (23/11/2026).** Papel Carta (215,9 × 279,4 mm), Oficio (215,9 × 330,2 mm, 8,5 × 13 pulgadas, el de Colombia) o A4; cédula a tamaño real (85,6 × 54 mm, norma ISO/IEC 7810 ID-1), "Más grande" (1,5×) o "El doble" (2×).
+  - `src/tools/id-copy/sheet.ts`: `layoutSheet` ubica las caras en mm (cada documento en una columna, frente arriba y reverso abajo, centrado en la hoja; espacio entre caras de 12 mm o 30 % del alto, el que sea mayor; margen mínimo de 12 mm; si no cabe, achica y lo avisa). Ya contempla varios documentos (dos columnas) para la parte 4. `drawSheet` dibuja la misma hoja para la vista previa (con las miniaturas) y para el PDF (con cada cara procesada a buena resolución), así lo que se ve es lo que se descarga.
+  - Cada cara se ajusta a la medida exacta de la tarjeta (no a la proporción estimada de la foto), con las esquinas redondeadas (radio 3,18 mm, como la tarjeta real: así no se ve la mesa en las esquinas) y una línea gris fina para recortar. Una cara vertical (más alta que ancha) se pone vertical.
+  - El PDF lleva una sola imagen JPEG de la hoja completa a 300 DPI (Carta: 2550 × 3300 px), sin metadatos. Nombre: `copia-cedula_aaaa-mm-dd.pdf`. Se recuerda imprimir a "Tamaño real" o "100 %".
+  - Pruebas: extraen la imagen del PDF y miden cada cara en mm: 85,6 × 54 con menos de 0,5 mm de diferencia, centradas a lo ancho y a lo alto, con 12 a 25 mm entre ellas; y Oficio al doble (171,2 × 108 mm).
+- ⏳ Parte 3: marca de agua. ⏳ Parte 4: más documentos y uso con el dedo.
 
 ### 12.2 Encadenar herramientas
 - Junto al botón de descargar de cada herramienta, un botón **"Usar en otra herramienta"** que abre la lista de herramientas compatibles y pasa el resultado **en memoria**, sin descargarlo ni volver a cargarlo.

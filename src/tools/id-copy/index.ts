@@ -1,26 +1,39 @@
 // Copia de cédula: foto del frente y del reverso (cámara o archivo, también
-// HEIC), cada una recortada con 4 esquinas y corrección de perspectiva, para
-// armar una hoja lista para imprimir.
+// HEIC), cada una recortada con 4 esquinas y corrección de perspectiva, en una
+// hoja lista para imprimir (Carta, Oficio o A4), a tamaño real o más grande.
+// La hoja se genera como una sola imagen dentro del PDF.
 //
 // Las fotos solo existen en la memoria del navegador y se borran al salir; la
 // cámara se apaga al terminar o al salir de la herramienta.
 
 import { liveCameraSupported } from '../../lib/camera';
 import { friendlyMessage } from '../../lib/errors';
-import { decodableBlob, IMAGE_EXTENSIONS, IMAGE_MIME_TYPES, isHeic } from '../../lib/images';
+import { downloadBytes, formatSize } from '../../lib/download';
+import { canvasToBlob, decodableBlob, decodeImage, IMAGE_EXTENSIONS, IMAGE_MIME_TYPES, isHeic } from '../../lib/images';
+import { PDFDocument } from 'pdf-lib';
+import { savePdf } from '../../lib/pdf';
 import {
   loadScanPhoto,
   paintPixels,
   paintThumbnail,
   releasePhoto,
+  renderFull,
   renderPreview,
   type ScanPhoto,
 } from '../../lib/scan';
+import { segmented } from '../../ui/controls';
 import { h, icon, notice } from '../../ui/dom';
 import { icons } from '../../ui/icons';
 import { createProgress } from '../../ui/progress';
+import { createTaskRunner } from '../../ui/task';
 import { createPhotoEditor } from '../scan-enhance/photo-editor';
 import { createCameraPanel } from './camera-panel';
+import { cardSizeText, drawSheet, layoutSheet, PAPERS, SIZES, type PaperId, type SheetLayout, type SizeId, type Slot } from './sheet';
+
+/** Resolución de la hoja en el PDF: 300 puntos por pulgada, como una fotocopia buena. */
+const SHEET_DPI = 300;
+/** Ancho máximo de la vista previa de la hoja, en píxeles de pantalla. */
+const PREVIEW_WIDTH = 460;
 
 /** Tipos de documento: por ahora la cédula, con sus dos caras. */
 interface DocumentKind {
@@ -46,6 +59,17 @@ interface Face {
   chooseLabel: HTMLElement;
   adjustButton: HTMLButtonElement;
   removeButton: HTMLButtonElement;
+}
+
+/** ¿La cara quedó vertical (más alta que ancha) después de recortarla y girarla? */
+function isPortrait(photo: ScanPhoto): boolean {
+  return photo.thumbnail.height > photo.thumbnail.width * 1.05;
+}
+
+function today(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 /** ¿Las esquinas son las de la foto completa? (no se encontraron los bordes) */
@@ -216,6 +240,7 @@ export function mountIdCopy(root: HTMLElement): () => void {
         ),
       );
     }
+    schedulePreview();
   }
 
   function paintAll(): void {
@@ -310,6 +335,115 @@ export function mountIdCopy(root: HTMLElement): () => void {
     }
   }
 
+  // --- La hoja ---
+  let paper: PaperId = 'carta';
+  let size: SizeId = 'real';
+  const paperControl = segmented<PaperId>('Tamaño de la hoja',
+    (Object.keys(PAPERS) as PaperId[]).map((value) => ({ value, label: PAPERS[value].label })),
+    paper, (value) => { paper = value; schedulePreview(); });
+  const sizeControl = segmented<SizeId>('Tamaño de la cédula',
+    (Object.keys(SIZES) as SizeId[]).map((value) => ({ value, label: SIZES[value].label })),
+    size, (value) => { size = value; schedulePreview(); });
+  const sizeHint = h('p', { class: 'hint' });
+  const sheetCanvas = h('canvas', { class: 'id-sheet-canvas', attrs: { role: 'img' } });
+  const sheetCaption = h('figcaption', { class: 'id-sheet-caption' });
+  const downloadButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
+    icon(icons.download), 'Descargar PDF');
+  const downloadHint = h('p', { class: 'hint id-download-hint' });
+  const sheetPanel = h('section', { class: 'panel id-sheet' },
+    h('h2', { class: 'panel-title', text: 'La hoja' }),
+    h('div', { class: 'options-grid' }, paperControl.element, sizeControl.element),
+    sizeHint,
+    h('figure', { class: 'id-sheet-preview' }, h('div', { class: 'id-sheet-paper' }, sheetCanvas), sheetCaption),
+    h('div', { class: 'actions' }, downloadButton),
+    downloadHint,
+  );
+  const run = createTaskRunner(messages, progress, () => [downloadButton]);
+
+  /** Ubicación de las caras con las opciones actuales. */
+  function currentLayout(): SheetLayout {
+    return layoutSheet(paper, [{ portrait: faces.map((f) => !!f.photo && isPortrait(f.photo)) }], SIZES[size].scale);
+  }
+
+  const faceOf = (slot: Slot) => faces[slot.face];
+  const missingText = (slot: Slot) => `Falta el ${faceOf(slot).label.toLowerCase()}`;
+
+  let previewTimer = 0;
+  function schedulePreview(): void {
+    window.clearTimeout(previewTimer);
+    previewTimer = window.setTimeout(paintPreview, 60);
+  }
+
+  /** Vista previa: la misma hoja, con las miniaturas de cada cara. */
+  function paintPreview(): void {
+    if (closed) return;
+    const layout = currentLayout();
+    const page = PAPERS[paper];
+    const density = Math.min(window.devicePixelRatio || 1, 2);
+    const cssWidth = PREVIEW_WIDTH;
+    const pxPerMm = (cssWidth * density) / page.width;
+    sheetCanvas.width = Math.round(page.width * pxPerMm);
+    sheetCanvas.height = Math.round(page.height * pxPerMm);
+    sheetCanvas.style.aspectRatio = `${page.width} / ${page.height}`;
+    drawSheet(sheetCanvas.getContext('2d')!, pxPerMm, layout, (slot) => faceOf(slot).photo?.thumbnail ?? null, missingText);
+
+    const sizeLabel = layout.reduced
+      ? `achicada a ${cardSizeText(layout.scale)} para que quepa`
+      : `${SIZES[size].label.toLowerCase()} (${cardSizeText(layout.scale)})`;
+    sheetCaption.textContent = `Vista previa · hoja ${page.label} · cédula ${sizeLabel}`;
+    sheetCanvas.setAttribute('aria-label', `Vista previa de la hoja ${page.label} con el frente arriba y el reverso abajo`);
+    sizeHint.textContent = size === 'real'
+      ? 'Tamaño real: la copia mide lo mismo que la cédula (8,56 × 5,4 cm), como piden en la mayoría de trámites.'
+      : 'Más grande: se lee mejor, pero algunos trámites piden la copia a tamaño real.';
+
+    const missing = faces.filter((f) => !f.photo);
+    downloadButton.disabled = missing.length > 0;
+    downloadHint.textContent = missing.length > 0
+      ? `Para descargar, falta la foto del ${missing.map((f) => f.label.toLowerCase()).join(' y del ')}.`
+      : 'Al imprimir, elige "Tamaño real" o "100 %" (no "Ajustar a la página") para que la cédula salga de su medida.';
+  }
+
+  downloadButton.addEventListener('click', () =>
+    void run('Preparando la hoja', async (report) => {
+      const layout = currentLayout();
+      const page = PAPERS[layout.paper];
+      // Cada cara se procesa a buena resolución (la vista previa usa copias chicas).
+      const images = new Map<Face, ImageBitmap>();
+      try {
+        for (let i = 0; i < faces.length; i++) {
+          const result = await renderFull(faces[i].photo!);
+          images.set(faces[i], await decodeImage(result.blob));
+          report(((i + 1) / faces.length) * 0.6);
+        }
+        // La hoja completa es una sola imagen de 300 DPI.
+        const pxPerMm = SHEET_DPI / 25.4;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(page.width * pxPerMm);
+        canvas.height = Math.round(page.height * pxPerMm);
+        let jpeg: Blob;
+        try {
+          drawSheet(canvas.getContext('2d')!, pxPerMm, layout, (slot) => images.get(faceOf(slot)) ?? null, missingText);
+          jpeg = await canvasToBlob(canvas, 'image/jpeg', 0.92);
+        } finally {
+          canvas.width = canvas.height = 0;
+        }
+        report(0.8);
+        const doc = await PDFDocument.create();
+        const image = await doc.embedJpg(new Uint8Array(await jpeg.arrayBuffer()));
+        const points = (mm: number) => (mm * 72) / 25.4;
+        const pdfPage = doc.addPage([points(page.width), points(page.height)]);
+        pdfPage.drawImage(image, { x: 0, y: 0, width: points(page.width), height: points(page.height) });
+        const bytes = await savePdf(doc);
+        report(1);
+        const name = `copia-cedula_${today()}.pdf`;
+        downloadBytes(bytes, name);
+        return `Listo: se descargó "${name}" (${formatSize(bytes.length)}), hoja ${page.label}. Imprímela a "Tamaño real" o "100 %".`;
+      } finally {
+        for (const bitmap of images.values()) bitmap.close();
+      }
+    }),
+  );
+
   root.append(
     messages,
     h('section', { class: 'panel id-capture' },
@@ -320,6 +454,7 @@ export function mountIdCopy(root: HTMLElement): () => void {
     ),
     camera.element,
     editorBox,
+    sheetPanel,
     progress.element,
     fileInput,
     systemCamera,
@@ -329,6 +464,8 @@ export function mountIdCopy(root: HTMLElement): () => void {
 
   return () => {
     closed = true;
+    window.clearTimeout(previewTimer);
+    sheetCanvas.width = sheetCanvas.height = 0;
     camera.destroy();
     editor.show(null);
     for (const face of faces) {

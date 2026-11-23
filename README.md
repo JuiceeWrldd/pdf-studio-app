@@ -146,7 +146,7 @@ El primero mide la primera visita (sin nada guardado) en la dirección indicada;
 | Organizar | Comparar PDF (lado a lado, diferencias de texto resaltadas) | Lista |
 | Optimizar | Comprimir PDF (ligera, recomendada, máxima) | Lista |
 | Optimizar | Reparar PDF | Lista |
-| Convertir | **Copia de cédula** (destacada en el inicio): frente y reverso con la cámara o desde archivo, bordes encontrados solos | En construcción (versión 1.1, parte 1 de 4) |
+| Convertir | **Copia de cédula** (destacada en el inicio): frente y reverso con la cámara o desde archivo, en una hoja Carta, Oficio o A4 a tamaño real | En construcción (versión 1.1, parte 2 de 4) |
 | Convertir | Imágenes a PDF (JPG, PNG, WEBP, HEIC), con "Mejorar foto" | Lista |
 | Convertir | PDF a imágenes (JPG o PNG; 72, 150 o 300 DPI) | Lista |
 | Convertir | Escanear con cámara | Lista |
@@ -174,8 +174,12 @@ Está destacada arriba de todo en la pantalla de inicio.
 1. Para cada cara (**Frente** y **Reverso**) toca **Tomar foto** o **Elegir archivo** (JPG, PNG, WEBP o HEIC del iPhone). En el computador también puedes soltar la foto sobre la cara.
 2. Con la cámara, un recuadro con la forma de la cédula ayuda a encuadrarla. Después del frente, la cámara pasa sola al reverso y se apaga al terminar.
 3. Los bordes del documento se buscan solos. Revisa las 4 esquinas en "Ajustar"; con el dedo aparece una lupa para ubicarlas bien.
+4. En **La hoja** elige el papel (Carta, Oficio o A4) y el tamaño: **Tamaño real** (8,56 × 5,4 cm, como la cédula; es el que piden casi todos los trámites), **Más grande** o **El doble**. La vista previa muestra la hoja tal como se va a descargar: el frente arriba y el reverso abajo, centrados.
+5. **Descargar PDF.** Al imprimir, elige "Tamaño real" o "100 %" (no "Ajustar a la página"); si no, la impresora la agranda o la achica.
 
-Próximamente: armar la hoja Carta, Oficio o A4 a tamaño real, la marca de agua para el trámite y más documentos en la misma hoja.
+La hoja se guarda como una sola imagen de 300 DPI dentro del PDF. Las esquinas de cada cara se redondean como las de la tarjeta, con una línea fina alrededor para recortarla.
+
+Próximamente: la marca de agua para el trámite y más documentos en la misma hoja.
 
 ## Cómo usar Editar PDF
 
