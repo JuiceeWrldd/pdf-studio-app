@@ -11,7 +11,7 @@
 
 import { PDFDocument } from 'pdf-lib';
 import { liveCameraSupported } from '../../lib/camera';
-import { downloadBytes, formatSize } from '../../lib/download';
+import { formatSize } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
 import { canvasToBlob, decodableBlob, decodeImage, IMAGE_EXTENSIONS, IMAGE_MIME_TYPES, isHeic } from '../../lib/images';
 import { savePdf } from '../../lib/pdf';
@@ -44,6 +44,7 @@ import {
   type SizeId,
   type Slot,
 } from './sheet';
+import { chainButton, deliver } from '../../ui/chain';
 
 /** Resolución de la hoja en el PDF: 300 puntos por pulgada, como una fotocopia buena. */
 const SHEET_DPI = 300;
@@ -514,7 +515,7 @@ export function mountIdCopy(root: HTMLElement): () => void {
     watermarkBox,
     sheetFigure,
     sheetTip,
-    h('div', { class: 'actions' }, downloadButton),
+    h('div', { class: 'actions' }, downloadButton, chainButton(downloadButton)),
     downloadHint,
   );
   const run = createTaskRunner(messages, progress, () => [downloadButton]);
@@ -623,7 +624,7 @@ export function mountIdCopy(root: HTMLElement): () => void {
         pdfPage.drawImage(image, { x: 0, y: 0, width: points(page.width), height: points(page.height) });
         const bytes = await savePdf(doc);
         report(1);
-        downloadBytes(bytes, name);
+        deliver(bytes, name);
         return `Listo: se descargó "${name}" (${formatSize(bytes.length)}), hoja ${page.label}. Imprímela a "Tamaño real" o "100 %".`;
       } finally {
         for (const bitmap of images.values()) bitmap.close();

@@ -29,27 +29,33 @@ function makeButton(onClick: () => void): HTMLButtonElement {
 }
 
 /** Copia el estado deshabilitado/oculto del botón principal. */
-function mirror(button: HTMLButtonElement, main: HTMLButtonElement): void {
+function mirror(button: HTMLButtonElement, main: HTMLButtonElement, available: () => boolean): void {
   const sync = () => {
     button.disabled = main.disabled;
-    button.hidden = main.hidden;
+    button.hidden = main.hidden || !available();
   };
   sync();
   new MutationObserver(sync).observe(main, { attributes: true, attributeFilter: ['disabled', 'hidden'] });
+  button.addEventListener('chain-sync', sync);
 }
 
 /**
  * Para herramientas que generan el resultado al presionar su botón principal
  * (y lo descargan con `deliver`): hace lo mismo, pero pasa el resultado.
  */
-export function chainButton(main: HTMLButtonElement): HTMLButtonElement {
+export function chainButton(main: HTMLButtonElement, available: () => boolean = () => true): HTMLButtonElement {
   const button = makeButton(() => {
     armChain();
     main.click();
     disarmIfIdle();
   });
-  mirror(button, main);
+  mirror(button, main, available);
   return button;
+}
+
+/** Vuelve a revisar si el botón de encadenar debe verse (después de cambiar una opción). */
+export function refreshChainButton(button: HTMLButtonElement): void {
+  button.dispatchEvent(new Event('chain-sync'));
 }
 
 /** Para herramientas que ya tienen el resultado listo en memoria (Comprimir, Reparar). */

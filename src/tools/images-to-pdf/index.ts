@@ -1,6 +1,6 @@
 // Imágenes a PDF: convierte fotos (JPG, PNG, WEBP, HEIC) en un solo PDF.
 
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
 import { IMAGE_EXTENSIONS, IMAGE_MIME_TYPES, loadImageFile, type LoadedImage } from '../../lib/images';
 import { savePdf } from '../../lib/pdf';
@@ -13,6 +13,7 @@ import { makeSortable, moveItem } from '../../ui/sortable';
 import { createTaskRunner } from '../../ui/task';
 import { openEnhanceDialog } from '../scan-enhance/enhance-dialog';
 import { buildImagesPdf, createPdfOptions } from './pdf-builder';
+import { chainButton, deliver } from '../../ui/chain';
 
 /** Foto mejorada: el editor con sus ajustes y lo que había antes, para poder volver atrás. */
 interface Enhanced {
@@ -36,7 +37,7 @@ export function mountImagesToPdf(root: HTMLElement): () => void {
   const createButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
     icon(icons.download), 'Crear PDF');
   const results = h('div', { class: 'results' },
-    summary, hint, list, options.element, h('div', { class: 'actions' }, createButton));
+    summary, hint, list, options.element, h('div', { class: 'actions' }, createButton, chainButton(createButton)));
 
   const dropzone = createDropzone({
     extensions: IMAGE_EXTENSIONS,
@@ -194,7 +195,7 @@ export function mountImagesToPdf(root: HTMLElement): () => void {
       const bytes = await savePdf(doc);
       report(1);
       const name = outputName(order[0].name, 'imagenes', 'pdf');
-      downloadBytes(bytes, name);
+      deliver(bytes, name);
       return `Listo: se descargó "${name}" con ${order.length} ${order.length === 1 ? 'página' : 'páginas'} (${formatSize(bytes.length)}).`;
     }),
   );

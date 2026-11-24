@@ -192,7 +192,8 @@ Junto al botón de descargar hay un botón **Usar en otra herramienta**. Abre un
 - El nombre conserva el original con lo que hizo cada paso: `contrato_unido_organizado_datos-tapados_protegido.pdf`.
 - El archivo pasa solo en la memoria de la página: no se guarda en el navegador. Se suelta al volver al inicio, al presionar "Empezar de nuevo" o al cerrar la ventana sin elegir.
 - Proteger PDF es el final del camino: un PDF con contraseña no se pasa a otra herramienta.
-- Por ahora funciona en las herramientas que convierten un PDF en otro PDF. Faltan las de fotos y escaneos, y las que dan varios archivos (Separar, PDF a imágenes).
+- Funciona en las herramientas que dan un PDF, incluidas Escanear con cámara, Mejorar fotos (al guardar como PDF), Imágenes a PDF y Copia de cédula. Por ejemplo: Escanear con cámara → Tapar datos → Proteger PDF.
+- Falta: las que dan varios archivos o imágenes (Separar, PDF a imágenes, Mejorar fotos guardando imágenes).
 
 ## Cómo usar Editar PDF
 

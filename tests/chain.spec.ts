@@ -2,7 +2,7 @@
 // resultado en memoria a la siguiente, sin descargarlo ni volver a cargarlo.
 
 import type { Page } from '@playwright/test';
-import { download, dragOnPage, expect, expectCleanPdf, mainButton, openTool, pdfText, test, upload } from './helpers';
+import { download, dragOnPage, expect, expectCleanPdf, mainButton, openTool, pdfText, test, testFile, upload } from './helpers';
 
 const chain = (page: Page) => page.getByRole('button', { name: 'Usar en otra herramienta' });
 const dialog = (page: Page) => page.locator('dialog.chain-dialog');
@@ -155,5 +155,74 @@ test.describe('Encadenar herramientas', () => {
     expect(stored.databases).toBe(0);
     expect(stored.cookies).toBe('');
     expect(stored.cached.filter((url) => /prueba_|unido|blob:/.test(url))).toEqual([]);
+  });
+});
+
+test.describe('Encadenar desde fotos y escaneos', () => {
+  test('Escanear con cámara → Tapar datos', async ({ page }) => {
+    const downloads = countDownloads(page);
+    await openTool(page, 'camera-scan');
+    await page.getByRole('button', { name: 'Abrir la cámara' }).click();
+    const shutter = page.locator('.camera-shutter');
+    await expect(shutter).toBeEnabled({ timeout: 30_000 });
+    await shutter.click();
+    await page.getByRole('button', { name: 'Listo' }).click();
+    await expect(page.locator('.scan-card')).toHaveCount(1, { timeout: 30_000 });
+    await chain(page).click();
+    await expect(dialog(page)).toContainText(/escaneo_\d{4}-\d{2}-\d{2}\.pdf/);
+    await expect(dialog(page).locator('.chain-steps')).toHaveText('Escaneado');
+    await passTo(page, 'Tapar datos');
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/Escaneado.*Ahora: Tapar datos/);
+    await expect(page.locator('.editor-page canvas').first()).toBeVisible();
+    // La cámara quedó apagada al salir de la herramienta.
+    expect(await page.evaluate(() => [...document.querySelectorAll('video')].every((v) => !v.srcObject))).toBe(true);
+    expect(downloads.count).toBe(0);
+  });
+
+  test('Mejorar fotos: el botón aparece solo al guardar como PDF', async ({ page }) => {
+    await openTool(page, 'scan-enhance');
+    await upload(page, ['foto_documento_inclinada.jpg']);
+    await expect(page.locator('.scan-card')).toHaveCount(1, { timeout: 30_000 });
+    await expect(chain(page)).toBeVisible();
+    await page.getByRole('radio', { name: 'Imágenes (JPG o PNG)' }).click();
+    await expect(chain(page)).toBeHidden();
+    await page.getByRole('radio', { name: 'Un PDF' }).click();
+    await chain(page).click();
+    await passTo(page, 'Numerar páginas');
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/Fotos mejoradas.*Ahora: Numerar páginas/);
+    const out = await download(page, () => mainButton(page).click());
+    expect(out.name).toMatch(/_numerado\.pdf$/);
+    expect((await expectCleanPdf(out.bytes)).getPageCount()).toBe(1);
+  });
+
+  test('Imágenes a PDF → Marca de agua', async ({ page }) => {
+    await openTool(page, 'images-to-pdf');
+    await upload(page, ['foto_horizontal.jpg', 'imagen_transparente.png']);
+    await expect(page.locator('.image-card, .file-card')).toHaveCount(2);
+    await chain(page).click();
+    await passTo(page, 'Marca de agua');
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/Fotos en PDF.*Ahora: Marca de agua/);
+    await expect(page.locator('.results .summary').first()).toContainText('foto_horizontal_imagenes.pdf · 2 páginas');
+  });
+
+  test('Copia de cédula → Proteger PDF', async ({ page }) => {
+    const downloads = countDownloads(page);
+    await openTool(page, 'id-copy');
+    for (const [index, side] of [[0, 'frente'], [1, 'reverso']] as const) {
+      const face = page.locator('.id-face').nth(index);
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), face.getByRole('button', { name: /Elegir/ }).click()]);
+      await chooser.setFiles(testFile(`cedula-prueba_${side}.jpg`));
+      await expect(face).toHaveClass(/is-ready/, { timeout: 30_000 });
+    }
+    await chain(page).click();
+    await expect(dialog(page)).toContainText(/copia-cedula_\d{4}-\d{2}-\d{2}\.pdf/);
+    await passTo(page, 'Proteger PDF');
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/Copia de cédula.*Ahora: Proteger PDF/);
+    const fields = page.locator('input[type=password]');
+    await fields.nth(0).fill('Clave-de-prueba-2026');
+    await fields.nth(1).fill('Clave-de-prueba-2026');
+    const out = await download(page, () => page.getByRole('button', { name: 'Proteger PDF' }).click());
+    expect(out.name).toMatch(/^copia-cedula_\d{4}-\d{2}-\d{2}_protegido\.pdf$/);
+    expect(downloads.count).toBe(1);
   });
 });

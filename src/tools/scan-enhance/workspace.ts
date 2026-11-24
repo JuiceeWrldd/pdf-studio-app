@@ -2,7 +2,7 @@
 // editor de la foto elegida y salida como PDF o como imágenes. La comparten
 // "Mejorar fotos de documentos" y "Escanear con cámara".
 
-import { baseName, downloadBlob, downloadBytes, downloadZip, formatSize } from '../../lib/download';
+import { baseName, downloadBlob, downloadZip, formatSize } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
 import { decodableBlob, type LoadedImage } from '../../lib/images';
 import { savePdf } from '../../lib/pdf';
@@ -24,6 +24,7 @@ import { makeSortable, moveItem } from '../../ui/sortable';
 import { createTaskRunner } from '../../ui/task';
 import { buildImagesPdf, createPdfOptions } from '../images-to-pdf/pdf-builder';
 import { createPhotoEditor } from './photo-editor';
+import { chainButton, deliver, refreshChainButton } from '../../ui/chain';
 
 type Output = 'pdf' | 'images';
 
@@ -90,6 +91,8 @@ export function createScanWorkspace(options: ScanWorkspaceOptions): ScanWorkspac
   const saveButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } }, icon(icons.download));
   const saveLabel = h('span');
   saveButton.append(saveLabel);
+  // "Usar en otra herramienta" solo cuando se guarda como PDF (las imágenes sueltas, más adelante).
+  const chainSave = chainButton(saveButton, () => output.value === 'pdf');
 
   const outputPanel = h('section', { class: 'panel' },
     h('h2', { class: 'panel-title', text: 'Guardar' }),
@@ -104,7 +107,7 @@ export function createScanWorkspace(options: ScanWorkspaceOptions): ScanWorkspac
     editor.element,
     outputPanel,
     pdfOptions.element,
-    h('div', { class: 'actions' }, ...(options.extraActions ?? []), saveButton),
+    h('div', { class: 'actions' }, ...(options.extraActions ?? []), saveButton, chainSave),
   );
 
   const stopSorting = makeSortable(strip, (from, to) => {
@@ -118,6 +121,7 @@ export function createScanWorkspace(options: ScanWorkspaceOptions): ScanWorkspac
     pdfOptions.element.hidden = !pdf;
     imagesHint.hidden = pdf;
     saveLabel.textContent = pdf ? 'Crear PDF' : photos.length === 1 ? 'Descargar imagen' : 'Descargar imágenes';
+    refreshChainButton(chainSave);
   }
 
   function card(photo: ScanPhoto): HTMLElement {
@@ -272,7 +276,7 @@ export function createScanWorkspace(options: ScanWorkspaceOptions): ScanWorkspac
         const bytes = await savePdf(doc);
         report(1);
         const name = `${base}.pdf`;
-        downloadBytes(bytes, name);
+        deliver(bytes, name);
         return `Listo: se descargó "${name}" con ${order.length} ${order.length === 1 ? 'página' : 'páginas'} (${formatSize(bytes.length)}).`;
       }
 
