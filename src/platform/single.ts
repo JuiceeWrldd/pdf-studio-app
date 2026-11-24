@@ -62,6 +62,11 @@ export function pdfjsResourceOptions(): Record<string, unknown> {
   };
 }
 
+/** La versión de un solo archivo no se instala, así que no recibe del menú Compartir. */
+export async function takeSharedFiles(): Promise<File[]> {
+  return [];
+}
+
 export function registerServiceWorker(): void {
   // Un archivo abierto con doble clic no puede tener service worker (ni lo necesita).
 }

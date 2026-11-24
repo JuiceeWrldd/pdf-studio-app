@@ -7,6 +7,12 @@
 // service worker ni siquiera los ve. Cualquier petición que no esté en la lista
 // se deja pasar sin tocarla y sin guardarla.
 //
+// Recibir desde el menú Compartir del celular (share_target del manifest): el
+// sistema envía los archivos a ./recibir-archivo. Se guardan SOLO en una
+// variable de este service worker (memoria), nunca en la caché; la app los
+// pide en cuanto se abre (mensaje 'pedir-compartidos') y aquí se sueltan al
+// entregarlos.
+//
 // Se guarda en dos partes, para que la primera visita sea rápida (sobre todo
 // en el celular):
 //   1. Al instalarse: lo esencial para abrir la app (CORE).
@@ -29,6 +35,11 @@ const toUrl = (file) => new URL(file, scope).href;
 const urls = new Set(FILES.map(toUrl));
 const indexUrl = toUrl('./');
 const coreUrls = [indexUrl, ...CORE.map(toUrl)];
+const shareUrl = toUrl('./recibir-archivo');
+
+/** Archivos recibidos del menú Compartir, esperando a que la app los pida. */
+let shared = null;
+let sharedTimer;
 // Primero el código (para poder abrir cualquier herramienta) y después lo más pesado.
 const restUrls = [...urls]
   .filter((url) => !coreUrls.includes(url))
@@ -93,13 +104,42 @@ async function saveRest() {
 }
 
 self.addEventListener('message', (event) => {
+  if (event.data?.type === 'pedir-compartidos') {
+    // Se entregan una sola vez y se sueltan.
+    const files = shared ?? [];
+    shared = null;
+    clearTimeout(sharedTimer);
+    event.ports[0]?.postMessage({ type: 'compartidos', files });
+    return;
+  }
   if (event.data?.type !== 'guardar-resto') return;
   saving ??= saveRest().finally(() => (saving = undefined));
   event.waitUntil(saving);
 });
 
+/** Recibe lo que llega del menú Compartir y abre la app en #/recibir. */
+async function receiveShared(request) {
+  try {
+    const data = await request.formData();
+    shared = data.getAll('archivos').filter((value) => typeof value !== 'string');
+  } catch {
+    shared = [];
+  }
+  // Si la app no los pide en un minuto, se sueltan igual.
+  clearTimeout(sharedTimer);
+  sharedTimer = setTimeout(() => (shared = null), 60_000);
+  return Response.redirect(toUrl('./#/recibir'), 303);
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
+  if (request.method === 'POST') {
+    const target = new URL(request.url);
+    target.hash = '';
+    target.search = '';
+    if (target.href === shareUrl) event.respondWith(receiveShared(request));
+    return;
+  }
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   url.hash = '';

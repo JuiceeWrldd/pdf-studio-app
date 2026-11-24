@@ -135,6 +135,24 @@ function renderTool(tool: Tool, incoming?: Handoff): void {
   void load();
 }
 
+/** Archivos que llegan desde el menú Compartir del celular (ver src/ui/receive.ts). */
+function renderReceive(): void {
+  document.title = 'Archivos recibidos · PDF Studio';
+  const body = h('div', { class: 'tool-body' });
+  main.append(
+    h('div', { class: 'tool-header' }, h('a', { class: 'btn btn-ghost', attrs: { href: '#/' } }, icon(icons.back), 'Volver')),
+    body,
+  );
+  const current = navigation;
+  import('./ui/receive')
+    .then((module) => {
+      if (current === navigation) cleanup = module.mountReceive(body);
+    })
+    .catch(() => {
+      if (current === navigation) body.append(notice('error', 'No se pudo abrir esta pantalla. Recarga la página (tecla F5).'));
+    });
+}
+
 function route(): void {
   navigation++;
   cleanup?.();
@@ -148,6 +166,8 @@ function route(): void {
   beginTool(tool?.id ?? '');
   if (tool) {
     renderTool(tool, incoming);
+  } else if (id === 'recibir') {
+    renderReceive();
   } else {
     document.title = 'PDF Studio · herramientas PDF privadas';
     renderHome(main);

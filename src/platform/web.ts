@@ -42,6 +42,30 @@ export function pdfjsResourceOptions(): Record<string, unknown> {
 }
 
 /**
+ * Archivos que llegaron desde el menú Compartir del celular (share_target):
+ * el service worker los tiene solo en memoria y los entrega una vez. Devuelve
+ * una lista vacía si no hay ninguno (por ejemplo, si el celular cerró el
+ * service worker antes de que la app los pidiera).
+ */
+export async function takeSharedFiles(): Promise<File[]> {
+  if (!('serviceWorker' in navigator)) return [];
+  const worker = navigator.serviceWorker.controller
+    ?? (await Promise.race([navigator.serviceWorker.ready, new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000))]))?.active;
+  if (!worker) return [];
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve([]), 5000);
+    channel.port1.onmessage = (event) => {
+      clearTimeout(timer);
+      channel.port1.close();
+      const files = (event.data?.files ?? []) as unknown[];
+      resolve(files.filter((file): file is File => file instanceof File));
+    };
+    worker.postMessage({ type: 'pedir-compartidos' }, [channel.port2]);
+  });
+}
+
+/**
  * Base de PWA: registra el service worker, que guarda en caché SOLO los
  * archivos de la app (nunca documentos ni datos). Solo en la versión
  * compilada; durante el desarrollo (npm run dev) no se usa.

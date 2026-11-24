@@ -6,6 +6,19 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "share_target": {
+    "action": "./recibir-archivo",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "archivos",
+          "accept": ["application/pdf", ".pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", ".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"]
+        }
+      ]
+    }
+  },
   "background_color": "#f6f7f9",
   "theme_color": "#0f766e",
   "icons": [

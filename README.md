@@ -204,6 +204,8 @@ Junto al botón de descargar hay un botón **Compartir**. Abre el menú Comparti
 - Si el navegador no puede compartir archivos, el botón no aparece: usa Descargar.
 - Si el archivo tardó en prepararse, el navegador pide un toque nuevo: aparece "Tu archivo está listo" con otro botón **Compartir**.
 
+**Recibir en PDF Studio:** con la app instalada en el celular (Android), PDF Studio aparece en el menú Compartir de otras apps (WhatsApp, Archivos, Galería…). Al elegirla, se abre la pantalla **Archivos recibidos**, que pregunta con qué herramienta abrirlos (PDF por un lado, fotos por otro). Los archivos pasan solo en memoria: no se guardan.
+
 ## Cómo usar Editar PDF
 
 - **Elegir una herramienta:** Texto, Fecha de hoy, Imagen, Rectángulo, Círculo, Línea, Flecha, Dibujar, Resaltador o Corrector. Después de colocar una imagen, fecha o forma, la app vuelve sola a "Seleccionar"; Texto, Dibujar y Resaltador quedan activas para seguir.
@@ -317,7 +319,7 @@ Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fal
   - `text-layout.ts`: cálculo de líneas de los cuadros de texto.
   - `pdf-geometry.ts`: conversión de cajas giradas a coordenadas del PDF.
 - `src/lib/`: utilidades (abrir y guardar PDF, descargas, miniaturas, fuentes, qpdf, imágenes, formularios…).
-- `src/ui/`: componentes de interfaz. `chain.ts`: botones "Usar en otra herramienta" y "Compartir", y la ventana para elegir la siguiente herramienta. `share.ts`: el menú Compartir del sistema (Web Share API).
+- `src/ui/`: componentes de interfaz. `chain.ts`: botones "Usar en otra herramienta" y "Compartir", y la ventana para elegir la siguiente herramienta. `share.ts`: el menú Compartir del sistema (Web Share API). `receive.ts`: la pantalla "Archivos recibidos" (#/recibir).
 - `src/lib/handoff.ts`: el archivo que pasa de una herramienta a otra, solo en memoria.
 - `src/platform/`: lo que cambia entre la versión normal (`web.ts`) y la de un solo archivo (`single.ts`): cómo se crean los workers y de dónde lee pdf.js sus recursos. `vite.config.ts` elige uno u otro.
 - `pwa/sw.template.js`: el service worker; al compilar se le agrega la lista de archivos de la app y cuáles son esenciales. `public/manifest.webmanifest` y `public/icons/` (creados con `npm run icons`).

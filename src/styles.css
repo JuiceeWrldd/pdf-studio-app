@@ -1815,3 +1815,10 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
   .chain-options { grid-template-columns: 1fr; }
   .chain-dialog .chain-body { padding: 12px; }
 }
+
+/* ============ Recibir desde el menú Compartir (sección 12.3) ============ */
+.receive { display: flex; flex-direction: column; gap: 12px; }
+.receive-title { margin: 0; font-size: 1.4rem; }
+.receive-body { display: flex; flex-direction: column; gap: 16px; }
+.receive-group { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.receive-list { margin: 0; padding-left: 20px; color: var(--muted); overflow-wrap: anywhere; }

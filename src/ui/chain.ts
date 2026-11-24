@@ -190,10 +190,12 @@ function trailElement(steps: string[]): HTMLElement {
 /**
  * Ventana "¿Con qué herramienta sigues?". Con varios PDF deja unirlos en uno
  * o elegir uno solo; varias imágenes pasan todas juntas. `group` es el nombre
- * base del PDF unido (por ejemplo "contrato_dividido").
+ * base del PDF unido (por ejemplo "contrato_dividido"). `stepLabel` reemplaza
+ * al paso de la herramienta abierta en el recorrido (por ejemplo, para lo que
+ * llega desde el menú Compartir del celular).
  */
-export function openChainDialog(files: PassedFile[], group = baseName(files[0].name)): void {
-  const step = findTool(currentTool())?.step ?? '';
+export function openChainDialog(files: PassedFile[], group = baseName(files[0].name), stepLabel?: string): void {
+  const step = stepLabel ?? findTool(currentTool())?.step ?? '';
   const steps = step ? [...currentTrail(), step] : currentTrail();
   const kind = kindOf(files);
   const total = files.reduce((sum, file) => sum + file.bytes.length, 0);
