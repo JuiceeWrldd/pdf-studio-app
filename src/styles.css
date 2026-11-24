@@ -1805,6 +1805,9 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
 .chain-steps li + li { margin-left: 20px; }
 .chain-steps li + li::before { content: '→'; position: absolute; left: -19px; color: var(--muted); }
 .chain-steps li.is-current { font-weight: 600; border-color: var(--primary); }
+.chain-what { display: flex; flex-direction: column; gap: 10px; }
+.chain-select { max-width: 100%; }
+.chain-dialog.is-busy .chain-option { opacity: 0.55; pointer-events: none; }
 @media (max-width: 600px) { .chain-dialog { width: 100%; } }
 @media (max-width: 560px) {
   .chain-options { grid-template-columns: 1fr; }

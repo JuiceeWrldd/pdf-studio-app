@@ -1,6 +1,6 @@
 // PDF a imágenes: guarda las páginas de un PDF como JPG o PNG.
 
-import { baseName, downloadBlob, downloadZip, formatSize, type OutputFile } from '../../lib/download';
+import { baseName, formatSize, type OutputFile } from '../../lib/download';
 import { FriendlyError } from '../../lib/errors';
 import { canvasToBlob } from '../../lib/images';
 import type { LoadedPdf } from '../../lib/pdf';
@@ -12,6 +12,7 @@ import { createPagePicker, type PagePicker } from '../../ui/page-picker';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
+import { chainButton, deliverBlob, deliverMany } from '../../ui/chain';
 
 type Format = 'jpg' | 'png';
 type Dpi = '72' | '150' | '300';
@@ -53,7 +54,7 @@ export function mountPdfToImages(root: HTMLElement): () => void {
 
   const mainButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } });
   const results = h('div', { class: 'results' },
-    fileBar, options, pickerSlot, h('div', { class: 'actions' }, mainButton));
+    fileBar, options, pickerSlot, h('div', { class: 'actions' }, mainButton, chainButton(mainButton)));
   results.hidden = true;
 
   const loader = createPdfLoader({
@@ -124,12 +125,12 @@ export function mountPdfToImages(root: HTMLElement): () => void {
         ? ` ${reduced === 1 ? 'Una página muy grande se guardó' : `${reduced} páginas muy grandes se guardaron`} con menor resolución para no agotar la memoria.`
         : '';
       if (files.length === 1) {
-        downloadBlob(files[0].data as Blob, files[0].name);
+        await deliverBlob(files[0].data as Blob, files[0].name);
         report(1);
         return `Listo: se descargó "${files[0].name}" (${formatSize((files[0].data as Blob).size)}).${note}`;
       }
       const zipName = `${base}_imagenes.zip`;
-      await downloadZip(files, zipName, (fraction) => report(0.9 + fraction * 0.1));
+      await deliverMany(files, zipName, (fraction) => report(0.9 + fraction * 0.1));
       return `Listo: se descargó "${zipName}" con ${files.length} imágenes.${note}`;
     });
   });

@@ -1,7 +1,7 @@
 // Separar PDF: extraer páginas, dividir por rangos o separar cada página.
 
 import { PDFDocument } from 'pdf-lib';
-import { baseName, downloadBytes, downloadZip, formatSize, type OutputFile } from '../../lib/download';
+import { baseName, formatSize, type OutputFile } from '../../lib/download';
 import { FriendlyError, friendlyMessage } from '../../lib/errors';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
 import { pagesToText, parseRanges, rangesToPages, type PageRange } from '../../lib/ranges';
@@ -11,6 +11,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel, type Report } from '../../ui/task';
+import { chainButton, deliver, deliverMany } from '../../ui/chain';
 
 type Mode = 'extract' | 'ranges' | 'each';
 
@@ -62,7 +63,7 @@ export function mountSplit(root: HTMLElement): () => void {
   const grid = h('div', { class: 'page-grid' });
   const mainButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } });
   const results = h('div', { class: 'results' },
-    fileBar, options, grid, h('div', { class: 'actions' }, mainButton));
+    fileBar, options, grid, h('div', { class: 'actions' }, mainButton, chainButton(mainButton)));
   results.hidden = true;
 
   const loader = createPdfLoader({
@@ -255,7 +256,7 @@ export function mountSplit(root: HTMLElement): () => void {
         const bytes = await extract(source, pages);
         report(1);
         const name = `${base}_extraido.pdf`;
-        downloadBytes(bytes, name);
+        deliver(bytes, name);
         return `Listo: se descargó "${name}" con ${pagesLabel(pages.length)} (${formatSize(bytes.length)}).`;
       }
 
@@ -266,12 +267,12 @@ export function mountSplit(root: HTMLElement): () => void {
       const files = await buildMany(source, groups, base, report);
 
       if (files.length === 1) {
-        downloadBytes(files[0].data as Uint8Array<ArrayBuffer>, files[0].name);
+        deliver(files[0].data as Uint8Array<ArrayBuffer>, files[0].name);
         report(1);
         return `Listo: se descargó "${files[0].name}".`;
       }
       const zipName = mode === 'ranges' ? `${base}_dividido.zip` : `${base}_paginas-separadas.zip`;
-      await downloadZip(files, zipName, (f) => report(0.85 + f * 0.15));
+      await deliverMany(files, zipName, (f) => report(0.85 + f * 0.15));
       return `Listo: se descargó "${zipName}" con ${files.length} archivos PDF.`;
     });
   });

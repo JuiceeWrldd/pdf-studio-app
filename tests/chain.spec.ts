@@ -179,20 +179,28 @@ test.describe('Encadenar desde fotos y escaneos', () => {
     expect(downloads.count).toBe(0);
   });
 
-  test('Mejorar fotos: el botón aparece solo al guardar como PDF', async ({ page }) => {
+  test('Mejorar fotos pasa el PDF, o las imágenes a Imágenes a PDF', async ({ page }) => {
     await openTool(page, 'scan-enhance');
     await upload(page, ['foto_documento_inclinada.jpg']);
     await expect(page.locator('.scan-card')).toHaveCount(1, { timeout: 30_000 });
-    await expect(chain(page)).toBeVisible();
-    await page.getByRole('radio', { name: 'Imágenes (JPG o PNG)' }).click();
-    await expect(chain(page)).toBeHidden();
-    await page.getByRole('radio', { name: 'Un PDF' }).click();
     await chain(page).click();
     await passTo(page, 'Numerar páginas');
     await expect(page.locator('.chain-trail-tool')).toHaveText(/Fotos mejoradas.*Ahora: Numerar páginas/);
     const out = await download(page, () => mainButton(page).click());
     expect(out.name).toMatch(/_numerado\.pdf$/);
     expect((await expectCleanPdf(out.bytes)).getPageCount()).toBe(1);
+
+    // Guardando como imágenes, pasan a las herramientas de imágenes.
+    await page.goto('/#/scan-enhance');
+    await upload(page, ['foto_documento_inclinada.jpg', 'foto_documento_sombra.jpg']);
+    await expect(page.locator('.scan-card')).toHaveCount(2, { timeout: 30_000 });
+    await page.getByRole('radio', { name: 'Imágenes (JPG o PNG)' }).click();
+    await chain(page).click();
+    await expect(dialog(page).locator('.chain-file')).toContainText('2 imágenes');
+    const offered = await dialog(page).locator('.chain-option').evaluateAll((items) => items.map((i) => i.getAttribute('data-tool')));
+    expect(offered).toEqual(['images-to-pdf']);
+    await passTo(page, 'Imágenes a PDF');
+    await expect(page.locator('.image-card, .file-card')).toHaveCount(2, { timeout: 30_000 });
   });
 
   test('Imágenes a PDF → Marca de agua', async ({ page }) => {
@@ -224,5 +232,59 @@ test.describe('Encadenar desde fotos y escaneos', () => {
     const out = await download(page, () => page.getByRole('button', { name: 'Proteger PDF' }).click());
     expect(out.name).toMatch(/^copia-cedula_\d{4}-\d{2}-\d{2}_protegido\.pdf$/);
     expect(downloads.count).toBe(1);
+  });
+});
+
+test.describe('Encadenar con varios archivos', () => {
+  async function splitEach(page: Page): Promise<void> {
+    await openTool(page, 'split');
+    await upload(page, ['prueba_5-paginas.pdf']);
+    await page.getByRole('button', { name: /Cada página por separado/ }).click();
+    await chain(page).click();
+    await expect(dialog(page).locator('.chain-file')).toContainText('5 archivos PDF');
+  }
+
+  test('Separar: los 5 unidos en un solo PDF pasan a Numerar', async ({ page }) => {
+    const downloads = countDownloads(page);
+    await splitEach(page);
+    await passTo(page, 'Numerar páginas');
+    await expect(page.locator('.results .summary').first()).toContainText('prueba_5-paginas_paginas-separadas.pdf · 5 páginas');
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/Separado.*Ahora: Numerar páginas/);
+    expect(downloads.count).toBe(0);
+  });
+
+  test('Separar: solo uno, el elegido', async ({ page }) => {
+    await splitEach(page);
+    await dialog(page).getByRole('radio', { name: 'Solo uno' }).click();
+    await dialog(page).getByLabel('Archivo que se pasa').selectOption({ index: 2 });
+    await passTo(page, 'Organizar páginas');
+    await expect(page.locator('.page-card')).toHaveCount(1);
+    await expect(page.locator('.results .summary').first()).toContainText(/prueba_5-paginas_pagina-0?3.pdf/);
+  });
+
+  test('Separar → Unir PDF los recibe por separado, para ordenarlos', async ({ page }) => {
+    await splitEach(page);
+    await passTo(page, 'Unir PDF');
+    await expect(page.locator('.file-card')).toHaveCount(5);
+    const out = await download(page, () => mainButton(page).click());
+    expect((await expectCleanPdf(out.bytes)).getPageCount()).toBe(5);
+  });
+
+  test('PDF a imágenes → Imágenes a PDF', async ({ page }) => {
+    const downloads = countDownloads(page);
+    await openTool(page, 'pdf-to-images');
+    await upload(page, ['prueba_5-paginas.pdf']);
+    await expect(mainButton(page)).toBeEnabled();
+    await chain(page).click();
+    await expect(dialog(page).locator('.chain-file')).toContainText('5 imágenes');
+    const offered = await dialog(page).locator('.chain-option').evaluateAll((items) => items.map((i) => i.getAttribute('data-tool')));
+    expect(offered.sort()).toEqual(['images-to-pdf', 'scan-enhance']);
+    await passTo(page, 'Imágenes a PDF');
+    await expect(page.locator('.image-card, .file-card')).toHaveCount(5, { timeout: 30_000 });
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/En imágenes.*Ahora: Imágenes a PDF/);
+    expect(downloads.count).toBe(0);
+    const out = await download(page, () => page.getByRole('button', { name: 'Crear PDF' }).click());
+    expect(out.name).toBe('prueba_5-paginas_pagina-01_imagenes.pdf');
+    expect((await expectCleanPdf(out.bytes)).getPageCount()).toBe(5);
   });
 });

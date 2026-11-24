@@ -70,7 +70,7 @@ export interface Tool {
    * Qué recibe de otra herramienta ("Usar en otra herramienta"): un PDF o
    * varios. Sin este campo, no aparece en la lista de herramientas a elegir.
    */
-  input?: 'pdf' | 'pdfs';
+  input?: 'pdf' | 'pdfs' | 'images';
   /** Cómo queda el archivo después de esta herramienta, para el recorrido ("Datos tapados"). */
   step?: string;
 }
@@ -133,6 +133,7 @@ export const tools: Tool[] = [
     id: 'images-to-pdf', section: 'convertir', title: 'Imágenes a PDF', icon: Images, load: () => import('./images-to-pdf').then((m) => m.mountImagesToPdf),
     description: 'Convierte fotos (JPG, PNG, HEIC) en un PDF.',
     keywords: 'fotos jpg jpeg png heic webp imagen foto celular convertir',
+    input: 'images',
     step: 'Fotos en PDF',
   },
   {
@@ -140,6 +141,7 @@ export const tools: Tool[] = [
     description: 'Guarda las páginas de un PDF como JPG o PNG.',
     keywords: 'jpg jpeg png foto imagen exportar convertir captura',
     input: 'pdf',
+    step: 'En imágenes',
   },
   {
     id: 'pdf-to-text', section: 'convertir', title: 'PDF a texto', icon: FileText, load: () => import('./pdf-to-text').then((m) => m.mountPdfToText),
@@ -157,6 +159,7 @@ export const tools: Tool[] = [
     id: 'scan-enhance', section: 'convertir', title: 'Mejorar fotos de documentos', icon: WandSparkles, load: () => import('./scan-enhance').then((m) => m.mountScanEnhance),
     description: 'Recorta, endereza y limpia fotos tipo escáner.',
     keywords: 'escaner escanear enderezar perspectiva blanco y negro limpiar foto recortar',
+    input: 'images',
     step: 'Fotos mejoradas',
   },
 

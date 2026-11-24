@@ -2,7 +2,7 @@
 // editor de la foto elegida y salida como PDF o como imágenes. La comparten
 // "Mejorar fotos de documentos" y "Escanear con cámara".
 
-import { baseName, downloadBlob, downloadZip, formatSize } from '../../lib/download';
+import { baseName, formatSize } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
 import { decodableBlob, type LoadedImage } from '../../lib/images';
 import { savePdf } from '../../lib/pdf';
@@ -24,7 +24,7 @@ import { makeSortable, moveItem } from '../../ui/sortable';
 import { createTaskRunner } from '../../ui/task';
 import { buildImagesPdf, createPdfOptions } from '../images-to-pdf/pdf-builder';
 import { createPhotoEditor } from './photo-editor';
-import { chainButton, deliver, refreshChainButton } from '../../ui/chain';
+import { chainButton, deliver, deliverBlob, deliverMany } from '../../ui/chain';
 
 type Output = 'pdf' | 'images';
 
@@ -91,8 +91,8 @@ export function createScanWorkspace(options: ScanWorkspaceOptions): ScanWorkspac
   const saveButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } }, icon(icons.download));
   const saveLabel = h('span');
   saveButton.append(saveLabel);
-  // "Usar en otra herramienta" solo cuando se guarda como PDF (las imágenes sueltas, más adelante).
-  const chainSave = chainButton(saveButton, () => output.value === 'pdf');
+  // "Usar en otra herramienta": pasa el PDF, o las imágenes (a Imágenes a PDF).
+  const chainSave = chainButton(saveButton);
 
   const outputPanel = h('section', { class: 'panel' },
     h('h2', { class: 'panel-title', text: 'Guardar' }),
@@ -121,7 +121,6 @@ export function createScanWorkspace(options: ScanWorkspaceOptions): ScanWorkspac
     pdfOptions.element.hidden = !pdf;
     imagesHint.hidden = pdf;
     saveLabel.textContent = pdf ? 'Crear PDF' : photos.length === 1 ? 'Descargar imagen' : 'Descargar imágenes';
-    refreshChainButton(chainSave);
   }
 
   function card(photo: ScanPhoto): HTMLElement {
@@ -283,12 +282,12 @@ export function createScanWorkspace(options: ScanWorkspaceOptions): ScanWorkspac
       const ext = (image: LoadedImage) => (image.type === 'image/png' ? 'png' : 'jpg');
       if (rendered.length === 1) {
         const name = `${base}.${ext(rendered[0])}`;
-        downloadBlob(rendered[0].blob, name);
+        await deliverBlob(rendered[0].blob, name);
         report(1);
         return `Listo: se descargó "${name}" (${formatSize(rendered[0].blob.size)}).`;
       }
       const zipName = `${base}.zip`;
-      await downloadZip(
+      await deliverMany(
         rendered.map((image, i) => ({ name: `${base}_${i + 1}.${ext(image)}`, data: image.blob })),
         zipName,
         (f) => report(0.85 + f * 0.15),
