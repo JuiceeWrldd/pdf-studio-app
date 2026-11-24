@@ -532,6 +532,18 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
 - Mostrar el recorrido ("Escaneado → Datos tapados → …") y conservar el nombre original con los sufijos de cada paso.
 - Si el resultado son varios archivos (por ejemplo, Separar), dejar elegir cuál pasar o unirlos.
 
+**Avance, por partes (cada una espera la confirmación de la usuaria):**
+- ✅ **Parte 1, la base y las herramientas de PDF a PDF (24/11/2026).**
+  - `src/lib/handoff.ts` guarda el archivo que pasa solo en una variable de la página, nada más mientras se abre la herramienta elegida. `main.ts` lo toma al navegar y lo entrega a la primera zona de carga de la herramienta (`offerReceiver` en `dropzone.ts`), como si se hubiera elegido el archivo; en cualquier otra navegación lo suelta. "Empezar de nuevo" vuelve a dibujar la herramienta sin el archivo y sin recorrido.
+  - `src/ui/chain.ts`: botón "Usar en otra herramienta" y ventana "¿Con qué herramienta sigues?", que muestra el nombre, el peso, el recorrido y las herramientas agrupadas por sección. Se ofrecen las que tienen `input` en `registry.ts` (menos la abierta); cada herramienta tiene un `step` para el recorrido ("Datos tapados").
+  - Herramientas que generan al presionar su botón (Unir, Organizar, Marca de agua, Numerar, Recortar, Firmar, Editar, Rellenar y Crear formularios, Tapar datos): `chainButton(botónPrincipal)` arma el modo encadenar y presiona el botón principal; la herramienta llama `deliver` en lugar de `downloadBytes`, que pasa el resultado en lugar de descargarlo. El ejecutor de tareas (`task.ts`) no muestra "se descargó" en ese caso. Comprimir y Reparar ya tienen el resultado en memoria: `chainResultButton`.
+  - Proteger PDF recibe, pero no ofrece pasar (es el final del camino: un PDF con contraseña pediría la clave en la siguiente y saldría sin ella). Comparar, PDF a imágenes y PDF a texto reciben, pero no dan un PDF.
+  - El nombre conserva el original con los sufijos de cada paso (`prueba_una-pagina_unido_organizado_datos-tapados_protegido.pdf`).
+  - Pruebas en `tests/chain.spec.ts`: Unir → Organizar → Tapar datos → Proteger sin ninguna descarga en el camino y con el recorrido y el nombre correctos; el texto tapado no vuelve al pasar a Numerar; Cancelar no descarga y el botón principal sigue descargando; Comprimir → Reparar → Comparar; se libera con "Empezar de nuevo" y al volver al inicio, y no queda nada en localStorage, sessionStorage, IndexedDB, cookies ni en la caché. En total, 43 pruebas.
+- ⏳ Parte 2: fotos y escaneos (Escanear con cámara, Mejorar fotos, Imágenes a PDF y Copia de cédula pasan su PDF).
+- ⏳ Parte 3: varios archivos (Separar y PDF a imágenes: elegir cuál pasar o unirlos; las imágenes pasan a Imágenes a PDF y a Mejorar fotos).
+- ⏳ Parte 4: revisión en el celular, memoria con archivos grandes, documentación y publicación.
+
 ### 12.3 Compartir y recibir en el celular
 - **Compartir:** botón "Compartir" en los resultados, con la Web Share API (`navigator.share` con archivos), para enviar a WhatsApp, correo, etc. sin pasar por Descargas. Si el navegador no lo soporta, ocultar el botón.
 - **Recibir:** agregar `share_target` al manifest (método POST, archivos PDF e imágenes) para que PDF Studio aparezca en el menú "Compartir" del celular cuando la app está instalada. El service worker recibe el archivo y lo entrega a la app **solo en memoria** (sin guardarlo en caché ni almacenamiento) y la app pregunta con qué herramienta abrirlo.

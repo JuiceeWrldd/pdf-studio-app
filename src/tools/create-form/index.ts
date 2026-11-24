@@ -6,7 +6,7 @@
 // reales del PDF que se pueden llenar en cualquier lector (y en "Rellenar
 // formularios").
 
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
 import { updateAppearances } from '../../lib/forms';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
 import { embedFullSans } from '../../lib/text-marks';
@@ -20,6 +20,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
+import { chainButton, deliver } from '../../ui/chain';
 
 type ToolId = 'select' | FieldType;
 
@@ -107,7 +108,7 @@ export function mountCreateForm(root: HTMLElement): () => void {
 
   const saveButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } }, icon(icons.download), 'Guardar y descargar');
   const results = h('div', { class: 'results' },
-    fileBar, toolbar, hint, properties, editorSlot, h('div', { class: 'actions' }, saveButton));
+    fileBar, toolbar, hint, properties, editorSlot, h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
   results.hidden = true;
 
   /** Siguiente nombre libre con ese prefijo: texto_1, texto_2… */
@@ -279,7 +280,7 @@ export function mountCreateForm(root: HTMLElement): () => void {
       const bytes = await savePdf(doc);
       report(1);
       const name = outputName(current.name, 'formulario', 'pdf');
-      downloadBytes(bytes, name);
+      deliver(bytes, name);
       const count = new Set(fields.map((field) => field.name)).size;
       return `Listo: se descargó "${name}" con ${count === 1 ? '1 campo' : `${count} campos`} para llenar (${formatSize(bytes.length)}).`;
     });

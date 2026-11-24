@@ -1758,3 +1758,55 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
   .id-kind { flex-basis: 100%; }
   .id-doc-head .btn { flex: 1 1 auto; }
 }
+
+/* ============ Encadenar herramientas (sección 12.2) ============ */
+.chain-dialog { width: min(760px, calc(100% - 24px)); }
+.chain-body { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+.chain-file { margin: 0; overflow-wrap: anywhere; }
+.chain-group h3 { margin: 4px 0 8px; font-size: 0.95rem; color: var(--accent, var(--muted)); }
+.chain-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.chain-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 12px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.chain-option:hover, .chain-option:focus-visible { border-color: var(--accent, var(--primary)); box-shadow: var(--shadow-hover); }
+.chain-option-icon { width: 40px; height: 40px; padding: 9px; flex: none; }
+.chain-option-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.chain-option-title { font-weight: 600; }
+.chain-option-desc { font-size: 0.85rem; color: var(--muted); }
+.chain-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chain-trail-label { font-weight: 600; font-size: 0.9rem; }
+.chain-trail-tool {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  background: var(--info-soft);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius);
+}
+.chain-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.chain-steps li {
+  position: relative;
+  padding: 4px 10px;
+  font-size: 0.88rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.chain-steps li + li { margin-left: 20px; }
+.chain-steps li + li::before { content: '→'; position: absolute; left: -19px; color: var(--muted); }
+.chain-steps li.is-current { font-weight: 600; border-color: var(--primary); }
+@media (max-width: 600px) { .chain-dialog { width: 100%; } }
+@media (max-width: 560px) {
+  .chain-options { grid-template-columns: 1fr; }
+  .chain-dialog .chain-body { padding: 12px; }
+}

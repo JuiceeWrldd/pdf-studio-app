@@ -1,7 +1,7 @@
 // Unir PDF: junta varios archivos en uno solo, en el orden elegido.
 
 import { PDFDocument } from 'pdf-lib';
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
 import { FriendlyError, friendlyMessage } from '../../lib/errors';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
 import { lazyThumbnail } from '../../lib/thumbnails';
@@ -11,6 +11,7 @@ import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { makeSortable, moveItem } from '../../ui/sortable';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
+import { chainButton, deliver } from '../../ui/chain';
 
 export function mountMerge(root: HTMLElement): () => void {
   /** Archivos en el orden en que se unirán. */
@@ -24,7 +25,7 @@ export function mountMerge(root: HTMLElement): () => void {
   const mergeButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
     icon(icons.merge), 'Unir PDF');
   const results = h('div', { class: 'results' },
-    summary, hint, list, h('div', { class: 'actions' }, mergeButton));
+    summary, hint, list, h('div', { class: 'actions' }, mergeButton, chainButton(mergeButton)));
 
   const loader = createPdfLoader({
     multiple: true,
@@ -102,7 +103,7 @@ export function mountMerge(root: HTMLElement): () => void {
       const bytes = await savePdf(output);
       report(1);
       const name = outputName(order[0].name, 'unido', 'pdf');
-      downloadBytes(bytes, name);
+      deliver(bytes, name);
       return `Listo: se descargó "${name}" con ${pagesLabel(output.getPageCount())} (${formatSize(bytes.length)}).`;
     }),
   );

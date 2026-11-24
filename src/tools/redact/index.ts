@@ -10,7 +10,7 @@
 // original (solo las páginas).
 
 import { PDFDocument } from 'pdf-lib';
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
 import { rasterizePage } from '../../lib/rasterize';
 import { redactKind, type RedactBoxElement } from '../../editor/kinds/redact';
@@ -22,6 +22,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
+import { chainButton, deliver } from '../../ui/chain';
 
 const KINDS = [redactKind] as ElementKind[];
 /** Resolución de las páginas censuradas: se leen bien incluso las letras pequeñas. */
@@ -81,7 +82,7 @@ export function mountRedact(root: HTMLElement): () => void {
     fileBar,
     notice('warn', REDACT_WARNING),
     toolbar, hint, options, editorSlot,
-    h('div', { class: 'actions' }, saveButton));
+    h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
   results.hidden = true;
 
   function boxes(): RedactBoxElement[] {
@@ -205,7 +206,7 @@ export function mountRedact(root: HTMLElement): () => void {
       const bytes = await savePdf(output);
       report(1);
       const name = outputName(current.name, 'datos-tapados', 'pdf');
-      downloadBytes(bytes, name);
+      deliver(bytes, name);
       return `Listo: se descargó "${name}" (${formatSize(bytes.length)}). ${byPage.size === 1 ? 'La página censurada ahora es' : `Las ${byPage.size} páginas censuradas ahora son`} imagen: lo tapado ya no está en el archivo.`;
     });
   });

@@ -15,6 +15,7 @@ import { icons } from '../../ui/icons';
 import { promptPassword } from '../../ui/password-prompt';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
+import { chainResultButton } from '../../ui/chain';
 
 interface Repaired {
   name: string;
@@ -42,7 +43,8 @@ export function mountRepair(root: HTMLElement): () => void {
     summary,
     h('p', { class: 'hint', text: 'Revisa las páginas antes de descargar: si el daño era grande, puede faltar contenido.' }),
     grid,
-    h('div', { class: 'actions' }, downloadButton),
+    h('div', { class: 'actions' }, downloadButton, chainResultButton(() =>
+      repaired ? { name: outputName(repaired.name, 'reparado', 'pdf'), bytes: repaired.bytes, type: 'application/pdf' } : undefined)),
   );
   resultPanel.hidden = true;
 

@@ -5,7 +5,7 @@
 // campo. Tocar un campo en la página lleva a su casilla en la lista (y marca
 // o elige directamente las casillas y opciones). Opción "Aplanar".
 
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
 import { readForm, writeForm, type FieldValue, type FormField } from '../../lib/forms';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
@@ -17,6 +17,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
+import { chainButton, deliver } from '../../ui/chain';
 
 /** Ancho máximo de la página en la vista, en píxeles CSS. */
 const VIEW_WIDTH = 520;
@@ -70,7 +71,7 @@ export function mountFillForm(root: HTMLElement): () => void {
     fileBar, notes,
     h('div', { class: 'split-layout form-layout' }, listPanel, viewPanel),
     h('section', { class: 'panel' }, flatten.element),
-    h('div', { class: 'actions' }, saveButton));
+    h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
   results.hidden = true;
 
   // --- Vista de la página ------------------------------------------------------------
@@ -342,7 +343,7 @@ export function mountFillForm(root: HTMLElement): () => void {
       const bytes = await savePdf(doc);
       report(1);
       const name = outputName(current.name, 'rellenado', 'pdf');
-      downloadBytes(bytes, name);
+      deliver(bytes, name);
       const count = changed.size;
       return `Listo: se descargó "${name}" con ${count === 1 ? '1 campo llenado' : `${count} campos llenados`}${flat ? ' y el formulario aplanado' : ''} (${formatSize(bytes.length)}).`;
     });

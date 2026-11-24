@@ -10,7 +10,7 @@
 // dentro del archivo. Para eliminar información de verdad está "Tapar datos".
 
 import type { PDFPage } from 'pdf-lib';
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
 import { FriendlyError } from '../../lib/errors';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
 import { parseRanges, rangesToPages } from '../../lib/ranges';
@@ -24,6 +24,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
+import { chainButton, deliver } from '../../ui/chain';
 
 const KINDS = [cropAreaKind] as ElementKind[];
 /** Margen inicial del recuadro, en proporción a la página. */
@@ -101,7 +102,7 @@ export function mountCrop(root: HTMLElement): () => void {
     notice('warn', CROP_WARNING),
     options,
     editorSlot,
-    h('div', { class: 'actions' }, saveButton));
+    h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
   results.hidden = true;
 
   const area = () => (editor?.elements.find((item) => item.type === 'crop-area') as CropAreaElement | undefined);
@@ -211,7 +212,7 @@ export function mountCrop(root: HTMLElement): () => void {
       const bytes = await savePdf(doc);
       report(1);
       const name = outputName(source.name, 'recortado', 'pdf');
-      downloadBytes(bytes, name);
+      deliver(bytes, name);
       const done = pages.length - skipped.length;
       let message = `Listo: se descargó "${name}" con ${pagesLabel(done)} ${done === 1 ? 'recortada' : 'recortadas'} (${formatSize(bytes.length)}).`;
       if (skipped.length) message += ` Las páginas ${skipped.join(', ')} quedaron igual: el recuadro cae fuera de ellas.`;

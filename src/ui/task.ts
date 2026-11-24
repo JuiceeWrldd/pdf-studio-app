@@ -2,6 +2,7 @@
 // mientras dura y mostrando el resultado o un error amable al terminar.
 
 import { friendlyMessage } from '../lib/errors';
+import { chainTaskEnded, chainTaskStarted } from '../lib/handoff';
 import { clear, notice } from './dom';
 import type { Progress } from './progress';
 
@@ -29,8 +30,11 @@ export function createTaskRunner(
     for (const button of locked) button.disabled = true;
     clear(messages);
     progress.show(label);
+    chainTaskStarted();
     try {
       const done = await task((fraction) => progress.set(fraction, label));
+      // Si el resultado pasó a otra herramienta, no se descargó: no hay mensaje.
+      if (chainTaskEnded()) return;
       // Un mensaje vacío significa que la herramienta muestra su propio resultado.
       if (done) messages.append(notice('ok', done));
       if (sourceWasProtected()) {
@@ -39,6 +43,7 @@ export function createTaskRunner(
     } catch (error) {
       messages.append(notice('error', friendlyMessage(error)));
     } finally {
+      chainTaskEnded();
       progress.hide();
       for (const button of locked) button.disabled = false;
       busy = false;

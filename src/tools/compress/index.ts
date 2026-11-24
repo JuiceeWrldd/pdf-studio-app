@@ -10,6 +10,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel, type Report } from '../../ui/task';
+import { chainResultButton } from '../../ui/chain';
 
 type Level = 'ligera' | 'recomendada' | 'maxima';
 
@@ -78,7 +79,8 @@ export function mountCompress(root: HTMLElement): () => void {
       change,
     ),
     verdict,
-    h('div', { class: 'actions' }, downloadButton),
+    h('div', { class: 'actions' }, downloadButton, chainResultButton(() =>
+      pdf && result ? { name: outputName(pdf.name, 'comprimido', 'pdf'), bytes: result, type: 'application/pdf' } : undefined)),
   );
   resultPanel.hidden = true;
 

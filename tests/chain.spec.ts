@@ -1,0 +1,159 @@
+// Encadenar herramientas (sección 12.2): "Usar en otra herramienta" pasa el
+// resultado en memoria a la siguiente, sin descargarlo ni volver a cargarlo.
+
+import type { Page } from '@playwright/test';
+import { download, dragOnPage, expect, expectCleanPdf, mainButton, openTool, pdfText, test, upload } from './helpers';
+
+const chain = (page: Page) => page.getByRole('button', { name: 'Usar en otra herramienta' });
+const dialog = (page: Page) => page.locator('dialog.chain-dialog');
+
+/** Cuenta las descargas: al encadenar no debe haber ninguna. */
+function countDownloads(page: Page): { count: number } {
+  const counter = { count: 0 };
+  page.on('download', () => counter.count++);
+  return counter;
+}
+
+async function passTo(page: Page, title: string): Promise<void> {
+  await expect(dialog(page)).toBeVisible();
+  await dialog(page).getByRole('button', { name: new RegExp(`^${title}`) }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.locator('.tool-header h1')).toHaveText(title);
+}
+
+test.describe('Encadenar herramientas', () => {
+  test('Unir → Organizar → Tapar datos → Proteger, sin descargar en el camino', async ({ page }) => {
+    const downloads = countDownloads(page);
+    await openTool(page, 'merge');
+    await upload(page, ['prueba_una-pagina.pdf', 'prueba_5-paginas.pdf']);
+    await expect(page.locator('.file-card')).toHaveCount(2);
+    await chain(page).click();
+
+    // La ventana muestra el archivo y solo herramientas que reciben un PDF.
+    await expect(dialog(page)).toContainText('prueba_una-pagina_unido.pdf');
+    await expect(dialog(page).locator('.chain-steps')).toHaveText(/Unido/);
+    const offered = await dialog(page).locator('.chain-option').evaluateAll((items) => items.map((i) => i.getAttribute('data-tool')));
+    expect(offered).toContain('protect');
+    expect(offered).not.toContain('merge');
+    expect(offered).not.toContain('images-to-pdf');
+    expect(offered).not.toContain('id-copy');
+    await passTo(page, 'Organizar páginas');
+
+    // Llega el PDF unido (6 páginas) y se ve el recorrido.
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/Unido.*Ahora: Organizar páginas/);
+    await expect(page.locator('.page-card')).toHaveCount(6);
+    await page.locator('.page-card').first().hover();
+    await page.locator('.page-card').first().getByRole('button', { name: /^Eliminar/ }).click();
+    await expect(page.locator('.page-card')).toHaveCount(5);
+    await chain(page).click();
+    await passTo(page, 'Tapar datos');
+
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/Unido.*Organizado.*Ahora: Tapar datos/);
+    await expect(page.locator('.editor-page canvas').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Tapar', exact: true }).click();
+    await dragOnPage(page, [0.05, 0.05], [0.95, 0.95]);
+    await chain(page).click();
+    await expect(dialog(page).locator('.chain-steps')).toHaveText(/Unido.*Organizado.*Datos tapados/);
+    await passTo(page, 'Proteger PDF');
+
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/Unido.*Organizado.*Datos tapados.*Ahora: Proteger PDF/);
+    // Proteger es el final del camino: no ofrece pasar el PDF cifrado.
+    await expect(chain(page)).toHaveCount(0);
+    expect(downloads.count).toBe(0);
+
+    const fields = page.locator('input[type=password]');
+    await fields.nth(0).fill('Clave-de-prueba-2026');
+    await fields.nth(1).fill('Clave-de-prueba-2026');
+    const out = await download(page, () => page.getByRole('button', { name: 'Proteger PDF' }).click());
+    // El nombre conserva el original con el sufijo de cada paso.
+    expect(out.name).toBe('prueba_una-pagina_unido_organizado_datos-tapados_protegido.pdf');
+    expect(out.bytes.toString('latin1')).toContain('/Encrypt');
+    expect(downloads.count).toBe(1);
+  });
+
+  test('El resultado pasado es el mismo que se descargaría', async ({ page }) => {
+    await openTool(page, 'redact');
+    await upload(page, ['prueba_una-pagina.pdf']);
+    await expect(page.locator('.editor-page canvas')).toBeVisible();
+    await page.getByRole('button', { name: 'Tapar', exact: true }).click();
+    await dragOnPage(page, [0.05, 0.05], [0.95, 0.95]);
+    await chain(page).click();
+    await passTo(page, 'Numerar páginas');
+    await expect(page.locator('.results .summary').first()).toContainText('prueba_una-pagina_datos-tapados.pdf');
+    const out = await download(page, () => mainButton(page).click());
+    expect(out.name).toBe('prueba_una-pagina_datos-tapados_numerado.pdf');
+    await expectCleanPdf(out.bytes);
+    // El texto tapado no vuelve: solo queda el número de página.
+    expect((await pdfText(out.bytes)).trim()).toMatch(/^[\d\s/de]*$/);
+  });
+
+  test('Cancelar no descarga y el botón principal sigue descargando', async ({ page }) => {
+    const downloads = countDownloads(page);
+    await openTool(page, 'merge');
+    await upload(page, ['prueba_una-pagina.pdf', 'prueba_5-paginas.pdf']);
+    await chain(page).click();
+    await expect(dialog(page)).toBeVisible();
+    await dialog(page).getByRole('button', { name: 'Cancelar' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.locator('.tool-header h1')).toHaveText('Unir PDF');
+    expect(downloads.count).toBe(0);
+    // Sin mensaje de "se descargó".
+    await expect(page.locator('.notice-ok')).toHaveCount(0);
+    const out = await download(page, () => mainButton(page).click());
+    expect(out.name).toBe('prueba_una-pagina_unido.pdf');
+  });
+
+  test('Comprimir y Reparar pasan el resultado que ya tienen', async ({ page }) => {
+    await openTool(page, 'compress');
+    await upload(page, ['prueba_con-fotos.pdf']);
+    await mainButton(page).click();
+    await expect(page.locator('.result-panel')).toBeVisible({ timeout: 60_000 });
+    await page.locator('.result-panel').getByRole('button', { name: 'Usar en otra herramienta' }).click();
+    await passTo(page, 'Reparar PDF');
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/Comprimido.*Ahora: Reparar PDF/);
+    await expect(page.locator('.page-grid .page-card').first()).toBeVisible({ timeout: 30_000 });
+    await page.locator('.results').getByRole('button', { name: 'Usar en otra herramienta' }).click();
+    await expect(dialog(page).locator('.chain-steps')).toHaveText(/Comprimido.*Reparado/);
+    await passTo(page, 'Comparar PDF');
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/Comprimido.*Reparado/);
+  });
+
+  test('Se libera al salir, al empezar de nuevo y no se guarda nada', async ({ page }) => {
+    await openTool(page, 'merge');
+    await upload(page, ['prueba_una-pagina.pdf', 'prueba_5-paginas.pdf']);
+    await chain(page).click();
+    await passTo(page, 'Organizar páginas');
+    await expect(page.locator('.page-card')).toHaveCount(6);
+
+    // "Empezar de nuevo": la herramienta queda vacía y sin recorrido.
+    await page.getByRole('button', { name: 'Empezar de nuevo' }).click();
+    await expect(page.locator('.page-card')).toHaveCount(0);
+    await expect(page.locator('.chain-trail-tool')).toBeHidden();
+    await expect(page.locator('.dropzone')).toBeVisible();
+
+    // Volver al inicio y entrar otra vez: el archivo ya no está.
+    await page.goto('/#/merge');
+    await upload(page, ['prueba_una-pagina.pdf', 'prueba_5-paginas.pdf']);
+    await chain(page).click();
+    await passTo(page, 'Organizar páginas');
+    await page.getByRole('link', { name: 'Volver' }).click();
+    await page.locator('.tool-card', { hasText: 'Organizar páginas' }).click();
+    await expect(page.locator('.page-card')).toHaveCount(0);
+    await expect(page.locator('.chain-trail-tool')).toBeHidden();
+
+    // Nada en el almacenamiento del navegador; la caché solo tiene archivos de la app.
+    const stored = await page.evaluate(async () => {
+      const cached: string[] = [];
+      for (const key of await caches.keys()) {
+        for (const request of await (await caches.open(key)).keys()) cached.push(request.url);
+      }
+      const databases = indexedDB.databases ? await indexedDB.databases() : [];
+      return { local: localStorage.length, session: sessionStorage.length, databases: databases.length, cached, cookies: document.cookie };
+    });
+    expect(stored.local).toBe(0);
+    expect(stored.session).toBe(0);
+    expect(stored.databases).toBe(0);
+    expect(stored.cookies).toBe('');
+    expect(stored.cached.filter((url) => /prueba_|unido|blob:/.test(url))).toEqual([]);
+  });
+});

@@ -1,6 +1,6 @@
 // Numerar páginas: agrega el número de página en la posición elegida.
 
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
 import {
@@ -20,6 +20,7 @@ import { createPagePreview, type PagePreview } from '../../ui/page-preview';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
+import { chainButton, deliver } from '../../ui/chain';
 
 type Position = 'abajo-centro' | 'abajo-derecha' | 'abajo-izquierda' | 'arriba-centro' | 'arriba-derecha' | 'arriba-izquierda';
 type Format = 'n' | 'pagina-n' | 'pagina-n-de-total' | 'n-total';
@@ -121,7 +122,7 @@ export function mountPageNumbers(root: HTMLElement): () => void {
   const results = h('div', { class: 'results' },
     fileBar,
     h('div', { class: 'split-layout' }, options, previewSlot),
-    h('div', { class: 'actions' }, mainButton),
+    h('div', { class: 'actions' }, mainButton, chainButton(mainButton)),
   );
   results.hidden = true;
 
@@ -200,7 +201,7 @@ export function mountPageNumbers(root: HTMLElement): () => void {
       const bytes = await savePdf(doc);
       report(1);
       const name = outputName(current.name, 'numerado', 'pdf');
-      downloadBytes(bytes, name);
+      deliver(bytes, name);
       return `Listo: se descargó "${name}" con ${pagesLabel(numbered)} ${numbered === 1 ? 'numerada' : 'numeradas'} (${formatSize(bytes.length)}).`;
     });
   });

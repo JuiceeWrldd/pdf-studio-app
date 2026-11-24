@@ -184,6 +184,16 @@ La hoja se guarda como una sola imagen de 300 DPI dentro del PDF. Las esquinas d
 
 **En el celular:** todos los botones son grandes para el dedo. Al tocar una cara (en su recuadro o en la vista previa de la hoja) se abre su editor y la pantalla baja hasta él; para mover una esquina, arrástrala con el dedo y una lupa muestra lo que queda debajo. "Listo, ver la hoja" lleva de vuelta a la vista previa.
 
+## Usar en otra herramienta (en construcción, sección 12.2)
+
+Junto al botón de descargar hay un botón **Usar en otra herramienta**. Abre una lista con las herramientas que pueden recibir el resultado; al elegir una, el archivo pasa directo, sin descargarlo ni volver a cargarlo. Por ejemplo: Unir → Organizar páginas → Tapar datos → Proteger PDF.
+
+- Arriba de la herramienta se ve el recorrido ("Unido → Organizado → Ahora: Tapar datos").
+- El nombre conserva el original con lo que hizo cada paso: `contrato_unido_organizado_datos-tapados_protegido.pdf`.
+- El archivo pasa solo en la memoria de la página: no se guarda en el navegador. Se suelta al volver al inicio, al presionar "Empezar de nuevo" o al cerrar la ventana sin elegir.
+- Proteger PDF es el final del camino: un PDF con contraseña no se pasa a otra herramienta.
+- Por ahora funciona en las herramientas que convierten un PDF en otro PDF. Faltan las de fotos y escaneos, y las que dan varios archivos (Separar, PDF a imágenes).
+
 ## Cómo usar Editar PDF
 
 - **Elegir una herramienta:** Texto, Fecha de hoy, Imagen, Rectángulo, Círculo, Línea, Flecha, Dibujar, Resaltador o Corrector. Después de colocar una imagen, fecha o forma, la app vuelve sola a "Seleccionar"; Texto, Dibujar y Resaltador quedan activas para seguir.
@@ -297,7 +307,8 @@ Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fal
   - `text-layout.ts`: cálculo de líneas de los cuadros de texto.
   - `pdf-geometry.ts`: conversión de cajas giradas a coordenadas del PDF.
 - `src/lib/`: utilidades (abrir y guardar PDF, descargas, miniaturas, fuentes, qpdf, imágenes, formularios…).
-- `src/ui/`: componentes de interfaz.
+- `src/ui/`: componentes de interfaz. `chain.ts`: botón "Usar en otra herramienta" y la ventana para elegir la siguiente.
+- `src/lib/handoff.ts`: el archivo que pasa de una herramienta a otra, solo en memoria.
 - `src/platform/`: lo que cambia entre la versión normal (`web.ts`) y la de un solo archivo (`single.ts`): cómo se crean los workers y de dónde lee pdf.js sus recursos. `vite.config.ts` elige uno u otro.
 - `pwa/sw.template.js`: el service worker; al compilar se le agrega la lista de archivos de la app y cuáles son esenciales. `public/manifest.webmanifest` y `public/icons/` (creados con `npm run icons`).
 - `scripts/`: archivos de prueba, prueba de fuentes, íconos, el armado del archivo único (`build-single-file.mjs`), un servidor local con los encabezados de Firebase (`serve-with-headers.mjs`) y las mediciones de descarga y memoria (`measure-load.mjs`, `measure-memory.mjs`).

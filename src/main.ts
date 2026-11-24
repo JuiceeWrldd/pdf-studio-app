@@ -5,6 +5,7 @@
 import './styles.css';
 import logoUrl from './assets/logo.svg?url';
 import { registerServiceWorker } from 'app-platform';
+import { beginTool, deliverHandoff, takeHandoff, type Handoff } from './lib/handoff';
 import { findTool, type Cleanup, type Mount, type Tool } from './tools/registry';
 import { clear, h, icon, notice } from './ui/dom';
 import { preventStrayDrops } from './ui/dropzone';
@@ -34,17 +35,43 @@ function layout(): void {
   app.append(header, privacy, main);
 }
 
-function renderTool(tool: Tool): void {
+function renderTool(tool: Tool, incoming?: Handoff): void {
   document.title = `${tool.title} · PDF Studio`;
   const body = h('div', { class: 'tool-body' });
+  // Recorrido cuando el archivo viene de otra herramienta ("Escaneado → Datos tapados → …").
+  const trail = h('div', { class: 'chain-trail chain-trail-tool', attrs: { role: 'note' } });
+  trail.hidden = true;
 
   let draw: Mount | undefined;
-  const mount = () => {
+  /** `passed`: archivo que llega de la herramienta anterior (solo la primera vez). */
+  const mount = (passed?: Handoff) => {
     cleanup?.();
     cleanup = undefined;
     clear(body);
-    if (draw) cleanup = draw(body);
+    beginTool(tool.id, passed?.trail);
+    showTrail(passed);
+    if (!draw) return;
+    cleanup = draw(body);
+    if (passed && !deliverHandoff(passed)) {
+      body.prepend(notice('error', 'Esta herramienta no pudo recibir el archivo. Descárgalo en la herramienta anterior y cárgalo aquí.'));
+    }
   };
+
+  function showTrail(passed?: Handoff): void {
+    trail.hidden = !passed;
+    if (!passed) {
+      clear(trail);
+      return;
+    }
+    const steps = h('ol', { class: 'chain-steps' },
+      ...passed.trail.map((step) => h('li', { text: step })),
+      h('li', { class: 'is-current', text: `Ahora: ${tool.title}` }),
+    );
+    trail.replaceChildren(
+      h('span', { class: 'chain-trail-label', text: 'Viene de otra herramienta:' }),
+      steps,
+    );
+  }
 
   const load = async () => {
     const current = navigation;
@@ -73,7 +100,9 @@ function renderTool(tool: Tool): void {
     if (current !== navigation) return;
     if (draw) {
       reset.hidden = false;
-      mount();
+      mount(incoming);
+      // El archivo ya pasó a la herramienta: se suelta esta referencia.
+      incoming = undefined;
     } else {
       clear(body);
       body.append(notice('error',
@@ -86,7 +115,7 @@ function renderTool(tool: Tool): void {
   const reset = h('button', {
     class: 'btn btn-ghost',
     attrs: { type: 'button' },
-    on: { click: mount },
+    on: { click: () => mount() },
   }, icon(icons.reset), 'Empezar de nuevo');
   reset.hidden = true;
 
@@ -100,6 +129,7 @@ function renderTool(tool: Tool): void {
       ),
       reset,
     ),
+    trail,
     body,
   );
   void load();
@@ -112,8 +142,12 @@ function route(): void {
   clear(main);
   const id = location.hash.replace(/^#\/?/, '');
   const tool = id ? findTool(id) : undefined;
+  // Un archivo pasado con "Usar en otra herramienta" solo llega a la
+  // herramienta elegida; en cualquier otro caso se suelta aquí.
+  const incoming = takeHandoff(tool?.id ?? '');
+  beginTool(tool?.id ?? '');
   if (tool) {
-    renderTool(tool);
+    renderTool(tool, incoming);
   } else {
     document.title = 'PDF Studio · herramientas PDF privadas';
     renderHome(main);

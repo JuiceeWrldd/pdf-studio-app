@@ -2,7 +2,7 @@
 // Texto, fecha de hoy, imágenes, formas (rectángulo, círculo, línea y
 // flecha), dibujo a mano alzada, resaltador y corrector blanco.
 
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
 import { FONT_FAMILIES, loadFonts, type FontFamily } from '../../lib/text-marks';
@@ -22,6 +22,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
+import { chainButton, deliver } from '../../ui/chain';
 
 type ToolId = 'select' | 'text' | 'date' | 'image' | 'rect' | 'ellipse' | 'line' | 'arrow' | 'draw' | 'highlight' | 'whiteout';
 type ShapeTool = 'rect' | 'ellipse' | 'line' | 'arrow';
@@ -266,7 +267,7 @@ export function mountEdit(root: HTMLElement): () => void {
   const saveButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
     icon(icons.download), 'Guardar cambios y descargar');
   const results = h('div', { class: 'results' },
-    fileBar, toolbar, hint, optionsSlot, editorSlot, h('div', { class: 'actions' }, saveButton));
+    fileBar, toolbar, hint, optionsSlot, editorSlot, h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
   results.hidden = true;
 
   function textDefaults(): Pick<TextElement, 'type' | 'size' | 'color' | 'bold' | 'family' | 'align'> {
@@ -536,7 +537,7 @@ export function mountEdit(root: HTMLElement): () => void {
       const bytes = await savePdf(doc);
       report(1);
       const name = outputName(current.name, 'editado', 'pdf');
-      downloadBytes(bytes, name);
+      deliver(bytes, name);
       const count = elements.length;
       return `Listo: se descargó "${name}" con ${count} ${count === 1 ? 'elemento agregado' : 'elementos agregados'} (${formatSize(bytes.length)}).`;
     }).then(() => {

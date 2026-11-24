@@ -1,6 +1,7 @@
 // Zona para arrastrar y soltar archivos, con botón "Seleccionar archivos".
 // Los archivos se leen en memoria con la API File del navegador: no se suben.
 
+import { offerReceiver } from '../lib/handoff';
 import { h, icon } from './dom';
 import { icons } from './icons';
 
@@ -34,7 +35,7 @@ export function createDropzone(options: DropzoneOptions): Dropzone {
     return extensions.some((ext) => name.endsWith(ext)) || (!!file.type && mimeTypes.includes(file.type));
   };
 
-  const handle = (list: FileList | null | undefined) => {
+  const handle = (list: FileList | File[] | null | undefined) => {
     if (!list || list.length === 0) return;
     let files = Array.from(list);
     const rejected = files.filter((f) => !accepts(f));
@@ -106,6 +107,10 @@ export function createDropzone(options: DropzoneOptions): Dropzone {
     element.classList.remove('is-dragover');
     handle(event.dataTransfer?.files);
   });
+
+  // Si la herramienta se abrió con "Usar en otra herramienta", el archivo
+  // llega por aquí, como si se hubiera elegido (ver src/lib/handoff.ts).
+  offerReceiver(handle);
 
   return {
     element,

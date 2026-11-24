@@ -1,7 +1,7 @@
 // Marca de agua: escribe un texto sobre las páginas de un PDF.
 
 import { PDFDocument } from 'pdf-lib';
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
 import { canvasToBlob } from '../../lib/images';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
@@ -25,6 +25,7 @@ import { createPagePreview, type PagePreview } from '../../ui/page-preview';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
+import { chainButton, deliver } from '../../ui/chain';
 
 type Position = 'centro' | 'mosaico' | 'arriba' | 'abajo';
 type Rotation = '0' | '45' | 'otro';
@@ -164,7 +165,7 @@ export function mountWatermark(root: HTMLElement): () => void {
   const results = h('div', { class: 'results' },
     fileBar,
     h('div', { class: 'split-layout' }, options, previewSlot),
-    h('div', { class: 'actions' }, mainButton),
+    h('div', { class: 'actions' }, mainButton, chainButton(mainButton)),
   );
   results.hidden = true;
 
@@ -299,7 +300,7 @@ export function mountWatermark(root: HTMLElement): () => void {
       }
 
       report(1);
-      downloadBytes(bytes, name);
+      deliver(bytes, name);
       const how = raster ? ' La marca no se puede quitar: esas páginas ahora son imágenes.' : '';
       return `Listo: se descargó "${name}" con marca de agua en ${pagesLabel(pages.length)} (${formatSize(bytes.length)}).${how}`;
     });

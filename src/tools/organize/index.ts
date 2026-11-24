@@ -1,7 +1,7 @@
 // Organizar: rotar, reordenar y eliminar páginas de un PDF.
 
 import { PDFDocument, degrees } from 'pdf-lib';
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
 import { lazyThumbnail } from '../../lib/thumbnails';
 import { clear, h, icon, yieldToUi } from '../../ui/dom';
@@ -10,6 +10,7 @@ import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { makeSortable, moveItem } from '../../ui/sortable';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
+import { chainButton, deliver } from '../../ui/chain';
 
 interface Item {
   /** Posición de la página en el PDF original (desde 0). */
@@ -43,7 +44,7 @@ export function mountOrganize(root: HTMLElement): () => void {
   const saveButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
     icon(icons.download), 'Aplicar cambios y descargar');
   const results = h('div', { class: 'results' },
-    fileBar, toolbar, hint, grid, empty, h('div', { class: 'actions' }, saveButton));
+    fileBar, toolbar, hint, grid, empty, h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
   results.hidden = true;
 
   const loader = createPdfLoader({
@@ -202,7 +203,7 @@ export function mountOrganize(root: HTMLElement): () => void {
       const bytes = await savePdf(output);
       report(1);
       const name = outputName(current.name, 'organizado', 'pdf');
-      downloadBytes(bytes, name);
+      deliver(bytes, name);
       return `Listo: se descargó "${name}" con ${pagesLabel(plan.length)} (${formatSize(bytes.length)}).`;
     });
   });

@@ -6,7 +6,7 @@
 // La firma es una imagen (firma escaneada), no una firma digital certificada,
 // y no se guarda: al salir de la herramienta se borra de la memoria.
 
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
 import { loadFonts } from '../../lib/text-marks';
@@ -23,6 +23,7 @@ import { createProgress } from '../../ui/progress';
 import { rotationControls } from '../../ui/rotation-controls';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
 import { createSignatureMaker, type Signature } from './signature-maker';
+import { chainButton, deliver } from '../../ui/chain';
 
 const KINDS = [imageKind, textKind] as ElementKind[];
 /** Ancho inicial de una firma en la página, en puntos (unos 6 cm). */
@@ -167,7 +168,7 @@ export function mountSign(root: HTMLElement): () => void {
     selectionBar,
     selectionHint,
     editorSlot,
-    h('div', { class: 'actions' }, saveButton));
+    h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
   results.hidden = true;
 
   const loader = createPdfLoader({
@@ -217,7 +218,7 @@ export function mountSign(root: HTMLElement): () => void {
       const bytes = await savePdf(doc);
       report(1);
       const name = outputName(current.name, 'firmado', 'pdf');
-      downloadBytes(bytes, name);
+      deliver(bytes, name);
       return `Listo: se descargó "${name}" con ${count === 1 ? '1 firma' : `${count} firmas`} (${formatSize(bytes.length)}).`;
     });
   });
