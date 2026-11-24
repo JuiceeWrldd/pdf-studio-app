@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (24/11/2026): versión 1.2** (encadenar herramientas, sección 12.2; la 1.1 trajo Copia de cédula, sección 12.1; antes, la 1.0.1: carga por partes, caché en dos pasos, memoria y encabezados COOP/CORP, al final de la sección 10). Las 12 etapas están terminadas, más el modo oscuro. La usuaria revisó las etapas 1 a 11; la 12 (PWA, pruebas finales, versión de un solo archivo y pulido) espera su revisión. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (24/11/2026): versión 1.3** (compartir y recibir en el celular, sección 12.3; la 1.2 trajo encadenar herramientas, sección 12.2; la 1.1, Copia de cédula, sección 12.1; antes, la 1.0.1: carga por partes, caché en dos pasos, memoria y encabezados COOP/CORP, al final de la sección 10). Las 12 etapas están terminadas, más el modo oscuro. La usuaria revisó las etapas 1 a 11; la 12 (PWA, pruebas finales, versión de un solo archivo y pulido) espera su revisión. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -573,7 +573,11 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
   - `src/ui/receive.ts`, pantalla "Archivos recibidos" (`#/recibir`, se carga aparte como las herramientas): separa los PDF de las fotos y para cada grupo ofrece "Elegir la herramienta", que abre la misma ventana de "Usar en otra herramienta" con el paso "Compartido desde otra app" en el recorrido. Con un solo tipo de archivo, la ventana se abre sola. Archivos que no son PDF ni imagen se nombran en un aviso. Si no llegó nada (por ejemplo, el celular cerró el service worker), lo dice y ofrece "Ir al inicio".
   - La CSP sigue con `form-action 'none'`: el menú Compartir no envía un formulario de la página, así que no le afecta.
   - Pruebas en `tests/receive.spec.ts`: el envío del celular se simula con un formulario en una página en blanco (fuera de la app) hacia `./recibir-archivo`, con la app ya controlada por el service worker. Un PDF → Organizar (5 páginas, recorrido "Compartido desde otra app", nada en la caché y no se puede pedir otra vez); dos fotos → solo se ofrecen las herramientas de imágenes; PDF y fotos juntos → dos grupos; un archivo que no se puede abrir; `#/recibir` sin nada. También pasan con los encabezados de Firebase (`serve-with-headers.mjs`). En total, 63 pruebas.
-- ⏳ Parte 3: prueba en un Android real, nota sobre iPhone, documentación y publicación.
+- ✅ **Parte 3, publicación (24/11/2026). Versión 1.3.0.**
+  - README: pasos para probar en un Android (instalar desde Chrome; si ya estaba instalada, desinstalar y volver a instalar para que el celular registre el `share_target` de inmediato, porque la app instalada en Android actualiza su manifest por su cuenta y puede tardar hasta un día), y lo que el iPhone no permite.
+  - **iPhone:** Safari (iOS 15+) sí tiene `navigator.share` con archivos, así que el botón Compartir funciona. Pero WebKit no implementa `share_target`: una app web instalada en iPhone no aparece en el menú Compartir del sistema, así que ahí no se puede recibir. Tampoco en Windows ni en macOS (Chrome solo lo usa en Android y ChromeOS). Firefox para Android no tiene `share_target`.
+  - Publicada con `npm run deploy` y revisada en la dirección real (manifest con `share_target`, recibir y compartir sin internet).
+- **Pendiente de probar con un celular de verdad:** el menú Compartir de Android (enviar y recibir), con la app instalada desde Firebase.
 
 ### 12.4 Más adelante: OCR
 - Reconocimiento de texto en PDF escaneados y fotos (español), por ejemplo con Tesseract compilado a WebAssembly, incluido en el proyecto (nada de CDN).

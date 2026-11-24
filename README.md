@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> **Versión 1.2.** Las 21 herramientas están listas y se pueden **encadenar** ("Usar en otra herramienta"; en la 1.1 llegó **Copia de cédula**), con modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
+> **Versión 1.3.** Las 21 herramientas están listas, se pueden **encadenar** ("Usar en otra herramienta", desde la 1.2) y sus resultados se pueden **compartir** (en el celular, PDF Studio también recibe archivos desde el menú Compartir); en la 1.1 llegó **Copia de cédula**. Además: modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
 
 ## Cómo instalar y ejecutar
 
@@ -196,7 +196,7 @@ Junto al botón de descargar hay un botón **Usar en otra herramienta**. Abre un
 - **Varios archivos** (Separar por rangos o página por página): eliges si pasan **unidos en un solo PDF** o **solo uno** de ellos. A Unir PDF pasan todos por separado, para poder ordenarlos.
 - **Imágenes** (PDF a imágenes, o Mejorar fotos guardando imágenes): pasan todas juntas a Imágenes a PDF o a Mejorar fotos.
 
-## Compartir (en construcción, sección 12.3)
+## Compartir y recibir (versión 1.3)
 
 Junto al botón de descargar hay un botón **Compartir**. Abre el menú Compartir del celular (o de Windows) para enviar el resultado a WhatsApp, al correo, a Drive…, sin pasar por la carpeta de Descargas. Si hay varios archivos (Separar, PDF a imágenes), se comparten todos juntos. En PDF a texto se comparte el texto como archivo `.txt`.
 
@@ -277,9 +277,20 @@ Para comprobarlo tú misma:
 
 Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fallan si hay una sola petición a una dirección externa.
 
+### Probarlo en tu celular Android
+
+1. En **Chrome** del celular abre https://pdf-studio-app-c2f59.web.app y espera unos segundos con la app en pantalla (se guarda para funcionar sin internet).
+2. Toca el menú **⋮** y elige **Instalar app** (o **Agregar a la pantalla principal**). Si ya la tenías instalada desde antes de la versión 1.3, **desinstálala y vuelve a instalarla**: así el celular se entera de inmediato de que PDF Studio puede recibir archivos (si no, puede tardar hasta un día en actualizarlo).
+3. **Compartir:** abre PDF Studio desde su ícono, usa cualquier herramienta (por ejemplo, Unir PDF) y toca **Compartir**. Elige WhatsApp o el correo y revisa que llegue el archivo.
+4. **Recibir:** en WhatsApp, en la app Archivos o en la Galería, mantén presionado un PDF o una foto, toca **Compartir** y elige **PDF Studio**. Debe abrirse "Archivos recibidos" y preguntar con qué herramienta seguir.
+5. Prueba también con el modo avión activado: compartir y recibir funcionan sin internet.
+
+**En iPhone:** el botón **Compartir** funciona en Safari (iOS 15 o más nuevo). Pero el iPhone **no muestra las apps web instaladas en su menú Compartir**, así que no se puede *recibir* archivos en PDF Studio desde otras apps: ahí hay que abrir PDF Studio y elegir el archivo con "Seleccionar archivos". Tampoco en el computador aparece PDF Studio en el menú Compartir de Windows.
+
 ## Limitaciones conocidas
 
 - No convierte PDF a Word ni hace reconocimiento de texto (OCR).
+- Recibir archivos desde el menú Compartir solo funciona con la app instalada en Android (Chrome, Edge o Samsung Internet). En iPhone y en el computador solo se puede compartir, no recibir.
 - La compresión es menor que la de servicios en línea. Los niveles Recomendada y Máxima convierten las páginas en imagen (el texto deja de ser seleccionable).
 - Al unir, separar u organizar, los campos de formulario rellenables del PDF original pueden perderse.
 - La fuente "Clásica" (PT Serif) hace que el PDF pese unos 100 KB más, porque se incrusta completa (ver notas técnicas).
