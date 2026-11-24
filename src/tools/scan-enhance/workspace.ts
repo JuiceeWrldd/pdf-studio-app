@@ -24,7 +24,7 @@ import { makeSortable, moveItem } from '../../ui/sortable';
 import { createTaskRunner } from '../../ui/task';
 import { buildImagesPdf, createPdfOptions } from '../images-to-pdf/pdf-builder';
 import { createPhotoEditor } from './photo-editor';
-import { chainButton, deliver, deliverBlob, deliverMany } from '../../ui/chain';
+import { resultButtons, deliver, deliverBlob, deliverMany } from '../../ui/chain';
 
 type Output = 'pdf' | 'images';
 
@@ -92,7 +92,7 @@ export function createScanWorkspace(options: ScanWorkspaceOptions): ScanWorkspac
   const saveLabel = h('span');
   saveButton.append(saveLabel);
   // "Usar en otra herramienta": pasa el PDF, o las imágenes (a Imágenes a PDF).
-  const chainSave = chainButton(saveButton);
+  const chainSave = resultButtons(saveButton);
 
   const outputPanel = h('section', { class: 'panel' },
     h('h2', { class: 'panel-title', text: 'Guardar' }),

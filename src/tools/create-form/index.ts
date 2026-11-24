@@ -20,7 +20,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
-import { chainButton, deliver } from '../../ui/chain';
+import { resultButtons, deliver } from '../../ui/chain';
 
 type ToolId = 'select' | FieldType;
 
@@ -108,7 +108,7 @@ export function mountCreateForm(root: HTMLElement): () => void {
 
   const saveButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } }, icon(icons.download), 'Guardar y descargar');
   const results = h('div', { class: 'results' },
-    fileBar, toolbar, hint, properties, editorSlot, h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
+    fileBar, toolbar, hint, properties, editorSlot, h('div', { class: 'actions' }, saveButton, resultButtons(saveButton)));
   results.hidden = true;
 
   /** Siguiente nombre libre con ese prefijo: texto_1, texto_2… */

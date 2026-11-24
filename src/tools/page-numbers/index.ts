@@ -20,7 +20,7 @@ import { createPagePreview, type PagePreview } from '../../ui/page-preview';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
-import { chainButton, deliver } from '../../ui/chain';
+import { resultButtons, deliver } from '../../ui/chain';
 
 type Position = 'abajo-centro' | 'abajo-derecha' | 'abajo-izquierda' | 'arriba-centro' | 'arriba-derecha' | 'arriba-izquierda';
 type Format = 'n' | 'pagina-n' | 'pagina-n-de-total' | 'n-total';
@@ -122,7 +122,7 @@ export function mountPageNumbers(root: HTMLElement): () => void {
   const results = h('div', { class: 'results' },
     fileBar,
     h('div', { class: 'split-layout' }, options, previewSlot),
-    h('div', { class: 'actions' }, mainButton, chainButton(mainButton)),
+    h('div', { class: 'actions' }, mainButton, resultButtons(mainButton)),
   );
   results.hidden = true;
 

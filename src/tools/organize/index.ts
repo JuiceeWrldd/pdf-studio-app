@@ -10,7 +10,7 @@ import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { makeSortable, moveItem } from '../../ui/sortable';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
-import { chainButton, deliver } from '../../ui/chain';
+import { resultButtons, deliver } from '../../ui/chain';
 
 interface Item {
   /** Posición de la página en el PDF original (desde 0). */
@@ -44,7 +44,7 @@ export function mountOrganize(root: HTMLElement): () => void {
   const saveButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
     icon(icons.download), 'Aplicar cambios y descargar');
   const results = h('div', { class: 'results' },
-    fileBar, toolbar, hint, grid, empty, h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
+    fileBar, toolbar, hint, grid, empty, h('div', { class: 'actions' }, saveButton, resultButtons(saveButton)));
   results.hidden = true;
 
   const loader = createPdfLoader({

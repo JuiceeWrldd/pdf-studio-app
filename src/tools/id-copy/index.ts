@@ -44,7 +44,7 @@ import {
   type SizeId,
   type Slot,
 } from './sheet';
-import { chainButton, deliver } from '../../ui/chain';
+import { resultButtons, deliver } from '../../ui/chain';
 
 /** Resolución de la hoja en el PDF: 300 puntos por pulgada, como una fotocopia buena. */
 const SHEET_DPI = 300;
@@ -515,7 +515,7 @@ export function mountIdCopy(root: HTMLElement): () => void {
     watermarkBox,
     sheetFigure,
     sheetTip,
-    h('div', { class: 'actions' }, downloadButton, chainButton(downloadButton)),
+    h('div', { class: 'actions' }, downloadButton, resultButtons(downloadButton)),
     downloadHint,
   );
   const run = createTaskRunner(messages, progress, () => [downloadButton]);

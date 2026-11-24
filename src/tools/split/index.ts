@@ -11,7 +11,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel, type Report } from '../../ui/task';
-import { chainButton, deliver, deliverMany } from '../../ui/chain';
+import { resultButtons, deliver, deliverMany } from '../../ui/chain';
 
 type Mode = 'extract' | 'ranges' | 'each';
 
@@ -63,7 +63,7 @@ export function mountSplit(root: HTMLElement): () => void {
   const grid = h('div', { class: 'page-grid' });
   const mainButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } });
   const results = h('div', { class: 'results' },
-    fileBar, options, grid, h('div', { class: 'actions' }, mainButton, chainButton(mainButton)));
+    fileBar, options, grid, h('div', { class: 'actions' }, mainButton, resultButtons(mainButton)));
   results.hidden = true;
 
   const loader = createPdfLoader({

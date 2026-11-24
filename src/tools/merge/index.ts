@@ -11,7 +11,7 @@ import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { makeSortable, moveItem } from '../../ui/sortable';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
-import { chainButton, deliver } from '../../ui/chain';
+import { resultButtons, deliver } from '../../ui/chain';
 
 export function mountMerge(root: HTMLElement): () => void {
   /** Archivos en el orden en que se unirán. */
@@ -25,7 +25,7 @@ export function mountMerge(root: HTMLElement): () => void {
   const mergeButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
     icon(icons.merge), 'Unir PDF');
   const results = h('div', { class: 'results' },
-    summary, hint, list, h('div', { class: 'actions' }, mergeButton, chainButton(mergeButton)));
+    summary, hint, list, h('div', { class: 'actions' }, mergeButton, resultButtons(mergeButton)));
 
   const loader = createPdfLoader({
     multiple: true,

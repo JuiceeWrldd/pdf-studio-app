@@ -24,7 +24,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
-import { chainButton, deliver } from '../../ui/chain';
+import { resultButtons, deliver } from '../../ui/chain';
 
 const KINDS = [cropAreaKind] as ElementKind[];
 /** Margen inicial del recuadro, en proporción a la página. */
@@ -102,7 +102,7 @@ export function mountCrop(root: HTMLElement): () => void {
     notice('warn', CROP_WARNING),
     options,
     editorSlot,
-    h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
+    h('div', { class: 'actions' }, saveButton, resultButtons(saveButton)));
   results.hidden = true;
 
   const area = () => (editor?.elements.find((item) => item.type === 'crop-area') as CropAreaElement | undefined);

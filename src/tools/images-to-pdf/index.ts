@@ -13,7 +13,7 @@ import { makeSortable, moveItem } from '../../ui/sortable';
 import { createTaskRunner } from '../../ui/task';
 import { openEnhanceDialog } from '../scan-enhance/enhance-dialog';
 import { buildImagesPdf, createPdfOptions } from './pdf-builder';
-import { chainButton, deliver } from '../../ui/chain';
+import { resultButtons, deliver } from '../../ui/chain';
 
 /** Foto mejorada: el editor con sus ajustes y lo que había antes, para poder volver atrás. */
 interface Enhanced {
@@ -37,7 +37,7 @@ export function mountImagesToPdf(root: HTMLElement): () => void {
   const createButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
     icon(icons.download), 'Crear PDF');
   const results = h('div', { class: 'results' },
-    summary, hint, list, options.element, h('div', { class: 'actions' }, createButton, chainButton(createButton)));
+    summary, hint, list, options.element, h('div', { class: 'actions' }, createButton, resultButtons(createButton)));
 
   const dropzone = createDropzone({
     extensions: IMAGE_EXTENSIONS,

@@ -558,6 +558,17 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
 - **Recibir:** agregar `share_target` al manifest (método POST, archivos PDF e imágenes) para que PDF Studio aparezca en el menú "Compartir" del celular cuando la app está instalada. El service worker recibe el archivo y lo entrega a la app **solo en memoria** (sin guardarlo en caché ni almacenamiento) y la app pregunta con qué herramienta abrirlo.
 - Probar en Android con la app instalada desde Firebase (requiere https). Documentar que en iPhone el menú Compartir de las PWA tiene limitaciones.
 
+**Avance, por partes (cada una espera la confirmación de la usuaria):**
+- ✅ **Parte 1, compartir (24/11/2026).**
+  - Botón "Compartir" junto a "Usar en otra herramienta" en todas las herramientas que dan un archivo (`resultButtons(botónPrincipal)` en `chain.ts`, que pone los dos), en Comprimir y Reparar (`heldResultButtons`), en Proteger PDF (solo Compartir: `shareButton`) y en PDF a texto (`shareResultButton`: el texto como `.txt`, `text/plain`, porque más apps lo aceptan que `.md`).
+  - Usa el mismo mecanismo que encadenar: `armChain('share')` y `deliver`/`deliverBlob`/`deliverMany` entregan a `shareFiles` (`src/ui/share.ts`) en lugar de a la ventana de herramientas. Varios archivos se comparten juntos.
+  - El botón solo aparece si `navigator.canShare({ files: [PDF] })` es verdadero (Chrome y Edge en Android y Windows, Safari); si no, se oculta y queda Descargar.
+  - Los navegadores solo abren el menú justo después de un toque. Si generar el archivo tardó y el permiso venció (`navigator.userActivation.isActive` falso, o `NotAllowedError`), aparece "Tu archivo está listo" con un botón "Compartir" para un toque nuevo. Si la persona cierra el menú (`AbortError`), no se muestra nada.
+  - Privacidad: el archivo solo sale hacia la app que la persona elige en el menú del sistema; la app no lo envía a ningún otro lado. No se guarda nada: al cerrar, se suelta.
+  - Pruebas en `tests/share.spec.ts`, con un menú Compartir simulado (el real del sistema no se puede abrir en una prueba automática): Unir → Compartir sin descargar; Separar comparte los 5 juntos; Proteger comparte el PDF con contraseña y vacía los campos; Comprimir y PDF a texto (.txt); "Tu archivo está listo" cuando se necesita un toque nuevo; sin soporte, el botón no aparece. En total, 58 pruebas.
+- ⏳ Parte 2: recibir (`share_target` en el manifest; el service worker entrega el archivo solo en memoria y la app pregunta con qué herramienta abrirlo).
+- ⏳ Parte 3: prueba en un Android real, nota sobre iPhone, documentación y publicación.
+
 ### 12.4 Más adelante: OCR
 - Reconocimiento de texto en PDF escaneados y fotos (español), por ejemplo con Tesseract compilado a WebAssembly, incluido en el proyecto (nada de CDN).
 - El modelo de idioma se descarga **desde la propia app** solo la primera vez que se usa, para no hacer más pesada la carga inicial; luego queda en la caché de archivos de la app (nunca documentos).

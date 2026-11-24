@@ -22,7 +22,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
-import { chainButton, deliver } from '../../ui/chain';
+import { resultButtons, deliver } from '../../ui/chain';
 
 const KINDS = [redactKind] as ElementKind[];
 /** Resolución de las páginas censuradas: se leen bien incluso las letras pequeñas. */
@@ -82,7 +82,7 @@ export function mountRedact(root: HTMLElement): () => void {
     fileBar,
     notice('warn', REDACT_WARNING),
     toolbar, hint, options, editorSlot,
-    h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
+    h('div', { class: 'actions' }, saveButton, resultButtons(saveButton)));
   results.hidden = true;
 
   function boxes(): RedactBoxElement[] {

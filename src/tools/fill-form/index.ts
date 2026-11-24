@@ -17,7 +17,7 @@ import { icons } from '../../ui/icons';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
-import { chainButton, deliver } from '../../ui/chain';
+import { resultButtons, deliver } from '../../ui/chain';
 
 /** Ancho máximo de la página en la vista, en píxeles CSS. */
 const VIEW_WIDTH = 520;
@@ -71,7 +71,7 @@ export function mountFillForm(root: HTMLElement): () => void {
     fileBar, notes,
     h('div', { class: 'split-layout form-layout' }, listPanel, viewPanel),
     h('section', { class: 'panel' }, flatten.element),
-    h('div', { class: 'actions' }, saveButton, chainButton(saveButton)));
+    h('div', { class: 'actions' }, saveButton, resultButtons(saveButton)));
   results.hidden = true;
 
   // --- Vista de la página ------------------------------------------------------------

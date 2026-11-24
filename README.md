@@ -196,6 +196,14 @@ Junto al botón de descargar hay un botón **Usar en otra herramienta**. Abre un
 - **Varios archivos** (Separar por rangos o página por página): eliges si pasan **unidos en un solo PDF** o **solo uno** de ellos. A Unir PDF pasan todos por separado, para poder ordenarlos.
 - **Imágenes** (PDF a imágenes, o Mejorar fotos guardando imágenes): pasan todas juntas a Imágenes a PDF o a Mejorar fotos.
 
+## Compartir (en construcción, sección 12.3)
+
+Junto al botón de descargar hay un botón **Compartir**. Abre el menú Compartir del celular (o de Windows) para enviar el resultado a WhatsApp, al correo, a Drive…, sin pasar por la carpeta de Descargas. Si hay varios archivos (Separar, PDF a imágenes), se comparten todos juntos. En PDF a texto se comparte el texto como archivo `.txt`.
+
+- El archivo solo sale del equipo hacia la app que tú elijas en ese menú.
+- Si el navegador no puede compartir archivos, el botón no aparece: usa Descargar.
+- Si el archivo tardó en prepararse, el navegador pide un toque nuevo: aparece "Tu archivo está listo" con otro botón **Compartir**.
+
 ## Cómo usar Editar PDF
 
 - **Elegir una herramienta:** Texto, Fecha de hoy, Imagen, Rectángulo, Círculo, Línea, Flecha, Dibujar, Resaltador o Corrector. Después de colocar una imagen, fecha o forma, la app vuelve sola a "Seleccionar"; Texto, Dibujar y Resaltador quedan activas para seguir.
@@ -309,7 +317,7 @@ Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fal
   - `text-layout.ts`: cálculo de líneas de los cuadros de texto.
   - `pdf-geometry.ts`: conversión de cajas giradas a coordenadas del PDF.
 - `src/lib/`: utilidades (abrir y guardar PDF, descargas, miniaturas, fuentes, qpdf, imágenes, formularios…).
-- `src/ui/`: componentes de interfaz. `chain.ts`: botón "Usar en otra herramienta" y la ventana para elegir la siguiente.
+- `src/ui/`: componentes de interfaz. `chain.ts`: botones "Usar en otra herramienta" y "Compartir", y la ventana para elegir la siguiente herramienta. `share.ts`: el menú Compartir del sistema (Web Share API).
 - `src/lib/handoff.ts`: el archivo que pasa de una herramienta a otra, solo en memoria.
 - `src/platform/`: lo que cambia entre la versión normal (`web.ts`) y la de un solo archivo (`single.ts`): cómo se crean los workers y de dónde lee pdf.js sus recursos. `vite.config.ts` elige uno u otro.
 - `pwa/sw.template.js`: el service worker; al compilar se le agrega la lista de archivos de la app y cuáles son esenciales. `public/manifest.webmanifest` y `public/icons/` (creados con `npm run icons`).

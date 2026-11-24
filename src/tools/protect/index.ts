@@ -4,7 +4,8 @@
 // mientras se cifra. No se guardan, no se escriben en la consola ni aparecen
 // en ningún mensaje. Los campos se vacían al terminar.
 
-import { downloadBytes, formatSize, outputName } from '../../lib/download';
+import { formatSize, outputName } from '../../lib/download';
+import { deliver, shareButton } from '../../ui/chain';
 import { FriendlyError } from '../../lib/errors';
 import { openForEdit, savePdf, type LoadedPdf } from '../../lib/pdf';
 import { ensureAvailable, QPDF_INPUT, QPDF_OUTPUT, runQpdf } from '../../lib/qpdf';
@@ -53,7 +54,7 @@ export function mountProtect(root: HTMLElement): () => void {
 
   const mainButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } },
     icon(icons.lock), 'Proteger PDF');
-  const results = h('div', { class: 'results' }, fileBar, options, h('div', { class: 'actions' }, mainButton));
+  const results = h('div', { class: 'results' }, fileBar, options, h('div', { class: 'actions' }, mainButton, shareButton(mainButton)));
   results.hidden = true;
 
   const loader = createPdfLoader({
@@ -150,7 +151,7 @@ export function mountProtect(root: HTMLElement): () => void {
       report(1);
 
       const name = outputName(current.name, 'protegido', 'pdf');
-      downloadBytes(encrypted.bytes, name);
+      deliver(encrypted.bytes, name);
       // Las contraseñas se borran de la pantalla en cuanto termina.
       password.clear();
       repeat.clear();

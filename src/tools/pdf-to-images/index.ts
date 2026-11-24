@@ -12,7 +12,7 @@ import { createPagePicker, type PagePicker } from '../../ui/page-picker';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { createTaskRunner, pagesLabel } from '../../ui/task';
-import { chainButton, deliverBlob, deliverMany } from '../../ui/chain';
+import { resultButtons, deliverBlob, deliverMany } from '../../ui/chain';
 
 type Format = 'jpg' | 'png';
 type Dpi = '72' | '150' | '300';
@@ -54,7 +54,7 @@ export function mountPdfToImages(root: HTMLElement): () => void {
 
   const mainButton = h('button', { class: 'btn btn-primary btn-large', attrs: { type: 'button' } });
   const results = h('div', { class: 'results' },
-    fileBar, options, pickerSlot, h('div', { class: 'actions' }, mainButton, chainButton(mainButton)));
+    fileBar, options, pickerSlot, h('div', { class: 'actions' }, mainButton, resultButtons(mainButton)));
   results.hidden = true;
 
   const loader = createPdfLoader({

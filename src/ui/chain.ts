@@ -1,6 +1,8 @@
-// "Usar en otra herramienta": botón junto al de descargar y ventana para
-// elegir con qué herramienta seguir. El archivo pasa en memoria (ver
-// src/lib/handoff.ts); no se descarga ni se vuelve a cargar.
+// "Usar en otra herramienta" y "Compartir": botones junto al de descargar.
+// "Usar en otra herramienta" abre la ventana para elegir con qué herramienta
+// seguir; el archivo pasa en memoria (ver src/lib/handoff.ts), sin descargarlo
+// ni volver a cargarlo. "Compartir" lo envía al menú Compartir del sistema
+// (ver share.ts).
 
 import { PDFDocument } from 'pdf-lib';
 import { baseName, downloadBlob, downloadBytes, downloadZip, formatSize, type OutputFile } from '../lib/download';
@@ -12,8 +14,10 @@ import {
   currentTrail,
   disarmIfIdle,
   markPassed,
+  passTarget,
   sendTo,
   type PassedFile,
+  type PassTarget,
 } from '../lib/handoff';
 import { openForEdit, savePdf } from '../lib/pdf';
 import { findTool, sections, tools, type Tool } from '../tools/registry';
@@ -21,22 +25,28 @@ import { segmented } from './controls';
 import { h, icon, notice } from './dom';
 import { toolIcon } from './home';
 import { icons } from './icons';
+import { canShareFiles, shareFiles } from './share';
 
-const LABEL = 'Usar en otra herramienta';
-
-function makeButton(onClick: () => void): HTMLButtonElement {
-  return h('button', {
-    class: 'btn btn-secondary btn-large chain-button',
-    attrs: { type: 'button' },
-    on: { click: onClick },
-  }, icon(icons.chain), LABEL);
+function makeButton(to: PassTarget, onClick: () => void): HTMLButtonElement {
+  return to === 'share'
+    ? h('button', {
+      class: 'btn btn-secondary btn-large share-button',
+      title: 'Envía el archivo a otra app (WhatsApp, correo…). Solo sale hacia la app que elijas.',
+      attrs: { type: 'button' },
+      on: { click: onClick },
+    }, icon(icons.share), 'Compartir')
+    : h('button', {
+      class: 'btn btn-secondary btn-large chain-button',
+      attrs: { type: 'button' },
+      on: { click: onClick },
+    }, icon(icons.chain), 'Usar en otra herramienta');
 }
 
 /** Copia el estado deshabilitado/oculto del botón principal. */
-function mirror(button: HTMLButtonElement, main: HTMLButtonElement): void {
+function mirror(button: HTMLButtonElement, main: HTMLButtonElement, available = true): void {
   const sync = () => {
     button.disabled = main.disabled;
-    button.hidden = main.hidden;
+    button.hidden = main.hidden || !available;
   };
   sync();
   new MutationObserver(sync).observe(main, { attributes: true, attributeFilter: ['disabled', 'hidden'] });
@@ -45,24 +55,60 @@ function mirror(button: HTMLButtonElement, main: HTMLButtonElement): void {
 /**
  * Para herramientas que generan el resultado al presionar su botón principal
  * (y lo descargan con `deliver`, `deliverBlob` o `deliverMany`): hace lo
- * mismo, pero pasa el resultado.
+ * mismo, pero pasa el resultado a otra herramienta o al menú Compartir.
  */
-export function chainButton(main: HTMLButtonElement): HTMLButtonElement {
-  const button = makeButton(() => {
-    armChain();
+function passButton(main: HTMLButtonElement, to: PassTarget): HTMLButtonElement {
+  const button = makeButton(to, () => {
+    armChain(to);
     main.click();
     disarmIfIdle();
   });
-  mirror(button, main);
+  // "Compartir" solo aparece si el navegador puede compartir archivos.
+  mirror(button, main, to === 'tool' || canShareFiles());
   return button;
 }
 
-/** Para herramientas que ya tienen el resultado listo en memoria (Comprimir, Reparar). */
-export function chainResultButton(result: () => PassedFile | undefined): HTMLButtonElement {
-  return makeButton(() => {
+/** "Compartir" solo (Proteger PDF: el final del camino). */
+export function shareButton(main: HTMLButtonElement): HTMLButtonElement {
+  return passButton(main, 'share');
+}
+
+/** "Usar en otra herramienta" y "Compartir", para poner junto al botón principal. */
+export function resultButtons(main: HTMLButtonElement): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  fragment.append(passButton(main, 'tool'), passButton(main, 'share'));
+  return fragment;
+}
+
+/** "Compartir" para un resultado que ya está listo en memoria (PDF a texto). */
+export function shareResultButton(result: () => PassedFile | undefined, main?: HTMLButtonElement): HTMLButtonElement {
+  const button = makeButton('share', () => {
     const file = result();
-    if (file) openChainDialog([file]);
+    if (file) void shareFiles([file]);
   });
+  if (main) mirror(button, main, canShareFiles());
+  else button.hidden = !canShareFiles();
+  return button;
+}
+
+/** Los dos botones, para herramientas que ya tienen el resultado en memoria (Comprimir, Reparar). */
+export function heldResultButtons(result: () => PassedFile | undefined): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  fragment.append(
+    makeButton('tool', () => {
+      const file = result();
+      if (file) openChainDialog([file]);
+    }),
+    shareResultButton(result),
+  );
+  return fragment;
+}
+
+/** Entrega el resultado de la tarea a la ventana de elegir herramienta o al menú Compartir. */
+function handOver(files: PassedFile[], group?: string): void {
+  const to = passTarget();
+  // Se abre cuando la tarea terminó y los botones se reactivaron.
+  setTimeout(() => (to === 'share' ? void shareFiles(files) : openChainDialog(files, group)), 0);
 }
 
 /**
@@ -75,8 +121,7 @@ export function deliver(bytes: Uint8Array<ArrayBuffer>, name: string, type = 'ap
     return;
   }
   markPassed();
-  // La ventana se abre cuando la tarea terminó y los botones se reactivaron.
-  setTimeout(() => openChainDialog([{ name, bytes, type }]), 0);
+  handOver([{ name, bytes, type }]);
 }
 
 /** Como `deliver`, para un resultado que ya es un Blob (una imagen). */
@@ -86,8 +131,7 @@ export async function deliverBlob(blob: Blob, name: string): Promise<void> {
     return;
   }
   markPassed();
-  const file = await toPassed({ name, data: blob });
-  setTimeout(() => openChainDialog([file]), 0);
+  handOver([await toPassed({ name, data: blob })]);
 }
 
 /** Varios archivos: se descargan en un .zip, o pasan todos a la ventana de elegir. */
@@ -99,7 +143,7 @@ export async function deliverMany(files: OutputFile[], zipName: string, onProgre
   markPassed();
   const passed = await Promise.all(files.map(toPassed));
   onProgress?.(1);
-  setTimeout(() => openChainDialog(passed, baseName(zipName)), 0);
+  handOver(passed, baseName(zipName));
 }
 
 const TYPES: Record<string, string> = {

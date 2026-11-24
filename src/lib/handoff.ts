@@ -73,16 +73,26 @@ export function deliverHandoff(handoff: Handoff): boolean {
   return true;
 }
 
-// --- "Usar en otra herramienta" en herramientas que generan y descargan ---
-// El botón arma el modo encadenar y presiona el botón principal: la
-// herramienta hace lo de siempre, pero al final entrega el resultado a la
-// ventana de elegir herramienta en lugar de descargarlo.
+// --- "Usar en otra herramienta" y "Compartir" en herramientas que generan y descargan ---
+// El botón arma el modo y presiona el botón principal: la herramienta hace lo
+// de siempre, pero al final entrega el resultado a la ventana de elegir
+// herramienta (o al menú Compartir del sistema) en lugar de descargarlo.
+
+/** A dónde va el resultado: otra herramienta o el menú Compartir. */
+export type PassTarget = 'tool' | 'share';
 
 let chain: 'off' | 'armed' | 'running' = 'off';
+let target: PassTarget = 'tool';
 let passed = false;
 
-export function armChain(): void {
+export function armChain(to: PassTarget = 'tool'): void {
   chain = 'armed';
+  target = to;
+}
+
+/** A dónde debe ir el resultado de la tarea en curso. */
+export function passTarget(): PassTarget {
+  return target;
 }
 
 /** Si el botón principal no empezó ninguna tarea, se desarma. */

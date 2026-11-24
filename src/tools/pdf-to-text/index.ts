@@ -13,6 +13,7 @@ import { createPagePicker, type PagePicker } from '../../ui/page-picker';
 import { createPdfLoader } from '../../ui/pdf-loader';
 import { createProgress } from '../../ui/progress';
 import { pagesLabel } from '../../ui/task';
+import { shareResultButton } from '../../ui/chain';
 
 type Format = 'txt' | 'md';
 
@@ -72,7 +73,12 @@ export function mountPdfToText(root: HTMLElement): () => void {
 
   const results = h('div', { class: 'results' },
     fileBar, textNotes, options, pagesBox, previewPanel,
-    h('div', { class: 'actions' }, copyButton, downloadButton),
+    h('div', { class: 'actions' }, copyButton, downloadButton, shareResultButton(() => {
+      if (!pdf || !output) return undefined;
+      const name = `${baseName(pdf.name)}_texto.${format.value === 'md' ? 'md' : 'txt'}`;
+      // Como texto simple: así lo aceptan más apps al compartir (también el .md).
+      return { name, bytes: new TextEncoder().encode(output) as Uint8Array<ArrayBuffer>, type: 'text/plain' };
+    }, downloadButton)),
   );
   results.hidden = true;
 
