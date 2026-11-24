@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> **Versión 1.1.** Las 21 herramientas están listas (nueva: **Copia de cédula**), con modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
+> **Versión 1.2.** Las 21 herramientas están listas y se pueden **encadenar** ("Usar en otra herramienta"; en la 1.1 llegó **Copia de cédula**), con modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
 
 ## Cómo instalar y ejecutar
 
@@ -184,7 +184,7 @@ La hoja se guarda como una sola imagen de 300 DPI dentro del PDF. Las esquinas d
 
 **En el celular:** todos los botones son grandes para el dedo. Al tocar una cara (en su recuadro o en la vista previa de la hoja) se abre su editor y la pantalla baja hasta él; para mover una esquina, arrástrala con el dedo y una lupa muestra lo que queda debajo. "Listo, ver la hoja" lleva de vuelta a la vista previa.
 
-## Usar en otra herramienta (en construcción, sección 12.2)
+## Usar en otra herramienta (versión 1.2)
 
 Junto al botón de descargar hay un botón **Usar en otra herramienta**. Abre una lista con las herramientas que pueden recibir el resultado; al elegir una, el archivo pasa directo, sin descargarlo ni volver a cargarlo. Por ejemplo: Unir → Organizar páginas → Tapar datos → Proteger PDF.
 

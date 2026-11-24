@@ -1,7 +1,7 @@
 // Encadenar herramientas (sección 12.2): "Usar en otra herramienta" pasa el
 // resultado en memoria a la siguiente, sin descargarlo ni volver a cargarlo.
 
-import type { Page } from '@playwright/test';
+import { devices, type Page } from '@playwright/test';
 import { download, dragOnPage, expect, expectCleanPdf, mainButton, openTool, pdfText, test, testFile, upload } from './helpers';
 
 const chain = (page: Page) => page.getByRole('button', { name: 'Usar en otra herramienta' });
@@ -286,5 +286,54 @@ test.describe('Encadenar con varios archivos', () => {
     const out = await download(page, () => page.getByRole('button', { name: 'Crear PDF' }).click());
     expect(out.name).toBe('prueba_5-paginas_pagina-01_imagenes.pdf');
     expect((await expectCleanPdf(out.bytes)).getPageCount()).toBe(5);
+  });
+});
+
+test.describe('Encadenar en el celular (con el dedo)', () => {
+  const { defaultBrowserType: _browser, ...phone } = devices['Pixel 7'];
+  test.use(phone);
+
+  test('Escanear → Tapar datos → Proteger tocando la pantalla', async ({ page }) => {
+    const downloads = countDownloads(page);
+    await openTool(page, 'camera-scan');
+    await page.getByRole('button', { name: 'Abrir la cámara' }).tap();
+    const shutter = page.locator('.camera-shutter');
+    await expect(shutter).toBeEnabled({ timeout: 30_000 });
+    await shutter.tap();
+    await page.getByRole('button', { name: 'Listo' }).tap();
+    await expect(page.locator('.scan-card')).toHaveCount(1, { timeout: 30_000 });
+
+    // El botón es grande para el dedo.
+    const button = chain(page);
+    await button.scrollIntoViewIfNeeded();
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await button.tap();
+
+    // La ventana cabe en la pantalla (sin desplazamiento a los lados) y cada opción es grande.
+    await expect(dialog(page)).toBeVisible();
+    const fits = await dialog(page).evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth && el.scrollWidth <= el.clientWidth;
+    });
+    expect(fits).toBe(true);
+    const small = await dialog(page).locator('button:visible').evaluateAll((buttons) =>
+      buttons.filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => b.textContent?.trim() || b.getAttribute('aria-label')));
+    expect(small).toEqual([]);
+
+    const redact = dialog(page).locator('.chain-option[data-tool=redact]');
+    await redact.scrollIntoViewIfNeeded();
+    await redact.tap();
+    await expect(page.locator('.tool-header h1')).toHaveText('Tapar datos');
+    await expect(page.locator('.chain-trail-tool')).toBeVisible();
+    await expect(page.locator('.editor-page canvas').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Tapar', exact: true }).tap();
+    await dragOnPage(page, [0.1, 0.1], [0.6, 0.3]);
+    await chain(page).scrollIntoViewIfNeeded();
+    await chain(page).tap();
+    const protect = dialog(page).locator('.chain-option[data-tool=protect]');
+    await protect.scrollIntoViewIfNeeded();
+    await protect.tap();
+    await expect(page.locator('.chain-trail-tool')).toHaveText(/Escaneado.*Datos tapados.*Ahora: Proteger PDF/);
+    expect(downloads.count).toBe(0);
   });
 });

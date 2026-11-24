@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (23/11/2026): versión 1.1** (Copia de cédula, sección 12.1; antes, la 1.0.1: carga por partes, caché en dos pasos, memoria y encabezados COOP/CORP, al final de la sección 10). Las 12 etapas están terminadas, más el modo oscuro. La usuaria revisó las etapas 1 a 11; la 12 (PWA, pruebas finales, versión de un solo archivo y pulido) espera su revisión. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (24/11/2026): versión 1.2** (encadenar herramientas, sección 12.2; la 1.1 trajo Copia de cédula, sección 12.1; antes, la 1.0.1: carga por partes, caché en dos pasos, memoria y encabezados COOP/CORP, al final de la sección 10). Las 12 etapas están terminadas, más el modo oscuro. La usuaria revisó las etapas 1 a 11; la 12 (PWA, pruebas finales, versión de un solo archivo y pulido) espera su revisión. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -492,7 +492,7 @@ La primera versión fue **solo local**. Después de la versión 1.0 se eligió *
 
 ---
 
-## 12. Próximas mejoras (versión 1.1) — pendientes, en este orden
+## 12. Próximas mejoras (desde la versión 1.1), en este orden
 
 Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por partes, verificar cada una y esperar la confirmación de la usuaria; commit y `git push` al terminar cada mejora; `npm run deploy` para publicarla.
 
@@ -548,7 +548,10 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
   - Imágenes (PDF a imágenes; Mejorar fotos y Escanear con "Guardar como: Imágenes"): pasan todas a las herramientas con `input: 'images'` (Imágenes a PDF y Mejorar fotos). Con esto, el botón de Mejorar fotos y Escanear ya se ve con las dos opciones de "Guardar como".
   - PDF a imágenes tiene `step: 'En imágenes'` para el recorrido. Si ninguna herramienta recibe el tipo de archivo, la ventana lo dice.
   - Pruebas: Separar → los 5 unidos a Numerar; Separar → solo la página 3 a Organizar; Separar → Unir PDF recibe los 5; PDF a imágenes → Imágenes a PDF (solo se ofrecen las de imágenes); Mejorar fotos pasa 2 imágenes a Imágenes a PDF. En total, 51 pruebas.
-- ⏳ Parte 4: revisión en el celular, memoria con archivos grandes, documentación y publicación.
+- ✅ **Parte 4, revisión final (24/11/2026). Versión 1.2.0.**
+  - Celular (Pixel 7 simulado, con toques): Escanear → Tapar datos → Proteger. El botón mide al menos 44 px, la ventana cabe en la pantalla sin desplazamiento a los lados y todos sus botones miden al menos 44 px. Así se encontró que la X para cerrar las ventanas medía 40 px: ahora mide 44 px (también en "Mejorar foto").
+  - Memoria con el PDF de 300 páginas (versión compilada, Edge, después de forzar la limpieza de memoria): al volver al inicio no queda ninguna ventana (`HTMLDialogElement`) ni archivo (`File`) en memoria. Tres vueltas de Organizar → Comprimir → Volver: sin encadenar, el total de Edge pasó de 486 a 521 MB; encadenando, de 549 a 573 MB (crece igual o menos: son las cachés del navegador, no copias del archivo). La memoria de JavaScript queda en 5 a 6 MB.
+  - En total, 52 pruebas.
 
 ### 12.3 Compartir y recibir en el celular
 - **Compartir:** botón "Compartir" en los resultados, con la Web Share API (`navigator.share` con archivos), para enviar a WhatsApp, correo, etc. sin pasar por Descargas. Si el navegador no lo soporta, ocultar el botón.
