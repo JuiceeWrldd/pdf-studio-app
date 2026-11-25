@@ -1,6 +1,6 @@
 # Licencias de terceros
 
-PDF Studio 1.4.2 incluye estas librerías, fuentes y recursos de código abierto. Gracias a sus autores.
+PDF Studio 1.4.3 incluye estas librerías, fuentes y recursos de código abierto. Gracias a sus autores.
 
 > Este archivo se genera solo al compilar (`scripts/licenses.mjs`), a partir de los paquetes instalados. No lo edites a mano: los cambios se perderían. La misma lista está en la app, en "Acerca de y licencias" (al pie del inicio).
 
@@ -13,7 +13,7 @@ PDF Studio 1.4.2 incluye estas librerías, fuentes y recursos de código abierto
 | fontkit | 1.1.1 | Devon Govett (fontkit original); Andrew Dillon (versión para pdf-lib) | MIT | [github.com/Hopding/fontkit](https://github.com/Hopding/fontkit) |
 | qpdf-wasm | 0.3.1 | Tommaso Pifferi | ISC | [github.com/neslinesli93/qpdf-wasm](https://github.com/neslinesli93/qpdf-wasm) |
 | JSZip | 3.10.2 | Stuart Knightley | MIT | [github.com/Stuk/jszip](https://github.com/Stuk/jszip) |
-| Lucide | 1.72.0 | Lucide Contributors | ISC | [lucide.dev](https://lucide.dev) |
+| Lucide | 1.80.0 | Lucide Contributors | ISC | [lucide.dev](https://lucide.dev) |
 | SortableJS | 1.15.7 | SortableJS (Lebedev Konstantin y colaboradores) | MIT | [github.com/SortableJS/Sortable](https://github.com/SortableJS/Sortable) |
 
 ## Incluidas dentro de las librerías
@@ -178,7 +178,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### Lucide 1.72.0
+### Lucide 1.80.0
 
 Íconos de las herramientas.
 

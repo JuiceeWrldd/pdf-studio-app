@@ -58,9 +58,14 @@ const FONT_PACKAGES = new Set(['@expo-google-fonts/pt-serif', '@expo-google-font
 const LICENSE_FILES = ['LICENSE', 'LICENSE.md', 'LICENSE.markdown', 'LICENSE.txt', 'LICENCE', 'LICENCE.md', 'COPYING'];
 
 function packageDir(name, from = root) {
-  // Primero dentro del paquete que lo pide (versión propia), si no, en la raíz.
-  const nested = join(from, 'node_modules', name);
-  if (existsSync(join(nested, 'package.json'))) return nested;
+  // Igual que Node: primero dentro del paquete que lo pide (versión propia) y
+  // luego subiendo carpeta por carpeta hasta la raíz. Así se lista la versión
+  // que de verdad va en la app (p. ej., la safe-buffer propia de JSZip).
+  for (let dir = from; dir.startsWith(root); dir = dirname(dir)) {
+    const candidate = join(dir, 'node_modules', name);
+    if (existsSync(join(candidate, 'package.json'))) return candidate;
+    if (dir === root) break;
+  }
   return join(root, 'node_modules', name);
 }
 

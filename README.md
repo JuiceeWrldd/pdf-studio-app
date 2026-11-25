@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> **Versión 1.4.2.** Las 21 herramientas están listas (y en "Acerca de y licencias", al pie del inicio, están las librerías y fuentes que usa), se pueden **encadenar** ("Usar en otra herramienta", desde la 1.2) y sus resultados se pueden **compartir** (en el celular, PDF Studio también recibe archivos desde el menú Compartir); en la 1.1 llegó **Copia de cédula**. Además: modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
+> **Versión 1.4.3.** Las 21 herramientas están listas (y en "Acerca de y licencias", al pie del inicio, están las librerías y fuentes que usa), se pueden **encadenar** ("Usar en otra herramienta", desde la 1.2) y sus resultados se pueden **compartir** (en el celular, PDF Studio también recibe archivos desde el menú Compartir); en la 1.1 llegó **Copia de cédula**. Además: modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
 
 ## Cómo instalar y ejecutar
 
