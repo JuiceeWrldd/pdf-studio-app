@@ -131,8 +131,8 @@ export const tools: Tool[] = [
   },
   {
     id: 'images-to-pdf', section: 'convertir', title: 'Imágenes a PDF', icon: Images, load: () => import('./images-to-pdf').then((m) => m.mountImagesToPdf),
-    description: 'Convierte fotos (JPG, PNG, HEIC) en un PDF.',
-    keywords: 'fotos jpg jpeg png heic webp imagen foto celular convertir',
+    description: 'Convierte fotos (JPG, PNG, WEBP) en un PDF.',
+    keywords: 'fotos jpg jpeg png webp imagen foto celular convertir',
     input: 'images',
     step: 'Fotos en PDF',
   },

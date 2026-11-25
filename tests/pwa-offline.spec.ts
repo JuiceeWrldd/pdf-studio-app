@@ -9,10 +9,10 @@ test('Caché solo con archivos de la app y todo funciona sin conexión', async (
   await page.goto('/');
   await expect(page.locator('.tool-card').first()).toBeVisible();
   // Carga por partes: el inicio no pide el código de las herramientas, ni
-  // qpdf, el conversor HEIC, fontkit, las fuentes o pdf.js.
+  // qpdf, fontkit, las fuentes o pdf.js.
   const loaded = await page.evaluate(() => performance.getEntriesByType('resource').map((entry) => entry.name));
   expect(loaded.filter((url) => /\.(js|mjs|wasm|ttf)$/.test(url))).toHaveLength(1);
-  for (const url of loaded) expect(url).not.toMatch(/heic|qpdf|fontkit|pdf\.worker|task-|\.ttf|\.wasm/);
+  for (const url of loaded) expect(url).not.toMatch(/qpdf|fontkit|pdf\.worker|task-|\.ttf|\.wasm/);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);

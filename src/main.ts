@@ -135,18 +135,22 @@ function renderTool(tool: Tool, incoming?: Handoff): void {
   void load();
 }
 
-/** Archivos que llegan desde el menú Compartir del celular (ver src/ui/receive.ts). */
-function renderReceive(): void {
-  document.title = 'Archivos recibidos · PDF Studio';
+/**
+ * Pantallas que no son herramientas: "Archivos recibidos" (lo que llega del
+ * menú Compartir del celular, src/ui/receive.ts) y "Acerca de y licencias"
+ * (src/ui/about.ts). Su código se carga aparte, como el de las herramientas.
+ */
+function renderPage(title: string, load: () => Promise<Mount>): void {
+  document.title = `${title} · PDF Studio`;
   const body = h('div', { class: 'tool-body' });
   main.append(
     h('div', { class: 'tool-header' }, h('a', { class: 'btn btn-ghost', attrs: { href: '#/' } }, icon(icons.back), 'Volver')),
     body,
   );
   const current = navigation;
-  import('./ui/receive')
-    .then((module) => {
-      if (current === navigation) cleanup = module.mountReceive(body);
+  load()
+    .then((mount) => {
+      if (current === navigation) cleanup = mount(body);
     })
     .catch(() => {
       if (current === navigation) body.append(notice('error', 'No se pudo abrir esta pantalla. Recarga la página (tecla F5).'));
@@ -167,7 +171,9 @@ function route(): void {
   if (tool) {
     renderTool(tool, incoming);
   } else if (id === 'recibir') {
-    renderReceive();
+    renderPage('Archivos recibidos', () => import('./ui/receive').then((m) => m.mountReceive));
+  } else if (id === 'acerca') {
+    renderPage('Acerca de y licencias', () => import('./ui/about').then((m) => m.mountAbout));
   } else {
     document.title = 'PDF Studio · herramientas PDF privadas';
     renderHome(main);
@@ -182,7 +188,7 @@ route();
 
 // Base de PWA: la app queda guardada en el navegador (solo sus propios archivos)
 // para abrirse sin conexión. Al abrirla por primera vez se guarda lo esencial y,
-// ya con la app en pantalla, el resto (herramientas, qpdf, conversor HEIC,
+// ya con la app en pantalla, el resto (herramientas, qpdf,
 // fuentes, recursos de pdf.js) en segundo plano. Ver src/platform/web.ts y
 // pwa/sw.template.js.
 window.addEventListener('load', registerServiceWorker);

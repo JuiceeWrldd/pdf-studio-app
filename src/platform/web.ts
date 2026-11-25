@@ -82,7 +82,7 @@ export function registerServiceWorker(): void {
     }
     // Al instalarse, el service worker guarda solo lo esencial para abrir la
     // app. Con la app ya en pantalla se le pide que guarde el resto (código de
-    // las herramientas, qpdf, conversor HEIC, fuentes, recursos de pdf.js) en
+    // las herramientas, qpdf, fuentes, recursos de pdf.js) en
     // segundo plano, para que todo funcione después sin internet. Se le pide
     // también a una versión nueva que esté esperando para reemplazar a la actual.
     const ask = (worker: ServiceWorker | null) => worker?.postMessage({ type: 'guardar-resto' });

@@ -1,7 +1,7 @@
 // Versión de un solo archivo HTML (dist-single/PDF Studio.html), abierta con
 // file:// como si se abriera con doble clic. Se revisan las partes que más
-// pueden fallar en ese formato: qpdf (WebAssembly en un worker), el conversor
-// de fotos HEIC, las fuentes, pdf.js y sus recursos, y los demás workers.
+// pueden fallar en ese formato: qpdf (WebAssembly en un worker), las fuentes,
+// pdf.js y sus recursos, y los demás workers.
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -71,16 +71,14 @@ test('qpdf: abrir un PDF con contraseña y proteger otro', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('HEIC: el conversor carga y responde', async ({ page }) => {
+test('Fotos: HEIC se explica y las fotos normales funcionan', async ({ page }) => {
   const problems = watchConsole(page);
   await open(page, 'images-to-pdf');
   await page.locator('input[type=file]').first().setInputFiles({
-    name: 'foto_iphone.heic', mimeType: 'image/heic', buffer: Buffer.from('esto no es una foto HEIC de verdad'),
+    name: 'foto_iphone.heic', mimeType: 'image/heic', buffer: Buffer.from('foto HEIC de prueba'),
   });
-  await expect(page.locator('.notice-error')).toContainText('foto_iphone.heic');
-  // Un error de decodificación es lo esperado; un error al cargar el conversor no.
-  expect(problems.filter((line) => /Worker error|Refused|pageerror/i.test(line))).toEqual([]);
-  // Y las fotos normales siguen funcionando.
+  await expect(page.locator('.notice-error')).toContainText('Las fotos HEIC (formato de iPhone) no se pueden abrir aquí.');
+  expect(problems.filter((line) => /Refused|pageerror/i.test(line))).toEqual([]);
   await upload(page, ['foto_celular_exif-girada.jpg']);
   const out = await download(page, () => page.getByRole('button', { name: 'Crear PDF' }).click());
   expect((await expectCleanPdf(out.bytes)).getPageCount()).toBe(1);
@@ -131,5 +129,15 @@ test('pdf.js, fotos de documentos y comparar (workers incrustados)', async ({ pa
   await upload(page, ['contrato_version-2.pdf'], 1);
   await page.getByRole('button', { name: 'Comparar', exact: true }).click();
   await expect(page.locator('.cmp-summary .summary')).toContainText('Se encontraron 6 cambios');
+  expect(problems).toEqual([]);
+});
+
+test('Acerca de y licencias también en el archivo único', async ({ page }) => {
+  const problems = watchConsole(page);
+  await page.goto(url);
+  await page.locator('.home-footer-link').click();
+  await expect(page.locator('.about-title')).toHaveText('Acerca de PDF Studio');
+  const names = await page.locator('.about-name strong').allTextContents();
+  expect(names).toEqual(expect.arrayContaining(['pdf.js', 'qpdf-wasm', 'Liberation Sans', 'PT Serif', 'Courier Prime']));
   expect(problems).toEqual([]);
 });

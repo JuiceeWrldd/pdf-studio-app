@@ -117,5 +117,8 @@ export function renderHome(root: HTMLElement): void {
     ),
     ...groups.map((group) => group.element),
     empty,
+    h('footer', { class: 'home-footer' },
+      h('a', { class: 'home-footer-link', text: 'Acerca de y licencias', attrs: { href: '#/acerca' } }),
+    ),
   );
 }

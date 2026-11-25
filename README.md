@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> **Versión 1.3.** Las 21 herramientas están listas, se pueden **encadenar** ("Usar en otra herramienta", desde la 1.2) y sus resultados se pueden **compartir** (en el celular, PDF Studio también recibe archivos desde el menú Compartir); en la 1.1 llegó **Copia de cédula**. Además: modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
+> **Versión 1.4.** Las 21 herramientas están listas (y en "Acerca de y licencias", al pie del inicio, están las librerías y fuentes que usa), se pueden **encadenar** ("Usar en otra herramienta", desde la 1.2) y sus resultados se pueden **compartir** (en el celular, PDF Studio también recibe archivos desde el menú Compartir); en la 1.1 llegó **Copia de cédula**. Además: modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
 
 ## Cómo instalar y ejecutar
 
@@ -50,7 +50,7 @@ La versión de `dist/` se puede **instalar** desde el navegador (ícono "Instala
 
 Para eso usa un *service worker* que guarda en el navegador **solo los archivos de la app** (código, fuentes, íconos y recursos de pdf.js). Nunca guarda tus documentos, fotos ni textos: esos se leen en la memoria y no pasan por la red. Cuando hay una versión nueva de la app, se usa al cerrar todas sus pestañas y volver a abrirla.
 
-**Carga por partes.** Para que la primera visita sea rápida (sobre todo en el celular), al abrir la app solo se descarga la pantalla de inicio (unos 21 KB por internet, antes 628 KB). Cada herramienta trae su código al abrirla, y las piezas grandes llegan solo cuando se necesitan: qpdf al abrir un PDF protegido o usar Proteger, Reparar o Comprimir; el conversor HEIC con la primera foto de iPhone; las fuentes y fontkit al escribir texto. Mientras tanto, con la app ya en pantalla, el service worker guarda todo lo demás en segundo plano (de a pocos archivos), así que unos segundos después la app completa funciona sin internet. Si se pierde la conexión antes de que termine, la herramienta que falte avisa que hay que conectarse un momento.
+**Carga por partes.** Para que la primera visita sea rápida (sobre todo en el celular), al abrir la app solo se descarga la pantalla de inicio (unos 21 KB por internet, antes 628 KB). Cada herramienta trae su código al abrirla, y las piezas grandes llegan solo cuando se necesitan: qpdf al abrir un PDF protegido o usar Proteger, Reparar o Comprimir; las fuentes y fontkit al escribir texto. Mientras tanto, con la app ya en pantalla, el service worker guarda todo lo demás en segundo plano (de a pocos archivos), así que unos segundos después la app completa funciona sin internet. Si se pierde la conexión antes de que termine, la herramienta que falte avisa que hay que conectarse un momento.
 
 ### Publicar en internet (Firebase Hosting)
 
@@ -147,7 +147,7 @@ El primero mide la primera visita (sin nada guardado) en la dirección indicada;
 | Optimizar | Comprimir PDF (ligera, recomendada, máxima) | Lista |
 | Optimizar | Reparar PDF | Lista |
 | Convertir | **Copia de cédula**: frente y reverso con la cámara o desde archivo, en una hoja Carta, Oficio o A4 a tamaño real, con marca de agua para el trámite; hasta 4 documentos por hoja | Lista (versión 1.1) |
-| Convertir | Imágenes a PDF (JPG, PNG, WEBP, HEIC), con "Mejorar foto" | Lista |
+| Convertir | Imágenes a PDF (JPG, PNG, WEBP), con "Mejorar foto" | Lista |
 | Convertir | PDF a imágenes (JPG o PNG; 72, 150 o 300 DPI) | Lista |
 | Convertir | Escanear con cámara | Lista |
 | Convertir | Mejorar fotos de documentos (perspectiva, giro, filtros tipo escáner) | Lista |
@@ -171,7 +171,7 @@ En la pantalla de inicio hay un **buscador**: escribe lo que quieres hacer ("fir
 
 Está en la sección **Convertir** de la pantalla de inicio (o escribe "cédula" en el buscador).
 
-1. Para cada cara (**Frente** y **Reverso**) toca **Tomar foto** o **Elegir archivo** (JPG, PNG, WEBP o HEIC del iPhone). En el computador también puedes soltar la foto sobre la cara.
+1. Para cada cara (**Frente** y **Reverso**) toca **Tomar foto** o **Elegir archivo** (JPG, PNG o WEBP). En el computador también puedes soltar la foto sobre la cara.
 2. Con la cámara, un recuadro con la forma de la cédula ayuda a encuadrarla. Después del frente, la cámara pasa sola al reverso y se apaga al terminar.
 3. Los bordes del documento se buscan solos. Revisa las 4 esquinas en "Ajustar"; con el dedo aparece una lupa para ubicarlas bien.
 4. En **La hoja** elige el papel (Carta, Oficio o A4) y el tamaño: **Tamaño real** (8,56 × 5,4 cm, como la cédula; es el que piden casi todos los trámites), **Más grande** o **El doble**. La vista previa muestra la hoja tal como se va a descargar: el frente arriba y el reverso abajo, centrados.
@@ -260,7 +260,7 @@ Junto al botón de descargar hay un botón **Compartir**. Abre el menú Comparti
 
 - No hay servidor: la app son solo archivos que se ejecutan en tu navegador.
 - Una política de seguridad (CSP) en `index.html` hace que el navegador bloquee cualquier conexión hacia afuera.
-- Todo viene dentro de la app: las librerías (pdf-lib, pdf.js, qpdf, heic-to, JSZip, SortableJS), las fuentes y los íconos. Nada se descarga de internet al usarla.
+- Todo viene dentro de la app: las librerías (pdf-lib, pdf.js, qpdf, JSZip, SortableJS), las fuentes y los íconos. Nada se descarga de internet al usarla. La lista completa, con sus licencias, está en la app ("Acerca de y licencias", al pie del inicio) y en `LICENCIAS-TERCEROS.md`.
 - No se guardan tus datos en el navegador: ni localStorage, ni IndexedDB, ni cookies. Las imágenes que insertas en el editor se borran al salir. Lo único que se guarda es la propia app (sus archivos), para que abra sin conexión.
 - Los PDF que generas salen sin autor ni título, con fechas nuevas y con "PDF Studio" como programa creador.
 - Si **recortas una imagen** en el editor, el PDF guarda solo la parte que se ve; lo recortado no queda escondido dentro del archivo.
@@ -285,11 +285,22 @@ Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fal
 4. **Recibir:** en WhatsApp, en la app Archivos o en la Galería, mantén presionado un PDF o una foto, toca **Compartir** y elige **PDF Studio**. Debe abrirse "Archivos recibidos" y preguntar con qué herramienta seguir.
 5. Prueba también con el modo avión activado: compartir y recibir funcionan sin internet.
 
+**Si borras los datos del navegador:** Si se borran los datos del navegador (o los "datos del sitio" de PDF Studio), también se borra la copia de la app que guarda el service worker. Hay que **abrir la app una vez** (con internet) antes de volver a compartirle archivos desde otra app: si no, el menú Compartir no encuentra quién reciba el archivo y aparece un error del sitio.
+
 **En iPhone:** el botón **Compartir** funciona en Safari (iOS 15 o más nuevo). Pero el iPhone **no muestra las apps web instaladas en su menú Compartir**, así que no se puede *recibir* archivos en PDF Studio desde otras apps: ahí hay que abrir PDF Studio y elegir el archivo con "Seleccionar archivos". Tampoco en el computador aparece PDF Studio en el menú Compartir de Windows.
+
+## Fotos HEIC (iPhone)
+
+Desde la versión 1.4, PDF Studio **no abre fotos HEIC** (el formato de las fotos del iPhone): el conversor pesaba unos 3 MB. Si eliges o compartes una, aparece: «Las fotos HEIC (formato de iPhone) no se pueden abrir aquí. Conviértela a JPG o envíala por WhatsApp, que la convierte sola». En el iPhone, al elegir una foto con "Seleccionar archivos", Safari normalmente ya la entrega como JPG.
+
+## Acerca de y licencias
+
+Al pie de la pantalla de inicio está el enlace **Acerca de y licencias**: la versión de la app y cada librería, fuente y recurso que va dentro, con su versión, autor, licencia y enlace, y los textos completos de las licencias (SIL Open Font License 1.1, Apache 2.0 y la GPL v2 con excepción de Liberation Sans). Funciona sin internet y en la versión de un solo archivo. La misma lista está en [`LICENCIAS-TERCEROS.md`](LICENCIAS-TERCEROS.md), que se genera solo al compilar (`scripts/licenses.mjs`; también `npm run licencias`).
 
 ## Limitaciones conocidas
 
-- No convierte PDF a Word ni hace reconocimiento de texto (OCR).
+- No convierte PDF a Word ni hace reconocimiento de texto (OCR; en pausa por decisión de la usuaria).
+- No abre fotos HEIC (formato de iPhone): hay que convertirlas a JPG.
 - Recibir archivos desde el menú Compartir solo funciona con la app instalada en Android (Chrome, Edge o Samsung Internet). En iPhone y en el computador solo se puede compartir, no recibir.
 - La compresión es menor que la de servicios en línea. Los niveles Recomendada y Máxima convierten las páginas en imagen (el texto deja de ser seleccionable).
 - Al unir, separar u organizar, los campos de formulario rellenables del PDF original pueden perderse.
@@ -350,16 +361,16 @@ Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fal
 - **Texto de los PDF** (`src/lib/pdf-text.ts`): con pdf.js; los trozos de texto se agrupan en líneas según su línea base, en la orientación en que se lee el texto (sirve para páginas rotadas). La posición de cada palabra se calcula midiendo las letras con una fuente parecida del sistema.
 - **Comparar** (`src/lib/compare/`): algoritmo de Myers en espacio lineal (como diff-match-patch) sobre las palabras convertidas en números, con un límite de 5 segundos. Corre en un worker; si el navegador no lo permite, en la página. Las páginas se dibujan solo cuando están cerca de verse y se borran al alejarse, para no llenar la memoria.
 - **PDF protegidos con qpdf (WebAssembly)** en un worker que se crea la primera vez que se necesita, se cierra tras 60 segundos sin uso (libera unos MB de memoria) y no escribe nada en la consola. Los mensajes entre la página y el worker están en `qpdf-protocol.ts`: la página nunca debe importar nada de `qpdf.worker.ts`, porque entonces ese código también correría en la página (pasó hasta la etapa 12: silenciaba la consola y creaba una copia de qpdf con cada mensaje interno).
-- **Carga por partes.** `src/tools/registry.ts` carga cada herramienta con `import()`; `main.ts` muestra "Cargando la herramienta…" si tarda y un aviso si no se pudo (sin conexión antes de terminar de guardar la app). heic-to (`lib/images.ts`), fontkit (`lib/text-marks.ts`), las fuentes y qpdf se piden la primera vez que se usan. Lucide se importa ícono por ícono: solo entran los que se usan.
+- **Carga por partes.** `src/tools/registry.ts` carga cada herramienta con `import()`; `main.ts` muestra "Cargando la herramienta…" si tarda y un aviso si no se pudo (sin conexión antes de terminar de guardar la app). fontkit (`lib/text-marks.ts`), las fuentes y qpdf se piden la primera vez que se usan. Lucide se importa ícono por ícono: solo entran los que se usan.
 - **Service worker (PWA), en dos partes.** Guarda solo los archivos listados al compilar (`vite.config.ts` los lista, calcula la versión y marca como esenciales los que importa de forma estática el código de inicio, más el ícono, el manifiesto y los íconos de la app). Al instalarse guarda lo esencial y reutiliza de la versión anterior lo que no cambió; la página, ya abierta, le pide (`guardar-resto`) que guarde el resto en segundo plano, primero el código y después lo pesado, de a 3 archivos. Un archivo de la lista que se pida antes se guarda al pedirlo. Solo responde a esas direcciones y a la página principal; cualquier otra petición la deja pasar sin guardarla. No se usa durante el desarrollo.
 - **Memoria.** Las miniaturas (`lib/thumbnails.ts`) se dibujan al acercarse a la pantalla y se borran al quedar a más de 1500 px; si se vuelve, se dibujan otra vez. Cada lienzo de una página se libera (`width = height = 0`) apenas se convierte en imagen, también si algo falla, antes de seguir con la siguiente. Los workers de qpdf y de fotos de documentos se cierran tras 60 s sin uso (el de fotos guarda en la página una copia reducida de cada foto abierta y se la vuelve a enviar al reabrirse).
 - **Archivo único** (`npm run build:single`): Vite compila en modo `single` con todo incrustado (fuentes y WebAssembly en base64, un solo .js) y `scripts/build-single-file.mjs` mete el .js y el .css dentro del HTML. Detalles que hicieron falta: los workers se compilan como scripts clásicos (desde un archivo local el navegador no deja crear workers de módulo a partir de un *blob*); pdf.js recibe sus recursos (mapas de caracteres, fuentes estándar, WebAssembly) desde datos incrustados; y como un archivo local no tiene dirección propia, la CSP permite el script incrustado por su huella SHA-256 en lugar de `'self'`.
-- **Sin conexión.** Lo garantiza el service worker, que guarda todos los archivos de la app (ver arriba). Ya no se precargan qpdf, el conversor HEIC ni las fuentes al abrir la app.
+- **Sin conexión.** Lo garantiza el service worker, que guarda todos los archivos de la app (ver arriba). Ya no se precargan qpdf ni las fuentes al abrir la app.
 - **Modo oscuro:** todos los colores son variables CSS en `src/styles.css`; el modo oscuro las redefine con `prefers-color-scheme` o con el atributo `data-theme` que pone el botón (`src/ui/theme-toggle.ts`). Nada se guarda. Las páginas de PDF, miniaturas y vistas previas no cambian de color.
-- **CSP:** la única excepción es `'wasm-unsafe-eval'`, necesaria para el WebAssembly local de pdf.js y qpdf. Por eso se usa `heic-to/csp` en vez de `heic2any`, que necesita `eval`. En el archivo único, `'self'` se cambia por la huella del script incrustado (ver arriba).
+- **CSP:** la única excepción es `'wasm-unsafe-eval'`, necesaria para el WebAssembly local de pdf.js y qpdf. En el archivo único, `'self'` se cambia por la huella del script incrustado (ver arriba).
 
 ### Pruebas
 - `npm run test:fonts`: genera un PDF con cada fuente y peso, lo dibuja con pdf.js y compara **letra por letra** contra el archivo de la fuente. Falla si alguna letra no aparece o sale como un recuadro.
 - `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas), fotos (horizontal, con EXIF girada, grande, PNG transparente), un PDF con formulario, fotos de documentos (hoja torcida sobre una mesa, hoja con sombra, y la hoja original para comparar), dos versiones de un contrato para comparar y un PDF escaneado sin texto.
 - Cada etapa se ha verificado comparando con números el editor contra el PDF resultante (posiciones de texto, esquinas de imágenes, trazos, recortes y campos, en páginas normales y rotadas), casi siempre con descargas reales. El detalle y lo que falta probar están en `INSTRUCCIONES_PDF_Studio.md` (secciones 7 y 11).
-- `npm test` (Playwright, con el Edge instalado; no descarga navegadores): una prueba por herramienta sobre la versión compilada, con el archivo descargado revisado (páginas, metadatos, texto, fuentes, campos, cifrado); PDF con contraseña; foto HEIC dañada; la app instalable sin conexión, que el inicio no descargue herramientas ni piezas grandes y la caché solo con archivos de la app; que las miniaturas de un PDF de 300 páginas se liberen al alejarse; y el archivo único abierto con `file://` (qpdf, HEIC, fuentes, pdf.js y los demás workers). **Todas fallan si hay una petición a una dirección externa.** "Escanear con cámara" se prueba con la cámara simulada del navegador.
+- `npm test` (Playwright, con el Edge instalado; no descarga navegadores): una prueba por herramienta sobre la versión compilada, con el archivo descargado revisado (páginas, metadatos, texto, fuentes, campos, cifrado); PDF con contraseña; foto HEIC (mensaje para convertirla); la app instalable sin conexión, que el inicio no descargue herramientas ni piezas grandes y la caché solo con archivos de la app; que las miniaturas de un PDF de 300 páginas se liberen al alejarse; y el archivo único abierto con `file://` (qpdf, fuentes, pdf.js, los demás workers y "Acerca de y licencias"). **Todas fallan si hay una petición a una dirección externa.** "Escanear con cámara" se prueba con la cámara simulada del navegador.

@@ -18,7 +18,7 @@
 //   1. Al instalarse: lo esencial para abrir la app (CORE).
 //   2. Cuando la app ya está en pantalla, ella lo pide (mensaje
 //      'guardar-resto'): el resto de FILES (código de cada herramienta, qpdf,
-//      conversor HEIC, fuentes, recursos de pdf.js), en segundo plano y de a
+//      fuentes, recursos de pdf.js), en segundo plano y de a
 //      pocos archivos a la vez.
 // Si se abre una herramienta antes de que termine, sus archivos se guardan al
 // pedirlos. Así la app se abre y funciona sin conexión.
@@ -46,7 +46,7 @@ const restUrls = [...urls]
   .sort((a, b) => rank(a) - rank(b));
 
 function rank(url) {
-  if (/\/assets\/[^/]+\.(js|css)$/.test(url) && !/heic-to/.test(url)) return 0;
+  if (/\/assets\/[^/]+\.(js|css)$/.test(url)) return 0;
   if (/\/assets\//.test(url)) return 1;
   return 2;
 }

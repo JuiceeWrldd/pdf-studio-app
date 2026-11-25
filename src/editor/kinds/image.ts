@@ -1,4 +1,4 @@
-// Elemento imagen del editor (JPG, PNG, WEBP o HEIC), con giro y recorte.
+// Elemento imagen del editor (JPG, PNG o WEBP), con giro y recorte.
 //
 // Las imágenes se guardan una sola vez en memoria (no dentro de cada paso de
 // "Deshacer") y se identifican con `imageId`. Al salir de la herramienta se
@@ -71,7 +71,7 @@ async function prepare(image: LoadedImage): Promise<{ bytes: Uint8Array<ArrayBuf
       bitmap.close();
     }
   }
-  // Fotos JPG giradas por EXIF, HEIC ya convertidas o muy grandes.
+  // Fotos JPG giradas por EXIF o muy grandes.
   return { bytes: await reencodeAsJpeg(image.blob, 0.92, MAX_SIDE), format: 'jpg' };
 }
 

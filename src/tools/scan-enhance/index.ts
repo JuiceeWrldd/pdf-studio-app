@@ -2,7 +2,7 @@
 // perspectiva, gira, endereza y aplica filtros tipo escáner. Todo ocurre en
 // la memoria del navegador.
 
-import { IMAGE_EXTENSIONS, IMAGE_MIME_TYPES } from '../../lib/images';
+import { IMAGE_EXTENSIONS, IMAGE_MIME_TYPES, rejectedImageMessage } from '../../lib/images';
 import { h, notice } from '../../ui/dom';
 import { createDropzone } from '../../ui/dropzone';
 import { createProgress } from '../../ui/progress';
@@ -28,7 +28,7 @@ export function mountScanEnhance(root: HTMLElement): () => void {
     onFiles: (files) => void workspace.addFiles(files),
     onRejected: (files) => {
       for (const file of files) {
-        messages.append(notice('error', `"${file.name}": formato no soportado. Aquí se aceptan imágenes JPG, PNG, WEBP y HEIC.`));
+        messages.append(notice('error', rejectedImageMessage(file)));
       }
     },
   });

@@ -1,8 +1,8 @@
-// Imágenes a PDF: convierte fotos (JPG, PNG, WEBP, HEIC) en un solo PDF.
+// Imágenes a PDF: convierte fotos (JPG, PNG, WEBP) en un solo PDF.
 
 import { formatSize, outputName } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
-import { IMAGE_EXTENSIONS, IMAGE_MIME_TYPES, loadImageFile, type LoadedImage } from '../../lib/images';
+import { IMAGE_EXTENSIONS, IMAGE_MIME_TYPES, loadImageFile, rejectedImageMessage, type LoadedImage } from '../../lib/images';
 import { savePdf } from '../../lib/pdf';
 import { loadScanPhoto, releasePhoto, renderFull, type ScanPhoto } from '../../lib/scan';
 import { clear, h, icon, notice, yieldToUi } from '../../ui/dom';
@@ -47,7 +47,7 @@ export function mountImagesToPdf(root: HTMLElement): () => void {
     onFiles: (files) => void addFiles(files),
     onRejected: (files) => {
       for (const file of files) {
-        messages.append(notice('error', `"${file.name}": formato no soportado. Aquí se aceptan imágenes JPG, PNG, WEBP y HEIC.`));
+        messages.append(notice('error', rejectedImageMessage(file)));
       }
     },
   });

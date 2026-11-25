@@ -6,8 +6,9 @@
 // Aquí se simula el envío del sistema con un formulario en una página en
 // blanco (fuera de la app), igual que lo haría el menú Compartir.
 
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { expect, test, testFile } from './helpers';
+import { expect, HEIC_MESSAGE, test, testFile } from './helpers';
 
 /** Abre la app y espera a que el service worker la controle (como la app instalada). */
 async function installApp(page: Page): Promise<void> {
@@ -87,6 +88,22 @@ test.describe('Recibir desde el menú Compartir', () => {
     await expect(page.locator('.receive-body')).toContainText('Un archivo no se puede abrir aquí');
     await expect(page.locator('.receive-body')).not.toContainText('No llegó ningún archivo');
     await expect(page.getByRole('link', { name: 'Ir al inicio', exact: true })).toBeVisible();
+  });
+
+  test('Una foto HEIC compartida: se explica cómo convertirla', async ({ page }) => {
+    await installApp(page);
+    // El celular comparte la foto HEIC junto con un PDF.
+    const action = new URL('/recibir-archivo', page.url()).href;
+    await page.goto('about:blank');
+    await page.setContent(`<form method="post" action="${action}" enctype="multipart/form-data"><input type="file" name="archivos" multiple></form>`);
+    await page.locator('input[type=file]').setInputFiles([
+      { name: 'foto_iphone.heic', mimeType: 'image/heic', buffer: Buffer.from('foto HEIC de prueba') },
+      { name: 'prueba_una-pagina.pdf', mimeType: 'application/pdf', buffer: readFileSync(testFile('prueba_una-pagina.pdf')) },
+    ]);
+    await page.evaluate(() => document.querySelector('form')!.submit());
+    await page.waitForURL(/#\/recibir$/);
+    await expect(page.locator('.receive-body .notice-warn')).toHaveText(`"foto_iphone.heic": ${HEIC_MESSAGE}`);
+    await expect(dialog(page)).toContainText('prueba_una-pagina.pdf');
   });
 
   test('Abrir #/recibir sin haber compartido nada', async ({ page }) => {

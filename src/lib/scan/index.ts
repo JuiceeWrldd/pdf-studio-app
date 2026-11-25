@@ -158,7 +158,7 @@ export function paintPixels(pixels: Pixels, canvas = document.createElement('can
 export interface ScanPhoto {
   key: string;
   name: string;
-  /** Datos que el navegador sabe leer (HEIC ya convertida a JPG). Nunca se modifican. */
+  /** Datos de la foto (JPG, PNG o WEBP). Nunca se modifican. */
   source: Blob;
   size: number;
   /** Medidas de la foto tal como se ve (respetando la orientación EXIF). */
@@ -195,7 +195,7 @@ export async function loadScanPhoto(
   try {
     bitmap = await decodeImage(source);
   } catch {
-    throw new FriendlyError('No se pudo leer esta imagen. Parece estar dañada o no es un formato compatible (JPG, PNG, WEBP o HEIC).');
+    throw new FriendlyError('No se pudo leer esta imagen. Parece estar dañada o no es un formato compatible (JPG, PNG o WEBP).');
   }
   const { width, height } = bitmap;
   let pixels: Pixels;

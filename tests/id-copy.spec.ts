@@ -4,7 +4,7 @@
 import { devices, type Page } from '@playwright/test';
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { PDFName, PDFRawStream, type PDFDocument } from 'pdf-lib';
-import { download, expect, expectCleanPdf, openTool, test, testFile } from './helpers';
+import { download, expect, expectCleanPdf, HEIC_MESSAGE, openTool, test, testFile } from './helpers';
 
 /** Esquinas reales del documento en cada foto (fracciones), según el script de las fotos. */
 const REAL = {
@@ -181,10 +181,10 @@ test.describe('Copia de cédula', () => {
     await expect(page.locator('.id-editor .panel-title')).toHaveText('Ajustar: Frente de la cédula');
   });
 
-  test('Foto HEIC dañada: mensaje amable', async ({ page }) => {
+  test('Foto HEIC: mensaje amable', async ({ page }) => {
     await openTool(page, 'id-copy');
-    await choose(page, 0, { name: 'cedula_iphone.heic', mimeType: 'image/heic', buffer: Buffer.from('esto no es una foto HEIC') });
-    await expect(page.locator('.notice-error')).toContainText('cedula_iphone.heic');
+    await choose(page, 0, { name: 'cedula_iphone.heic', mimeType: 'image/heic', buffer: Buffer.from('foto HEIC de prueba') });
+    await expect(page.locator('.notice-error')).toHaveText(`"cedula_iphone.heic": ${HEIC_MESSAGE}`);
     await expect(face(page, 0)).not.toHaveClass(/is-ready/);
   });
 

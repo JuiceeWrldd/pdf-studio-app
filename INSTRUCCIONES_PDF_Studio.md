@@ -5,7 +5,7 @@ Construir una aplicación web tipo iLovePDF que funcione **completamente en el n
 
 La interfaz debe estar **completamente en español** y ser sencilla para alguien que no es programador.
 
-> **Estado (24/11/2026): versión 1.3** (compartir y recibir en el celular, sección 12.3; la 1.2 trajo encadenar herramientas, sección 12.2; la 1.1, Copia de cédula, sección 12.1; antes, la 1.0.1: carga por partes, caché en dos pasos, memoria y encabezados COOP/CORP, al final de la sección 10). Las 12 etapas están terminadas, más el modo oscuro. La usuaria revisó las etapas 1 a 11; la 12 (PWA, pruebas finales, versión de un solo archivo y pulido) espera su revisión. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
+> **Estado (24/11/2026): versión 1.4** (revisión final: sin HEIC, pantalla "Acerca de y licencias" y `LICENCIAS-TERCEROS.md`; ver el final de la sección 10). La 1.3 trajo compartir y recibir en el celular (sección 12.3); la 1.2, encadenar herramientas, sección 12.2; la 1.1, Copia de cédula, sección 12.1; antes, la 1.0.1: carga por partes, caché en dos pasos, memoria y encabezados COOP/CORP, al final de la sección 10). Las 12 etapas están terminadas y revisadas por la usuaria, más el modo oscuro. El detalle está en la sección 6. Las decisiones técnicas tomadas por el camino están en la sección 10 y lo pendiente en la sección 11.
 
 ---
 
@@ -23,7 +23,7 @@ La interfaz debe estar **completamente en español** y ser sencilla para alguien
 4. **No guardar nada**: nada en localStorage, IndexedDB, cookies ni service workers con caché de archivos del usuario. Al cerrar la pestaña no debe quedar rastro. Lo único permitido es el service worker de la PWA, que guarda **solo los archivos de la app** (sección 9); las pruebas automáticas revisan que la caché no tenga nada más.
 5. Liberar memoria: `URL.revokeObjectURL` después de cada descarga, y limpiar los archivos cargados (incluidas las imágenes insertadas en el editor) al presionar "Empezar de nuevo" o al salir de la herramienta.
 6. Aviso visible y permanente: **"🔒 Tus archivos nunca salen de este computador. Puedes desconectar el internet y la app sigue funcionando."**
-7. La app debe **funcionar sin conexión a internet** una vez abierta. Por eso las piezas pesadas (qpdf, conversor HEIC, fuentes, worker de pdf.js) se cargan en memoria al abrir la app.
+7. La app debe **funcionar sin conexión a internet** una vez abierta. Por eso el service worker guarda todos los archivos de la app (qpdf, fuentes, worker de pdf.js…) unos segundos después de abrirla.
 8. **Contraseñas** (abrir y proteger PDF): solo viven en memoria mientras se usan. No se guardan, no aparecen en mensajes de error ni en la consola, y los campos se vacían al terminar.
 9. **Lo que se oculta debe desaparecer de verdad** cuando la herramienta lo promete:
    - Al **recortar una imagen** en el editor, el PDF descargado incrusta **solo la parte visible** (una imagen nueva con esos píxeles), nunca la imagen completa escondida.
@@ -40,11 +40,11 @@ La interfaz debe estar **completamente en español** y ser sencilla para alguien
 - **@pdf-lib/fontkit**: incrustar fuentes TTF para que funcionen tildes, ñ, ¿ y ¡.
 - **pdfjs-dist** (compilación *legacy*, para más navegadores): leer y dibujar páginas. El worker va empaquetado con `?url` de Vite y los recursos (mapas de caracteres, fuentes estándar, WebAssembly, perfiles de color) se copian a `public/pdfjs/` con `npm run assets`.
 - **qpdf compilado a WebAssembly** (`@neslinesli93/qpdf-wasm`): abrir PDF con contraseña, quitar restricciones, poner contraseña (AES-256), reparar y comprimir sin pérdida.
-- **heic-to** (su versión `heic-to/csp`, compatible con la CSP estricta): convertir fotos HEIC de iPhone. Reemplazó a `heic2any`, que usa `eval` y la CSP lo bloquea.
+- ~~heic-to~~: se quitó en la versión 1.4 (decisión de la usuaria): las fotos HEIC no se abren; se muestra un mensaje para convertirlas a JPG (ver sección 10, versión 1.4).
 - **JSZip**: descargar varios archivos en un .zip.
 - **SortableJS**: reordenar arrastrando, también con el dedo.
 - **Lucide** (`lucide`, instalado con npm): íconos de la pantalla de inicio.
-- **Fuentes TTF locales**, todas con licencia libre: Liberation Sans (viene con pdf.js), PT Serif y Courier Prime (`@expo-google-fonts/*`).
+- **Fuentes TTF locales**, todas con licencia libre: Liberation Sans 1.07 (viene con pdf.js; GPL v2 con excepción para fuentes), PT Serif y Courier Prime (`@expo-google-fonts/*`, SIL OFL 1.1). Detalle en `LICENCIAS-TERCEROS.md`.
 - CSS propio, sin frameworks remotos.
 - Solo para pruebas y scripts (no van en la app): **@cantoo/pdf-lib** (genera los PDF de prueba con contraseña), **@napi-rs/canvas** (dependencia de desarrollo explícita: dibuja PDF en Node para la prueba de fuentes, crea fotos de prueba e íconos) y **@playwright/test** (pruebas de punta a punta con el Microsoft Edge instalado; no descarga navegadores).
 
@@ -103,7 +103,7 @@ Todas cumplen las reglas de privacidad de la sección 1 sin excepciones.
 - "Rotar todas", "Deshacer" (varios pasos) y "Restablecer". La rotación se ve en la miniatura.
 
 ### 4.4 Imágenes a PDF ✅
-- JPG, PNG, WEBP y HEIC; reordenar y quitar. **Respeta la orientación EXIF.**
+- JPG, PNG y WEBP (una foto HEIC muestra un mensaje para convertirla); reordenar y quitar. **Respeta la orientación EXIF.**
 - Tamaño de página (Carta, A4, Oficio, ajustar a la imagen), orientación, márgenes y calidad (alta, media o baja).
 - Botón **"Mejorar foto"** en cada imagen (etapa 10): abre el editor de la sección 4.13 en una ventana; "Aplicar" reemplaza la foto por el resultado (marcada "Mejorada"), se puede volver a abrir con los mismos ajustes y "Quitar la mejora" vuelve a la original.
 
@@ -129,7 +129,7 @@ Todas cumplen las reglas de privacidad de la sección 1 sin excepciones.
 ### 4.9 Firmar PDF ✅ (etapa 8)
 - **Crear la firma**, dos formas:
   - **Dibujarla** con mouse o dedo en un recuadro blanco con línea guía (negro o azul, grosor ajustable, "Deshacer trazo" y "Borrar todo"). Trazos suavizados.
-  - **Subir una foto** (JPG, PNG, WEBP o HEIC): "Quitar fondo" (umbral ajustable, con borde suave) vuelve transparente el papel; color de la tinta como en la foto, negro o azul. Vista previa sobre cuadros (lo transparente se ve a cuadros).
+  - **Subir una foto** (JPG, PNG o WEBP): "Quitar fondo" (umbral ajustable, con borde suave) vuelve transparente el papel; color de la tinta como en la foto, negro o azul. Vista previa sobre cuadros (lo transparente se ve a cuadros).
   - En ambos casos se recortan los bordes vacíos y queda un PNG con fondo transparente.
 - **Colocarla** con el editor visual: aparece en el centro de la página que se está viendo (unos 6 cm de ancho). Mover, cambiar de tamaño con proporción, **girar** (manija, ángulo exacto, 90°) y **recortar** (heredado del editor). Las firmas creadas quedan en "Tus firmas": un toque la vuelve a poner, en la misma o en otra página.
 - **Texto opcional debajo**: nombre, cédula y/o fecha de hoy, centrado bajo la firma (se puede cambiar con doble clic y su tamaño con un control).
@@ -177,7 +177,7 @@ Editor visual sobre las páginas, construido como **componente reutilizable** (`
 - **El PDF queda idéntico al editor:** mismos cortes de línea en los mismos lugares (ver sección 10).
 
 **Imágenes** ✅
-- JPG, PNG, WEBP y HEIC. Orientación EXIF respetada, transparencia del PNG conservada, fotos de más de 2500 px reducidas. Aparecen en el centro de la página; se redimensionan manteniendo la proporción.
+- JPG, PNG y WEBP. Orientación EXIF respetada, transparencia del PNG conservada, fotos de más de 2500 px reducidas. Aparecen en el centro de la página; se redimensionan manteniendo la proporción.
 - **Recortar:** doble clic o botón "Recortar". Marco ajustable con manijas en bordes y esquinas; lo de afuera se ve oscurecido. Proporciones: libre, cuadrada, 4:3, 16:9 y original (con proporción fija solo se usan las esquinas). "Aplicar" y "Cancelar" (también Esc; un clic afuera aplica). El recorte se puede volver a ajustar porque la app conserva la imagen completa mientras se edita.
 - **Privacidad:** al descargar, se incrusta **solo la parte recortada** (regla 1.9).
 
@@ -292,7 +292,7 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 9. ✅ Rellenar formularios y Crear formularios.
 10. ✅ Mejorar fotos de documentos y Escanear con cámara (y "Mejorar foto" en Imágenes a PDF).
 11. ✅ Comparar PDF y PDF a texto/Markdown.
-12. ✅ **Versión 1.0:** base de PWA (manifest, íconos y service worker que solo guarda la app), pruebas finales con Playwright (una por herramienta, privacidad, sin conexión y archivo único), versión de un solo archivo HTML, README final y pulido: un error grave encontrado con las pruebas (la página ejecutaba el código del worker de qpdf, ver sección 10), "Listo" de la cámara que perdía la última foto y Rellenar formularios que no se reajustaba al cambiar el ancho. Falta la revisión de la usuaria.
+12. ✅ **Versión 1.0:** base de PWA (manifest, íconos y service worker que solo guarda la app), pruebas finales con Playwright (una por herramienta, privacidad, sin conexión y archivo único), versión de un solo archivo HTML, README final y pulido: un error grave encontrado con las pruebas (la página ejecutaba el código del worker de qpdf, ver sección 10), "Listo" de la cámara que perdía la última foto y Rellenar formularios que no se reajustaba al cambiar el ancho.
 
 ---
 
@@ -323,11 +323,10 @@ Trabajar por etapas, verificar cada una y esperar la confirmación de la usuaria
 **Pruebas automáticas:**
 - ✅ `npm run test:fonts`: genera un PDF con cada fuente y peso (texto "Prueba con tildes y ñ. 14/11/2026" y textos de marca de agua y numeración), lo dibuja con pdf.js y compara **letra por letra** contra la misma letra dibujada desde el archivo TTF. Detecta letras ausentes o reemplazadas por recuadros, no solo si el texto se puede extraer. También informa qué fuentes se dañarían si se incrustaran en subconjunto.
 - ✅ `npm test` (Playwright con el Edge instalado; 28 pruebas, unos 50 s):
-  - **Una por herramienta** (`tests/tools.spec.ts`), sobre `npm run build` + `npm run start`: carga archivos de prueba, usa la herramienta y revisa lo descargado con pdf-lib y pdf.js (páginas, metadatos de la regla 1.10, texto, fuentes incrustadas, campos, cifrado, CropBox, texto borrado al tapar). "Escanear con cámara" usa la cámara simulada del navegador. También: PDF con contraseña (incorrecta y correcta) y foto HEIC dañada.
+  - **Una por herramienta** (`tests/tools.spec.ts`), sobre `npm run build` + `npm run start`: carga archivos de prueba, usa la herramienta y revisa lo descargado con pdf-lib y pdf.js (páginas, metadatos de la regla 1.10, texto, fuentes incrustadas, campos, cifrado, CropBox, texto borrado al tapar). "Escanear con cámara" usa la cámara simulada del navegador. También: PDF con contraseña (incorrecta y correcta) y foto HEIC (mensaje para convertirla).
   - **Privacidad:** todas las pruebas fallan si la página hace una sola petición a una dirección que no sea la app.
   - **PWA y sin conexión** (`tests/pwa-offline.spec.ts`): después de usar varias herramientas, la caché tiene exactamente los archivos que lista el service worker (y nada con nombres de archivos de prueba); localStorage, sessionStorage, cookies e IndexedDB vacíos; sin conexión, la app se recarga y funcionan Organizar, Proteger (qpdf) y Marca de agua (fuentes).
-  - **Archivo único** (`tests/single-file.spec.ts`), abierto con `file://`: abre sin errores en la consola (ni bloqueos de la CSP); qpdf (PDF con contraseña, protegido contra cambios, proteger y reparar); conversor HEIC (carga y responde); las tres fuentes con tildes en Editar PDF y en Numerar páginas; pdf.js con sus recursos incrustados, Mejorar fotos y Comparar (workers incrustados).
-  - Limitación: no hay una foto HEIC real en las pruebas (no hay cómo crearla en este computador); se prueba que el conversor carga y responde con una foto dañada.
+  - **Archivo único** (`tests/single-file.spec.ts`), abierto con `file://`: abre sin errores en la consola (ni bloqueos de la CSP); qpdf (PDF con contraseña, protegido contra cambios, proteger y reparar); el mensaje de las fotos HEIC; las tres fuentes con tildes en Editar PDF y en Numerar páginas; pdf.js con sus recursos incrustados, Mejorar fotos y Comparar (workers incrustados).
 
 ---
 
@@ -382,8 +381,8 @@ La primera versión fue **solo local**. Después de la versión 1.0 se eligió *
 - Detección de cifrado: búsqueda rápida de `/Encrypt` en los bytes y confirmación con pdf-lib.
 
 **Funcionamiento sin conexión y rendimiento**
-- **Desde la 1.0.1 nada pesado se carga al abrir la app.** El inicio solo trae su propio código (unos 21 KB por internet). Cada herramienta carga su código al abrirla (`import()` en `registry.ts`), y las piezas grandes llegan la primera vez que se usan: el worker de pdf.js (uno compartido) al abrir una herramienta que lee PDF; qpdf con un PDF protegido o en Proteger, Reparar y Comprimir; el conversor HEIC con la primera foto HEIC; fontkit y las fuentes al escribir texto.
-- **Sin conexión lo garantiza el service worker**, no la memoria: al instalarse guarda lo esencial y, con la app ya abierta, guarda en segundo plano todos los demás archivos de la app (código de las herramientas, qpdf, HEIC, fuentes, recursos de pdf.js). Unos segundos después de la primera visita, la app completa funciona sin internet aunque nunca se haya abierto una herramienta. Si se pierde la conexión antes, la herramienta que falte muestra un aviso para conectarse un momento. (Hasta la 1.0, en cambio, se precargaban en memoria qpdf, el conversor HEIC y las fuentes al abrir la app.)
+- **Desde la 1.0.1 nada pesado se carga al abrir la app.** El inicio solo trae su propio código (unos 21 KB por internet). Cada herramienta carga su código al abrirla (`import()` en `registry.ts`), y las piezas grandes llegan la primera vez que se usan: el worker de pdf.js (uno compartido) al abrir una herramienta que lee PDF; qpdf con un PDF protegido o en Proteger, Reparar y Comprimir; fontkit y las fuentes al escribir texto. (Hasta la 1.3 también el conversor HEIC con la primera foto HEIC; se quitó en la 1.4.)
+- **Sin conexión lo garantiza el service worker**, no la memoria: al instalarse guarda lo esencial y, con la app ya abierta, guarda en segundo plano todos los demás archivos de la app (código de las herramientas, qpdf, fuentes, recursos de pdf.js). Unos segundos después de la primera visita, la app completa funciona sin internet aunque nunca se haya abierto una herramienta. Si se pierde la conexión antes, la herramienta que falte muestra un aviso para conectarse un momento. (Hasta la 1.0, en cambio, se precargaban en memoria qpdf, el conversor HEIC y las fuentes al abrir la app.)
 - **Memoria:** las miniaturas se liberan al alejarse de la pantalla y se redibujan al volver; cada lienzo se libera antes de pasar a la página siguiente; los workers de qpdf y de fotos de documentos se cierran tras 60 s sin uso. Mediciones en la sección "Versión 1.0.1", al final de esta sección.
 - Las páginas se dibujan con `intent: 'print'` para que pdf.js no dependa de que la pestaña esté visible.
 - Vite reemplaza `fs`, `path` y `crypto` de Node por un módulo vacío (los menciona qpdf-wasm, pero solo los usa fuera del navegador).
@@ -437,7 +436,7 @@ La primera versión fue **solo local**. Después de la versión 1.0 se eligió *
 - **Archivo único:** `vite build --mode single` usa `src/platform/single.ts` en vez de `web.ts`, incrusta todo (fuentes, WebAssembly y el ícono en base64; un solo .js) y no copia `public/`; `scripts/build-single-file.mjs` mete el .js y el .css en el HTML, quita el manifest y pone la huella SHA-256 del script en la CSP. Lo que hizo falta para que funcione con `file://`:
   - Los **workers** (pdf.js, qpdf, fotos y comparar) van incrustados y se compilan como **scripts clásicos**: desde un archivo local, el navegador no deja crear workers *de módulo* a partir de un `blob:` (pdf.js se quedaba en "Leyendo el archivo · 0 %"). El de pdf.js se le entrega como `port`.
   - pdf.js recibe sus **recursos** (mapas de caracteres, fuentes estándar y WebAssembly: unos 3,7 MB) desde datos incrustados, con su opción `BinaryDataFactory` y `useWorkerFetch: false`. Los perfiles ICC no se incluyen (pdf.js los pide de forma síncrona): los colores CMYK usan su fórmula aproximada.
-  - heic-to ya trae su decodificador incrustado y crea un worker clásico desde un `blob:`, así que funciona igual que en la versión normal.
+  - (Hasta la 1.3, cuando la app traía heic-to.) heic-to ya trae su decodificador incrustado y crea un worker clásico desde un `blob:`, así que funciona igual que en la versión normal.
 - **Error grave corregido (qpdf en la página):** `qpdf.ts` importaba dos constantes de `qpdf.worker.ts`, y con eso todo el código del worker (incluido qpdf) se ejecutaba también en la página. Consecuencias: la consola de la página quedaba silenciada y, con cada mensaje interno de la página, se creaba una copia nueva de qpdf (268 al abrir la pantalla de inicio). Esas eran las "lecturas `blob:`" sin explicación de las etapas anteriores. Ahora los mensajes viven en `qpdf-protocol.ts` y la página nunca importa nada de un archivo de worker. El archivo único bajó de 15 a 13,2 MB.
 - **Escanear con cámara:** "Listo" ahora espera a que termine la foto que se está tomando antes de apagar la cámara (antes, tocar "Listo" justo después del botón redondo perdía esa foto).
 - **Rellenar formularios:** la página se vuelve a ajustar cuando cambia el ancho disponible (girar el celular, cambiar el tamaño de la ventana). Para medir el ancho libre, la página se encoge un instante; si no, ella misma mantenía ancho su contenedor.
@@ -471,24 +470,31 @@ La primera versión fue **solo local**. Después de la versión 1.0 se eligió *
   | Comprimir (Recomendada), máximo | 467 MB | 412 MB |
   | Comprimir, al terminar | 388 MB | 347 MB |
 
+**Versión 1.4 (24/11/2026), revisión final:**
+- **Peso:** la app completa (lo que se guarda para usarla sin conexión) pasó de 11.988 KB a 8.947 KB (−3.041 KB, −25 %) y el archivo único de 13.590 KB a 10.549 KB (−22 %). La pantalla de licencias suma 107 KB, que solo se cargan al abrirla.
+- **`npm audit`** (24/11/2026): 14 avisos moderados, todos de `firebase-tools` (solo se usa para publicar, no va dentro de la app); `npm audit --omit=dev`: 0. `npm audit fix --force` no se aplicó: bajaría `firebase-tools` de la 15 a la 13.
+- **Sin HEIC** (decisión de la usuaria): se desinstaló `heic-to` (unos 3 MB) y se quitó la conversión. `.heic`, `.heif`, `image/heic` e `image/heif` ya no están en los tipos aceptados (zonas de carga, selectores de imagen ni `share_target`). `isHeic()` (en `src/lib/images.ts`) solo reconoce la foto para avisar: «Las fotos HEIC (formato de iPhone) no se pueden abrir aquí. Conviértela a JPG o envíala por WhatsApp, que la convierte sola.» Sale al soltarla o elegirla en Imágenes a PDF, Mejorar fotos, Escanear (cámara del sistema), Copia de cédula, Editar PDF y Firmar (`decodableBlob` y `rejectedImageMessage`), y al compartirla desde otra app (`receive.ts`). Al elegir una foto en el iPhone con "Seleccionar archivos", Safari suele entregarla ya como JPG.
+- **Licencias:** `scripts/licenses.mjs` arma la lista al compilar (plugin `thirdPartyLicenses` en `vite.config.ts`): librerías de `dependencies` y lo que ellas traen (sin las opcionales), qpdf/libjpeg-turbo/zlib leídos del propio `qpdf.wasm`, las fuentes leídas de sus TTF y los recursos de `public/pdfjs/` con sus `LICENSE`. La pantalla "Acerca de y licencias" (`#/acerca`, `src/ui/about.ts`, enlace al pie del inicio) los lee del módulo `virtual:licencias`, así que funciona sin internet y en el archivo único. Cada compilación escribe también `LICENCIAS-TERCEROS.md` (no editarlo a mano). `npm run licencias` lo regenera sin compilar.
+- **Liberation Sans:** la que trae pdf.js es la versión 1.07.4, con licencia **GPL v2 con excepción para fuentes** (archivo `LICENSE_LIBERATION` de pdf.js), no OFL: solo la 2.x de Liberation pasó a OFL. La excepción permite incrustarla en los PDF sin que el documento quede bajo la GPL. Se lista así en las licencias.
+
 ---
 
 ## 11. Pendientes y problemas conocidos
 
-- **Revisión de la usuaria pendiente:** etapa 12 (PWA, archivo único, pruebas y pulido).
-- **PDF a texto y Comparar:** probados con PDF hechos con pdf-lib; falta probar con documentos reales (contratos de Word, extractos bancarios con tablas, documentos a dos columnas, fuentes sin información de letras). En dos columnas el texto puede salir mezclado línea por línea.
-- **Cámara sin probar con una cámara real** (ni en celular ni en computador): se probó con una cámara simulada. Tampoco con `takePhoto()` real ni con varias cámaras ("Cambiar de cámara").
-- **Mejorar fotos:** probado con fotos generadas; falta probar con fotos reales de documentos (papel arrugado, mesa clara, flash).
-- **Sin verificar con un dedo real** (en celular o pantalla táctil): dibujo, resaltador, corrector, firmar dibujando, tapar datos, recortar, crear formularios y las esquinas de Mejorar fotos. Se comprobó que con esas herramientas el área de la página no desplaza (`touch-action: none`), pero no con un dedo de verdad.
-- **Sin verificar** desde la etapa 7: Esc para cancelar un recorte de imagen, Deshacer de un recorte aplicado y girar con Shift (paso de 15°).
-- **Firmar:** no se ha probado con una foto real de una firma en papel (se usó una imitación hecha con canvas: papel con ruido y tinta azul).
-- **HEIC** no se ha probado con una foto real de iPhone (ni en la versión normal ni en el archivo único): en este computador no hay cómo crear una. Las pruebas confirman que el conversor carga y responde.
-- **Archivo único:** probado en Edge. Falta probarlo en Chrome (debería comportarse igual), Firefox y Safari, que pueden restringir más los archivos abiertos con doble clic.
-- **PWA:** la instalación ("Instalar app") y el uso sin conexión en un celular solo se podrán probar cuando la app esté publicada en `https`.
-- **Formularios:** probados con el PDF de prueba hecho con pdf-lib; falta probar con formularios reales (de bancos o entidades), incluidos los que solo traen XFA. Falta probar una descarga real de punta a punta en la etapa 9 (ver sección 7).
+No hay cambios de código pendientes conocidos. Las pruebas automáticas (Playwright) pasan; esto es lo que **falta probar con cosas reales**:
+
+- **Celular de verdad:** instalar la app desde Firebase (https://pdf-studio-app-c2f59.web.app), usarla sin conexión, y el menú Compartir de Android (enviar desde PDF Studio y recibir en PDF Studio). En iPhone, el botón Compartir de Safari.
+- **Cámara real** (celular y computador): Escanear con cámara y Copia de cédula; también con varias cámaras ("Cambiar de cámara"). Solo se probó con la cámara simulada del navegador.
+- **Con un dedo de verdad** (celular o pantalla táctil): dibujo, resaltador, corrector, firmar dibujando, tapar datos, recortar, crear formularios y las esquinas de Mejorar fotos y Copia de cédula.
+- **Fotos reales de documentos** en Mejorar fotos (papel arrugado, mesa clara, flash) y **cédulas de verdad** en Copia de cédula (reflejos, mesa blanca). **Imprimir** la copia de la cédula y medirla con una regla (85,6 × 54 mm).
+- **Firma real** en papel (foto) en Firmar PDF.
+- **Documentos reales** en PDF a texto y Comparar (contratos de Word, extractos con tablas, dos columnas: en dos columnas el texto puede salir mezclado) y **formularios reales** de bancos o entidades en Rellenar formularios (incluidos los que solo traen XFA).
+- **Archivo único** en Chrome, Firefox y Safari (solo se probó en Edge).
+- **A mano, una vez:** Esc para cancelar un recorte de imagen, Deshacer de un recorte aplicado y girar con Shift (pasos de 15°).
+
+Problemas conocidos (menores):
 - **Firmar:** la firma aparece en la página que se está viendo cuando termina de prepararse; si se cambia de página justo en ese momento, puede quedar en la nueva.
-- En el panel del navegador de la app de escritorio, las descargas pueden quedar un rato como archivo `.tmp` antes de completarse, y con el panel oculto pueden no llegar a la carpeta. Es del entorno de pruebas, no de la app; para probar descargas, tener el panel visible o usar un navegador normal.
-- Sin cambios pendientes de código conocidos. Lo de arriba es lo que falta probar con archivos, cámaras o dedos reales.
+- En el panel del navegador de la app de escritorio de pruebas, las descargas pueden quedar un rato como `.tmp`. Es del entorno de pruebas, no de la app.
 
 ---
 
@@ -497,7 +503,7 @@ La primera versión fue **solo local**. Después de la versión 1.0 se eligió *
 Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por partes, verificar cada una y esperar la confirmación de la usuaria; commit y `git push` al terminar cada mejora; `npm run deploy` para publicarla.
 
 ### 12.1 Copia de cédula en un clic
-- Herramienta nueva (sección Convertir o Editar): pide la foto del **frente** y del **reverso** (cámara o archivo; acepta también HEIC).
+- Herramienta nueva (sección Convertir o Editar): pide la foto del **frente** y del **reverso** (cámara o archivo; desde la 1.4, sin HEIC).
 - Cada foto pasa por Mejorar fotos (recorte con 4 esquinas, corrección de perspectiva, filtro "documento") con detección automática de bordes si es posible y ajuste manual siempre disponible.
 - Arma **una sola hoja tamaño Carta** (opción Oficio/A4) con las dos caras una debajo de la otra, a **tamaño real** del documento (85,6 × 54 mm, tipo tarjeta) por defecto, con opción de agrandar.
 - Marca de agua opcional, activada por defecto: "Copia solo para trámite ante ___ – fecha ___" (campos editables, fecha de hoy dd/mm/aaaa), en mosaico sobre cada cara y **no removible** (la hoja se genera como imagen).
@@ -505,10 +511,10 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
 - Botones: Descargar, Compartir (12.3) y Usar en otra herramienta (12.2).
 
 **Avance, por partes (cada una espera la confirmación de la usuaria):**
-- ✅ **Parte 1, captura (19/11/2026).** Herramienta `id-copy` en la sección Convertir del inicio. (Al principio también iba destacada en un bloque arriba de todo; el 23/11/2026 la usuaria pidió quitarlo: ahora aparece solo en su sección, como las demás, y se borró el código del bloque destacado.) Dos caras, cada una con "Tomar foto" (cámara en vivo con un recuadro de 85,6 × 54; pasa sola del frente al reverso y se apaga al terminar; sin cámara en vivo, la del sistema) y "Elegir archivo" (JPG, PNG, WEBP, HEIC; también arrastrando la foto). Cada foto pasa por el editor de Mejorar fotos (4 esquinas con lupa, girar, enderezar, filtro; por defecto "Original" para no alterar la foto de la persona).
+- ✅ **Parte 1, captura (19/11/2026).** Herramienta `id-copy` en la sección Convertir del inicio. (Al principio también iba destacada en un bloque arriba de todo; el 23/11/2026 la usuaria pidió quitarlo: ahora aparece solo en su sección, como las demás, y se borró el código del bloque destacado.) Dos caras, cada una con "Tomar foto" (cámara en vivo con un recuadro de 85,6 × 54; pasa sola del frente al reverso y se apaga al terminar; sin cámara en vivo, la del sistema) y "Elegir archivo" (JPG, PNG o WEBP; también arrastrando la foto). Cada foto pasa por el editor de Mejorar fotos (4 esquinas con lupa, girar, enderezar, filtro; por defecto "Original" para no alterar la foto de la persona).
   - **Detección de bordes para tarjetas** (`detectCard` en `src/lib/scan/ops.ts`): las cédulas tienen franjas oscuras o de colores, así que no sirve buscar "la zona más clara" como con una hoja (la franja azul de la prueba quedaba afuera). Se mide el color de la mesa en el borde de la foto y es documento lo que se aparta de él; se aceptan tarjetas chicas en la foto (desde 3 %) y las esquinas se entran un poco más. Si falla, se intenta como hoja. Con las fotos de prueba quedan a menos de 2 % de las reales.
   - La cámara en vivo pasó a `src/lib/camera.ts`, compartida con Escanear con cámara.
-  - Fotos de prueba de un documento inventado ("DOCUMENTO DE PRUEBA"): `scripts/make-id-test-photos.mjs`. Pruebas en `tests/id-copy.spec.ts`: está una sola vez en el inicio, en Convertir; bordes encontrados y ajuste manual, cámara simulada (frente → reverso → se apaga), HEIC dañada.
+  - Fotos de prueba de un documento inventado ("DOCUMENTO DE PRUEBA"): `scripts/make-id-test-photos.mjs`. Pruebas en `tests/id-copy.spec.ts`: está una sola vez en el inicio, en Convertir; bordes encontrados y ajuste manual, cámara simulada (frente → reverso → se apaga), foto HEIC (mensaje para convertirla).
   - Encontrado y corregido con las pruebas: si el frente aún se estaba preparando al tomar el reverso, la cámara volvía a pedir el frente.
 - ✅ **Parte 2, la hoja (23/11/2026).** Papel Carta (215,9 × 279,4 mm), Oficio (215,9 × 330,2 mm, 8,5 × 13 pulgadas, el de Colombia) o A4; cédula a tamaño real (85,6 × 54 mm, norma ISO/IEC 7810 ID-1), "Más grande" (1,5×) o "El doble" (2×).
   - `src/tools/id-copy/sheet.ts`: `layoutSheet` ubica las caras en mm (cada documento en una columna, frente arriba y reverso abajo, centrado en la hoja; espacio entre caras de 12 mm o 30 % del alto, el que sea mayor; margen mínimo de 12 mm; si no cabe, achica y lo avisa). Ya contempla varios documentos (dos columnas) para la parte 4. `drawSheet` dibuja la misma hoja para la vista previa (con las miniaturas) y para el PDF (con cada cara procesada a buena resolución), así lo que se ve es lo que se descarga.
@@ -523,7 +529,7 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
   - La cámara pasa sola del frente al reverso del mismo documento y se apaga.
   - Con el dedo: todos los botones miden al menos 44 px de alto (se subieron a 44 px los botones de opciones de toda la app y los atajos de entidades); tocar una cara en la vista previa de la hoja la abre en el editor y baja la pantalla hasta él; "Listo, ver la hoja" vuelve a la vista previa; las manijas de las esquinas ya medían 44 px, no desplazan la página al arrastrarlas y muestran la lupa.
   - Pruebas: dos documentos en la hoja (dos filas, cuatro caras de 85,6 × 54 mm), límite de 4 y quitar con confirmación; en un celular simulado (Pixel 7): tamaño de todos los botones, tocar la hoja para abrir una cara y arrastrar una esquina con eventos táctiles. En total, 38 pruebas.
-- **Pendiente de probar con cosas reales:** cámara de un celular, cédulas de verdad (reflejos, mesa blanca), una foto HEIC real e imprimir para medir con una regla.
+- **Pendiente de probar con cosas reales:** cámara de un celular, cédulas de verdad (reflejos, mesa blanca) e imprimir para medir con una regla.
 
 ### 12.2 Encadenar herramientas
 - Junto al botón de descargar de cada herramienta, un botón **"Usar en otra herramienta"** que abre la lista de herramientas compatibles y pasa el resultado **en memoria**, sin descargarlo ni volver a cargarlo.
@@ -567,7 +573,7 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
   - Privacidad: el archivo solo sale hacia la app que la persona elige en el menú del sistema; la app no lo envía a ningún otro lado. No se guarda nada: al cerrar, se suelta.
   - Pruebas en `tests/share.spec.ts`, con un menú Compartir simulado (el real del sistema no se puede abrir en una prueba automática): Unir → Compartir sin descargar; Separar comparte los 5 juntos; Proteger comparte el PDF con contraseña y vacía los campos; Comprimir y PDF a texto (.txt); "Tu archivo está listo" cuando se necesita un toque nuevo; sin soporte, el botón no aparece. En total, 58 pruebas.
 - ✅ **Parte 2, recibir (24/11/2026).**
-  - `public/manifest.webmanifest`: `share_target` con `action: ./recibir-archivo`, POST `multipart/form-data`, campo `archivos` que acepta PDF y fotos (JPG, PNG, WEBP, HEIC/HEIF).
+  - `public/manifest.webmanifest`: `share_target` con `action: ./recibir-archivo`, POST `multipart/form-data`, campo `archivos` que acepta PDF y fotos (JPG, PNG, WEBP; HEIC/HEIF hasta la 1.3).
   - `pwa/sw.template.js`: un POST a `./recibir-archivo` se responde en el propio service worker (nunca llega a Firebase): lee los archivos, los deja solo en una variable (memoria, nunca en la caché) y redirige a `./#/recibir`. La app los pide con el mensaje `pedir-compartidos` (por un `MessageChannel`); se entregan una sola vez y se sueltan. Si nadie los pide en un minuto, también se sueltan.
   - `takeSharedFiles()` en `src/platform/web.ts` (en la versión de un solo archivo devuelve una lista vacía: no se instala).
   - `src/ui/receive.ts`, pantalla "Archivos recibidos" (`#/recibir`, se carga aparte como las herramientas): separa los PDF de las fotos y para cada grupo ofrece "Elegir la herramienta", que abre la misma ventana de "Usar en otra herramienta" con el paso "Compartido desde otra app" en el recorrido. Con un solo tipo de archivo, la ventana se abre sola. Archivos que no son PDF ni imagen se nombran en un aviso. Si no llegó nada (por ejemplo, el celular cerró el service worker), lo dice y ofrece "Ir al inicio".
@@ -577,9 +583,12 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
   - README: pasos para probar en un Android (instalar desde Chrome; si ya estaba instalada, desinstalar y volver a instalar para que el celular registre el `share_target` de inmediato, porque la app instalada en Android actualiza su manifest por su cuenta y puede tardar hasta un día), y lo que el iPhone no permite.
   - **iPhone:** Safari (iOS 15+) sí tiene `navigator.share` con archivos, así que el botón Compartir funciona. Pero WebKit no implementa `share_target`: una app web instalada en iPhone no aparece en el menú Compartir del sistema, así que ahí no se puede recibir. Tampoco en Windows ni en macOS (Chrome solo lo usa en Android y ChromeOS). Firefox para Android no tiene `share_target`.
   - Publicada con `npm run deploy` y revisada en la dirección real (manifest con `share_target`, recibir y compartir sin internet).
+- **Datos del navegador borrados:** Si se borran los datos del navegador (o los "datos del sitio" de PDF Studio), también se borra la copia de la app que guarda el service worker. Hay que **abrir la app una vez** (con internet) antes de volver a compartirle archivos desde otra app: si no, el menú Compartir no encuentra quién reciba el archivo y aparece un error del sitio.
 - **Pendiente de probar con un celular de verdad:** el menú Compartir de Android (enviar y recibir), con la app instalada desde Firebase.
 
-### 12.4 Más adelante: OCR
+### 12.4 OCR — en pausa por decisión de la usuaria
+> En pausa (24/11/2026): no se va a hacer por ahora. Lo de abajo queda como idea para el futuro.
+
 - Reconocimiento de texto en PDF escaneados y fotos (español), por ejemplo con Tesseract compilado a WebAssembly, incluido en el proyecto (nada de CDN).
 - El modelo de idioma se descarga **desde la propia app** solo la primera vez que se usa, para no hacer más pesada la carga inicial; luego queda en la caché de archivos de la app (nunca documentos).
 - Resultado: PDF con texto que se puede buscar y copiar, y opción de exportar a texto.
@@ -587,3 +596,5 @@ Mismas reglas de siempre: todo local, sin red, sin almacenamiento; trabajar por 
 ### 12.5 Mantenimiento
 - Cada 2 o 3 meses: actualizar dependencias (`npm outdated`, `npm update` y revisar versiones mayores con cuidado), `npm audit`, correr `npm test` y `npm run test:fonts`, revisar que no haya peticiones externas, hacer commit, `git push` y `npm run deploy`.
 - Hacer commit solo en el repositorio de PDF Studio (nunca en otro repositorio de la carpeta de usuario) y usar el correo privado de GitHub.
+- **pdf-lib:** en cada mantenimiento, revisar su estado (últimas versiones y problemas abiertos en https://github.com/Hopding/pdf-lib: hace tiempo que no publica versiones nuevas). Si aparece algún problema (un error que afecte a la app, un aviso de seguridad o que deje de funcionar con los navegadores), evaluar cambiarlo por `@cantoo/pdf-lib`, una continuación mantenida que se usa igual; después del cambio, correr todas las pruebas y `npm run test:fonts`.
+- `LICENCIAS-TERCEROS.md` se regenera solo al compilar: revisar en el `git diff` que las versiones nuevas aparezcan y que no se haya colado una librería con una licencia distinta.

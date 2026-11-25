@@ -2,42 +2,35 @@
 
 import { FriendlyError } from './errors';
 
-export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'];
-export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+export const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
+export const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-export function isHeic(file: File): boolean {
+/** Formatos aceptados, para los mensajes. */
+export const IMAGE_FORMATS = 'JPG, PNG o WEBP';
+
+// Las fotos HEIC (formato de iPhone) no se abren: el navegador no las
+// entiende y el conversor pesaba unos 3 MB. Se reconocen para avisar con un
+// mensaje claro. (Al elegir una foto en el iPhone con "Seleccionar archivos",
+// Safari suele entregarla ya convertida a JPG.)
+export const HEIC_MESSAGE =
+  'Las fotos HEIC (formato de iPhone) no se pueden abrir aquí. Conviértela a JPG o envíala por WhatsApp, que la convierte sola.';
+
+export function isHeic(file: { name: string; type: string }): boolean {
   return /\.(heic|heif)$/i.test(file.name) || /image\/hei[cf]/i.test(file.type);
 }
 
-// Las fotos HEIC de iPhone no las entiende el navegador: se convierten a JPG
-// con la librería heic-to, incluida en la app. Se usa su versión "csp", hecha
-// para funcionar con una política de seguridad estricta (sin eval). Es grande
-// (unos 3 MB), así que se carga solo la primera vez que llega una foto HEIC.
-type HeicModule = typeof import('heic-to/csp');
-let heicConverter: Promise<HeicModule> | undefined;
-
-function loadHeicConverter(): Promise<HeicModule> {
-  heicConverter ??= import('heic-to/csp');
-  heicConverter.catch(() => (heicConverter = undefined));
-  return heicConverter;
-}
-
-async function heicToJpeg(file: File): Promise<Blob> {
-  try {
-    const { heicTo } = await loadHeicConverter();
-    return await heicTo({ blob: file, type: 'image/jpeg', quality: 0.92 });
-  } catch {
-    throw new FriendlyError(
-      'No se pudo convertir esta foto HEIC. Ábrela en el celular y guárdala o compártela como JPG, y vuelve a intentarlo.',
-    );
-  }
+/** Mensaje para un archivo que una zona de fotos no acepta. */
+export function rejectedImageMessage(file: File): string {
+  return isHeic(file)
+    ? `"${file.name}": ${HEIC_MESSAGE}`
+    : `"${file.name}": formato no soportado. Aquí se aceptan imágenes ${IMAGE_FORMATS}.`;
 }
 
 /** Imagen lista para usar: datos originales más sus medidas ya enderezadas. */
 export interface LoadedImage {
   name: string;
   size: number;
-  /** Datos de la imagen (si era HEIC, ya convertida a JPG). */
+  /** Datos de la imagen. */
   blob: Blob;
   /** 'image/jpeg', 'image/png' o 'image/webp'. */
   type: string;
@@ -62,10 +55,11 @@ function sniffType(bytes: Uint8Array, fallback: string): string {
   return fallback;
 }
 
-/** Datos que el navegador puede leer: las fotos HEIC se convierten a JPG. */
+/** Datos que el navegador puede leer. Las fotos HEIC no: se avisa. */
 export async function decodableBlob(file: File): Promise<Blob> {
+  if (isHeic(file)) throw new FriendlyError(HEIC_MESSAGE);
   if (file.size === 0) throw new FriendlyError('El archivo está vacío.');
-  return isHeic(file) ? heicToJpeg(file) : file;
+  return file;
 }
 
 export async function loadImageFile(file: File, thumbnailSize = 160): Promise<LoadedImage> {
@@ -77,7 +71,7 @@ export async function loadImageFile(file: File, thumbnailSize = 160): Promise<Lo
   try {
     bitmap = await decodeImage(blob);
   } catch {
-    throw new FriendlyError('No se pudo leer esta imagen. Parece estar dañada o no es un formato compatible (JPG, PNG, WEBP o HEIC).');
+    throw new FriendlyError('No se pudo leer esta imagen. Parece estar dañada o no es un formato compatible (JPG, PNG o WEBP).');
   }
   const { width, height } = bitmap;
   const fit = Math.min(1, thumbnailSize / Math.max(width, height));

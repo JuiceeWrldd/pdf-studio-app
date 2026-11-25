@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { collectLicenses, writeLicensesFile } from './scripts/licenses.mjs';
 import { defineConfig, type Plugin } from 'vite';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -103,6 +104,30 @@ function embeddedPdfjsAssets(): Plugin {
   };
 }
 
+/**
+ * Licencias de terceros (scripts/licenses.mjs): se calculan al compilar a
+ * partir de los paquetes instalados. La pantalla "Acerca de y licencias" las
+ * lee de 'virtual:licencias' (así funciona sin internet y en el archivo
+ * único), y se escribe también LICENCIAS-TERCEROS.md.
+ */
+function thirdPartyLicenses(): Plugin {
+  const id = 'virtual:licencias';
+  let data: ReturnType<typeof collectLicenses> | undefined;
+  return {
+    name: 'pdf-studio-licencias',
+    buildStart() {
+      data = collectLicenses();
+      writeLicensesFile(data);
+    },
+    resolveId: (source) => (source === id ? `\0${id}` : null),
+    load(source) {
+      if (source !== `\0${id}`) return null;
+      data ??= collectLicenses();
+      return `export default ${JSON.stringify(data)};`;
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const single = mode === 'single';
   return {
@@ -141,6 +166,6 @@ export default defineConfig(({ mode }) => {
         'app-platform': here(single ? './src/platform/single.ts' : './src/platform/web.ts'),
       },
     },
-    plugins: single ? [embeddedPdfjsAssets()] : [serviceWorker()],
+    plugins: single ? [embeddedPdfjsAssets(), thirdPartyLicenses()] : [serviceWorker(), thirdPartyLicenses()],
   };
 });

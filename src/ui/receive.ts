@@ -5,27 +5,28 @@
 
 import { takeSharedFiles } from 'app-platform';
 import { formatSize } from '../lib/download';
+import { HEIC_MESSAGE, isHeic } from '../lib/images';
 import type { PassedFile } from '../lib/handoff';
 import { openChainDialog } from './chain';
 import { h, icon, notice } from './dom';
 import { icons } from './icons';
 
 const STEP = 'Compartido desde otra app';
-const IMAGE = /\.(jpe?g|png|webp|heic|heif)$/i;
+const IMAGE = /\.(jpe?g|png|webp)$/i;
 
 function isPdf(file: File): boolean {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 }
 
 function isImage(file: File): boolean {
-  return file.type.startsWith('image/') || IMAGE.test(file.name);
+  return !isHeic(file) && (file.type.startsWith('image/') || IMAGE.test(file.name));
 }
 
-/** Tipo para la app: algunos celulares envían las fotos HEIC sin tipo. */
+/** Tipo para la app (algunos celulares envían las fotos sin tipo). */
 function typeOf(file: File): string {
   if (isPdf(file)) return 'application/pdf';
   if (file.type.startsWith('image/')) return file.type;
-  return /\.hei[cf]$/i.test(file.name) ? 'image/heic' : /\.png$/i.test(file.name) ? 'image/png' : 'image/jpeg';
+  return /\.png$/i.test(file.name) ? 'image/png' : /\.webp$/i.test(file.name) ? 'image/webp' : 'image/jpeg';
 }
 
 async function toPassed(file: File): Promise<PassedFile> {
@@ -49,7 +50,8 @@ export function mountReceive(root: HTMLElement): () => void {
     if (!alive) return;
     const pdfs = files.filter(isPdf);
     const images = files.filter((file) => !isPdf(file) && isImage(file));
-    const others = files.filter((file) => !isPdf(file) && !isImage(file));
+    const heic = files.filter(isHeic);
+    const others = files.filter((file) => !isPdf(file) && !isImage(file) && !isHeic(file));
     const groups = [
       { label: pdfs.length === 1 ? 'PDF' : `${pdfs.length} PDF`, files: await Promise.all(pdfs.map(toPassed)) },
       { label: images.length === 1 ? '1 imagen' : `${images.length} imágenes`, files: await Promise.all(images.map(toPassed)) },
@@ -57,11 +59,12 @@ export function mountReceive(root: HTMLElement): () => void {
     if (!alive) return;
 
     body.replaceChildren();
+    for (const file of heic) body.append(notice('warn', `"${file.name}": ${HEIC_MESSAGE}`));
     if (others.length) {
-      body.append(notice('warn', `${others.length === 1 ? 'Un archivo no se puede' : `${others.length} archivos no se pueden`} abrir aquí (solo PDF e imágenes JPG, PNG, WEBP o HEIC): ${others.map((file) => file.name).join(', ')}.`));
+      body.append(notice('warn', `${others.length === 1 ? 'Un archivo no se puede' : `${others.length} archivos no se pueden`} abrir aquí (solo PDF e imágenes JPG, PNG o WEBP): ${others.map((file) => file.name).join(', ')}.`));
     }
     if (!groups.length) {
-      if (!others.length) body.append(notice('info', 'No llegó ningún archivo. Vuelve a compartirlo desde la otra app y elige PDF Studio.'));
+      if (!others.length && !heic.length) body.append(notice('info', 'No llegó ningún archivo. Vuelve a compartirlo desde la otra app y elige PDF Studio.'));
       body.append(h('div', { class: 'actions' }, h('a', { class: 'btn btn-primary btn-large', attrs: { href: '#/' } }, 'Ir al inicio')));
       return;
     }

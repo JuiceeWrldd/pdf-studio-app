@@ -34,6 +34,9 @@ export const test = base.extend<{ external: string[] }>({
 
 export { expect };
 
+/** Mensaje al elegir o compartir una foto HEIC (formato de iPhone). */
+export const HEIC_MESSAGE = 'Las fotos HEIC (formato de iPhone) no se pueden abrir aquí. Conviértela a JPG o envíala por WhatsApp, que la convierte sola.';
+
 export async function openTool(page: Page, id: string, base = '/'): Promise<void> {
   await page.goto(`${base}#/${id}`);
   await expect(page.locator('.tool-header h1')).toBeVisible();

@@ -1,5 +1,5 @@
 // Copia de cédula: foto del frente y del reverso (cámara o archivo, también
-// HEIC), cada una recortada con 4 esquinas y corrección de perspectiva, en una
+// WEBP), cada una recortada con 4 esquinas y corrección de perspectiva, en una
 // hoja lista para imprimir (Carta, Oficio o A4), a tamaño real o más grande,
 // con una marca de agua "Copia solo para trámite ante… – fecha" en mosaico.
 // En la misma hoja caben hasta 4 documentos (otra cédula, tarjeta de
@@ -13,7 +13,7 @@ import { PDFDocument } from 'pdf-lib';
 import { liveCameraSupported } from '../../lib/camera';
 import { formatSize } from '../../lib/download';
 import { friendlyMessage } from '../../lib/errors';
-import { canvasToBlob, decodableBlob, decodeImage, IMAGE_EXTENSIONS, IMAGE_MIME_TYPES, isHeic } from '../../lib/images';
+import { canvasToBlob, decodableBlob, decodeImage, IMAGE_EXTENSIONS, IMAGE_MIME_TYPES, isHeic, rejectedImageMessage } from '../../lib/images';
 import { savePdf } from '../../lib/pdf';
 import {
   loadScanPhoto,
@@ -266,7 +266,7 @@ export function mountIdCopy(root: HTMLElement): () => void {
     const removeButton = h('button', { class: 'btn btn-ghost', attrs: { type: 'button' } }, icon(icons.trash), 'Quitar documento');
     const element = h('section', { class: 'panel id-doc' },
       h('div', { class: 'id-doc-head' }, heading, kindSelect, removeButton),
-      h('p', { class: 'hint id-doc-hint', text: 'Toma una foto de cada cara con la cámara, o elige fotos que ya tengas (JPG, PNG o HEIC del iPhone). Los bordes se buscan solos y puedes ajustar las 4 esquinas.' }),
+      h('p', { class: 'hint id-doc-hint', text: 'Toma una foto de cada cara con la cámara, o elige fotos que ya tengas (JPG, PNG o WEBP). Los bordes se buscan solos y puedes ajustar las 4 esquinas.' }),
     );
     const doc: Doc = { kind, faces: [], element, heading, kindSelect, removeButton };
     doc.faces = FACE_LABELS.map((label) => createFace(doc, label));
@@ -397,12 +397,12 @@ export function mountIdCopy(root: HTMLElement): () => void {
   async function addNow(face: Face, file: File, open: boolean): Promise<void> {
     if (closed || !docs.includes(face.doc)) return;
     messages.replaceChildren();
-    const accepted = IMAGE_EXTENSIONS.some((ext) => file.name.toLowerCase().endsWith(ext)) || IMAGE_MIME_TYPES.includes(file.type) || file.type.startsWith('image/');
+    const accepted = !isHeic(file) && (IMAGE_EXTENSIONS.some((ext) => file.name.toLowerCase().endsWith(ext)) || IMAGE_MIME_TYPES.includes(file.type) || file.type.startsWith('image/'));
     if (!accepted) {
-      messages.append(notice('error', `"${file.name}": formato no soportado. Aquí se aceptan fotos JPG, PNG, WEBP y HEIC.`));
+      messages.append(notice('error', rejectedImageMessage(file)));
       return;
     }
-    progress.show(isHeic(file) ? 'Convirtiendo la foto HEIC' : 'Preparando la foto');
+    progress.show('Preparando la foto');
     try {
       const blob = await decodableBlob(file);
       progress.set(0.4, 'Buscando los bordes del documento');

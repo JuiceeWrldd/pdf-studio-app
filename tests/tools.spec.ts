@@ -3,7 +3,7 @@
 // Todas fallan si hay alguna petición a una dirección externa (ver helpers.ts).
 
 import {
-  clickOnPage, download, dragOnPage, expect, expectCleanPdf, fontNames, mainButton, openTool, pdfText, readPdf, test, testFile, upload,
+  clickOnPage, download, dragOnPage, expect, expectCleanPdf, fontNames, HEIC_MESSAGE, mainButton, openTool, pdfText, readPdf, test, testFile, upload,
 } from './helpers';
 
 test.describe('Organizar', () => {
@@ -287,15 +287,20 @@ test.describe('Archivos especiales', () => {
     await expect(page.getByText(/se abrió con tu contraseña/)).toBeVisible();
   });
 
-  test('Foto HEIC dañada: mensaje amable y el conversor sí carga', async ({ page }) => {
-    const logs: string[] = [];
-    page.on('console', (message) => logs.push(message.text()));
-    await openTool(page, 'images-to-pdf');
-    await page.locator('input[type=file]').first().setInputFiles({
-      name: 'foto_iphone.heic', mimeType: 'image/heic', buffer: Buffer.from('esto no es una foto HEIC de verdad'),
-    });
-    await expect(page.locator('.notice-error')).toContainText('foto_iphone.heic');
-    // Si el conversor no hubiera podido cargar, heic-to registraría "Worker error".
-    expect(logs.filter((line) => /Worker error/i.test(line))).toEqual([]);
+  test('Foto HEIC: no se abre y se explica cómo convertirla', async ({ page }) => {
+    const heic = { name: 'foto_iphone.heic', mimeType: 'image/heic', buffer: Buffer.from('foto HEIC de prueba') };
+    // En las zonas de fotos (Imágenes a PDF, Mejorar fotos)…
+    for (const tool of ['images-to-pdf', 'scan-enhance']) {
+      await openTool(page, tool);
+      await page.locator('input[type=file]').first().setInputFiles(heic);
+      await expect(page.locator('.notice-error')).toHaveText(`"foto_iphone.heic": ${HEIC_MESSAGE}`);
+    }
+    // …y al poner una imagen en Editar PDF (aunque llegue sin el tipo, solo por el nombre).
+    await openTool(page, 'edit');
+    await upload(page, ['prueba_una-pagina.pdf']);
+    await expect(page.locator('.editor-page canvas').first()).toBeVisible();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: /Imagen/ }).first().click()]);
+    await chooser.setFiles({ ...heic, mimeType: '' });
+    await expect(page.locator('.notice-error')).toContainText(HEIC_MESSAGE);
   });
 });

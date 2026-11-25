@@ -14,7 +14,7 @@
       "files": [
         {
           "name": "archivos",
-          "accept": ["application/pdf", ".pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", ".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"]
+          "accept": ["application/pdf", ".pdf", "image/jpeg", "image/png", "image/webp", ".jpg", ".jpeg", ".png", ".webp"]
         }
       ]
     }
