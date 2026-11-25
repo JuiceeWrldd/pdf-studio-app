@@ -101,3 +101,25 @@ const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'test-files');
   await writeFile(join(out, 'prueba_formulario.pdf'), await doc.save({ useObjectStreams: false }));
   console.log('Creado prueba_formulario.pdf');
 }
+
+// 4) PDF con una entrada dañada en su tabla xref clásica (la generación en
+//    blanco), como en https://github.com/Hopding/pdf-lib/issues/1802: pdf.js
+//    lo muestra, pero pdf-lib no lo abre ("Failed to parse number"). Las
+//    herramientas ofrecen "Reparar y continuar" (qpdf, en memoria).
+{
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (let n = 1; n <= 3; n++) {
+    const page = doc.addPage([612, 792]);
+    page.drawText(`Pagina ${n} de un PDF con la tabla xref danada`, { x: 60, y: 700, size: 18, font });
+  }
+  const text = Buffer.from(await doc.save({ useObjectStreams: false })).toString('latin1');
+  const start = text.lastIndexOf('\nxref\n') + 1;
+  const lines = text.slice(start).split('\n');
+  // lines[0] = "xref", lines[1] = "0 N", lines[2] = entrada 0; se daña la entrada 1:
+  // "0000000015 00000 n " -> "0000000015       n " (mismo largo, así el resto sigue en su lugar).
+  if (!/^\d{10} \d{5} n/.test(lines[3])) throw new Error('No se encontró la tabla xref esperada');
+  lines[3] = `${lines[3].slice(0, 11)}     ${lines[3].slice(16)}`;
+  await writeFile(join(out, 'prueba_xref-danada.pdf'), Buffer.from(text.slice(0, start) + lines.join('\n'), 'latin1'));
+  console.log('Creado prueba_xref-danada.pdf');
+}

@@ -3,10 +3,12 @@
 
 import { friendlyMessage } from '../lib/errors';
 import { loadPdfFile, type LoadedPdf } from '../lib/pdf';
+import { editError, repairInMemory } from '../lib/repair-in-memory';
 import { SkippedFileError, type AskPassword } from '../lib/unlock';
 import { clear, notice, yieldToUi } from './dom';
 import { createDropzone, type Dropzone } from './dropzone';
 import { promptPassword } from './password-prompt';
+import { promptRepair } from './repair-prompt';
 import type { Progress } from './progress';
 
 export const NO_PASSWORD_NOTE = 'El PDF resultante no tiene contraseña.';
@@ -17,6 +19,11 @@ export interface PdfLoaderOptions {
   /** Contenedor donde se muestran los mensajes de error. */
   messages: HTMLElement;
   progress: Progress;
+  /**
+   * true si la herramienta solo lee el PDF (lo muestra o saca su texto) y no
+   * lo modifica con pdf-lib: entonces no hace falta revisar si pdf-lib lo abre.
+   */
+  readOnly?: boolean;
   /** PDF leídos correctamente (uno solo si multiple es false). */
   onLoaded: (pdfs: LoadedPdf[]) => void;
 }
@@ -37,7 +44,24 @@ export function createPdfLoader(options: PdfLoaderOptions): Dropzone {
     for (let i = 0; i < files.length; i++) {
       const name = files[i].name;
       try {
-        const pdf = await loadPdfFile(files[i], askPassword);
+        let pdf = await loadPdfFile(files[i], askPassword);
+        // pdf.js lo muestra, pero ¿pdf-lib lo puede modificar? Si no, se ofrece
+        // "Reparar y continuar" (qpdf, en memoria) en lugar de solo fallar.
+        const problem = options.readOnly ? null : await editError(pdf.bytes);
+        if (problem) {
+          const repaired = (await promptRepair(dropzone.element, name)) ? await repairInMemory(pdf).catch(() => null) : undefined;
+          pdf.destroy();
+          if (repaired === undefined) {
+            messages.append(notice('info', `"${name}" no se cargó porque no se reparó. También puedes repararlo con la herramienta Reparar PDF.`));
+            continue;
+          }
+          if (!repaired) {
+            messages.append(notice('error', friendlyMessage(problem, name)));
+            continue;
+          }
+          pdf = repaired;
+          messages.append(notice('warn', `"${name}" tenía daños y se reparó aquí mismo, en tu dispositivo, para poder seguir. Tu archivo original no cambió. Revisa las páginas: puede faltar contenido.`));
+        }
         loaded.push(pdf);
         if (pdf.unlocked === 'restrictions') {
           messages.append(notice('info', `"${name}" estaba protegido contra cambios. Se le quitó esa restricción aquí mismo, en tu computador, para poder trabajar con él. ${NO_PASSWORD_NOTE}`));

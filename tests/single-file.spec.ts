@@ -143,3 +143,13 @@ test('Acerca de y licencias también en el archivo único', async ({ page }) => 
   expect(names).toEqual(expect.arrayContaining(['pdf.js', 'qpdf-wasm', 'Liberation Sans', 'PT Serif', 'Courier Prime']));
   expect(problems).toEqual([]);
 });
+
+test('Reparar y continuar también en el archivo único', async ({ page }) => {
+  const problems = watchConsole(page);
+  await open(page, 'page-numbers');
+  await upload(page, ['prueba_xref-danada.pdf']);
+  await page.locator('.repair-panel').getByRole('button', { name: 'Reparar y continuar' }).click();
+  await expect(page.locator('.notice-warn')).toContainText('tenía daños y se reparó');
+  await expect(page.locator('.notice-error')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});

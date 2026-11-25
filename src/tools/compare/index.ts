@@ -97,6 +97,7 @@ export function mountCompare(root: HTMLElement): () => void {
     const slot: Slot = { element: h('section', { class: 'panel cmp-slot' }), info };
     const loader = createPdfLoader({
       multiple: false,
+      readOnly: true, // solo lee el PDF: no hace falta "Reparar y continuar"
       title: side === 'a' ? 'Arrastra aquí el PDF original' : 'Arrastra aquí el PDF nuevo',
       messages,
       progress,

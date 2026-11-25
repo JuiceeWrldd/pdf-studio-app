@@ -1,5 +1,6 @@
 // Puerta de entrada a qpdf (WebAssembly), que corre en un worker de la app.
-// Lo usan: abrir PDF protegidos, Proteger PDF, Reparar PDF y Comprimir PDF.
+// Lo usan: abrir PDF protegidos, Proteger PDF, Reparar PDF, Comprimir PDF y
+// "Reparar y continuar" (lib/repair-in-memory.ts).
 //
 // El worker (y con él qpdf, unos 1,3 MB de WebAssembly) se crea la primera vez
 // que se necesita y se reutiliza mientras se esté usando. Si pasa un rato sin

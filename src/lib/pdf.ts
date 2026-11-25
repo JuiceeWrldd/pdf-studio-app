@@ -35,6 +35,8 @@ export interface LoadedPdf {
    * de arriba ya están descifrados (solo en memoria).
    */
   unlocked?: UnlockKind;
+  /** true si tenía daños y se reparó en memoria al cargarlo ("Reparar y continuar"). */
+  repaired?: boolean;
   /** Documento abierto con pdf.js, para dibujar páginas. */
   preview: PDFDocumentProxy;
   /** Libera la memoria usada por pdf.js. */

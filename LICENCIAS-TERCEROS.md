@@ -1,6 +1,6 @@
 # Licencias de terceros
 
-PDF Studio 1.4.3 incluye estas librerías, fuentes y recursos de código abierto. Gracias a sus autores.
+PDF Studio 1.4.4 incluye estas librerías, fuentes y recursos de código abierto. Gracias a sus autores.
 
 > Este archivo se genera solo al compilar (`scripts/licenses.mjs`), a partir de los paquetes instalados. No lo edites a mano: los cambios se perderían. La misma lista está en la app, en "Acerca de y licencias" (al pie del inicio).
 
@@ -40,7 +40,7 @@ PDF Studio 1.4.3 incluye estas librerías, fuentes y recursos de código abierto
 
 | Nombre | Versión | Autor | Licencia | Enlace |
 |---|---|---|---|---|
-| qpdf | 11.7.0 | Jay Berkenbilt y colaboradores | Apache-2.0 | [github.com/qpdf/qpdf](https://github.com/qpdf/qpdf) |
+| qpdf | 12.2.0 | Jay Berkenbilt y colaboradores | Apache-2.0 | [github.com/qpdf/qpdf](https://github.com/qpdf/qpdf) |
 | libjpeg-turbo | 2.1.1 | The libjpeg-turbo Project y el Independent JPEG Group | IJG AND BSD-3-Clause AND Zlib | [libjpeg-turbo.org](https://libjpeg-turbo.org) |
 | zlib | no indicada en el archivo | Jean-loup Gailly y Mark Adler | Zlib | [zlib.net](https://zlib.net) |
 
@@ -684,7 +684,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### qpdf 11.7.0
+### qpdf 12.2.0
 
 Abrir PDF protegidos, poner contraseñas, reparar y comprimir.
 

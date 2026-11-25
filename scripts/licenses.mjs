@@ -145,7 +145,10 @@ function collectLibraries() {
 /** qpdf, libjpeg-turbo y zlib van dentro de qpdf.wasm. */
 function collectInsideQpdf() {
   const wasm = readFileSync(join(root, 'node_modules/@neslinesli93/qpdf-wasm/dist/qpdf.wasm')).toString('latin1');
-  const qpdf = wasm.match(/qpdf (\d+\.\d+\.\d+)/)?.[1] ?? 'no indicada';
+  // La versión de qpdf va sola, como texto suelto (la misma que da "qpdf --version").
+  // Ojo: "qpdf 11.7.0" también aparece en la ayuda ("introduced in qpdf 11.7.0"),
+  // por eso no se busca "qpdf X.Y.Z".
+  const qpdf = [...wasm.matchAll(/\0(\d{2,}\.\d+\.\d+)\0/g)].map((match) => match[1])[0] ?? 'no indicada';
   const jpeg = wasm.match(/libjpeg-turbo version (\d+\.\d+\.\d+)/)?.[1] ?? 'no indicada';
   const zlib = /incorrect header check/.test(wasm);
   const items = [

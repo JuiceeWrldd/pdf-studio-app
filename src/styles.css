@@ -682,6 +682,10 @@ button.page-card.is-selectable:hover { border-color: var(--border-hover); }
 .password-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .password-row .text-input { flex: 1 1 220px; }
 
+/* "Reparar y continuar" (PDF que se ve pero no se puede modificar, versión 1.4.4) */
+.repair-panel { border-color: var(--warn-border); background: var(--warn-panel-bg); }
+.repair-panel p { margin: 0 0 10px; }
+
 /* === Etapa 3: imágenes ==================================================== */
 
 .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 24px; }

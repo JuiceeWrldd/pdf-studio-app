@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> **Versión 1.4.3.** Las 21 herramientas están listas (y en "Acerca de y licencias", al pie del inicio, están las librerías y fuentes que usa), se pueden **encadenar** ("Usar en otra herramienta", desde la 1.2) y sus resultados se pueden **compartir** (en el celular, PDF Studio también recibe archivos desde el menú Compartir); en la 1.1 llegó **Copia de cédula**. Además: modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
+> **Versión 1.4.4.** Las 21 herramientas están listas (y en "Acerca de y licencias", al pie del inicio, están las librerías y fuentes que usa), se pueden **encadenar** ("Usar en otra herramienta", desde la 1.2) y sus resultados se pueden **compartir** (en el celular, PDF Studio también recibe archivos desde el menú Compartir); en la 1.1 llegó **Copia de cédula**. Además: modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
 
 ## Cómo instalar y ejecutar
 
@@ -248,6 +248,13 @@ Junto al botón de descargar hay un botón **Compartir**. Abre el menú Comparti
 - **Comparar PDF:** carga el documento original y el nuevo, y toca "Comparar". Los dos se ven lado a lado y se mueven juntos (se puede desactivar). Las palabras quitadas se marcan en rojo en el original y las agregadas en verde en el nuevo. Arriba está el resumen ("Se encontraron 6 cambios…"), con botones "Anterior" y "Siguiente" para ir de un cambio a otro, y abajo la lista de cambios.
 - Las dos herramientas leen el **texto** del PDF. Si el PDF es escaneado (sus páginas son fotos), la app te avisa: para leerlo haría falta reconocimiento de texto (OCR), que no está en esta versión.
 
+## PDF dañados: Reparar y continuar
+
+Algunos PDF se pueden ver pero tienen daños en su estructura interna (por ejemplo, una entrada dañada en su índice, la tabla xref), y las herramientas que modifican el PDF no los pueden abrir así. Desde la versión 1.4.4, en lugar de solo decir que el archivo está dañado, la herramienta muestra el recuadro **"Este PDF tiene daños"** con el botón **Reparar y continuar**: lo repara en memoria, aquí mismo, y sigue en la misma herramienta, con un aviso de que se reparó (conviene revisar las páginas). El archivo original no cambia y nada se envía a internet. También se puede elegir **Omitir este archivo**. Si la reparación no funciona, aparece el mensaje de siempre («No se pudo leer este archivo…»).
+
+- La reparación es la misma de la herramienta Reparar PDF: primero qpdf y, si no basta, el lector tolerante de pdf-lib, que puede saltarse la tabla xref dañada.
+- Las herramientas que solo leen el PDF (PDF a imágenes, PDF a texto, Comparar) no preguntan: pdf.js los muestra igual.
+
 ## PDF protegidos
 
 - **Con contraseña de apertura:** la app muestra un campo para escribirla. El PDF se descifra aquí mismo con qpdf (incluido en la app). Si la contraseña no es correcta, puedes intentarlo otra vez u omitir el archivo.
@@ -377,4 +384,4 @@ Al pie de la pantalla de inicio está el enlace **Acerca de y licencias**: la ve
 - `npm run test:fonts`: genera un PDF con cada fuente y peso, lo dibuja con pdf.js y compara **letra por letra** contra el archivo de la fuente. Falla si alguna letra no aparece o sale como un recuadro.
 - `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas), fotos (horizontal, con EXIF girada, grande, PNG transparente), un PDF con formulario, fotos de documentos (hoja torcida sobre una mesa, hoja con sombra, y la hoja original para comparar), dos versiones de un contrato para comparar y un PDF escaneado sin texto.
 - Cada etapa se ha verificado comparando con números el editor contra el PDF resultante (posiciones de texto, esquinas de imágenes, trazos, recortes y campos, en páginas normales y rotadas), casi siempre con descargas reales. El detalle y lo que falta probar están en `INSTRUCCIONES_PDF_Studio.md` (secciones 7 y 11).
-- `npm test` (Playwright, con el Edge instalado; no descarga navegadores): una prueba por herramienta sobre la versión compilada, con el archivo descargado revisado (páginas, metadatos, texto, fuentes, campos, cifrado); PDF con contraseña; foto HEIC (mensaje para convertirla); la app instalable sin conexión, que el inicio no descargue herramientas ni piezas grandes y la caché solo con archivos de la app; que las miniaturas de un PDF de 300 páginas se liberen al alejarse; y el archivo único abierto con `file://` (qpdf, fuentes, pdf.js, los demás workers y "Acerca de y licencias"). **Todas fallan si hay una petición a una dirección externa.** "Escanear con cámara" se prueba con la cámara simulada del navegador.
+- `npm test` (Playwright, con el Edge instalado; no descarga navegadores): una prueba por herramienta sobre la versión compilada, con el archivo descargado revisado (páginas, metadatos, texto, fuentes, campos, cifrado); PDF con contraseña; PDF con la tabla xref dañada ("Reparar y continuar", también en Unir PDF, Reparar PDF y el archivo único); foto HEIC (mensaje para convertirla); la app instalable sin conexión, que el inicio no descargue herramientas ni piezas grandes y la caché solo con archivos de la app; que las miniaturas de un PDF de 300 páginas se liberen al alejarse; y el archivo único abierto con `file://` (qpdf, fuentes, pdf.js, los demás workers y "Acerca de y licencias"). **Todas fallan si hay una petición a una dirección externa.** "Escanear con cámara" se prueba con la cámara simulada del navegador.

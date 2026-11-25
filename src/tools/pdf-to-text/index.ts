@@ -84,6 +84,7 @@ export function mountPdfToText(root: HTMLElement): () => void {
 
   const loader = createPdfLoader({
     multiple: false,
+    readOnly: true, // solo lee el PDF: no hace falta "Reparar y continuar"
     title: 'Arrastra aquí el PDF del que quieres sacar el texto',
     messages,
     progress,

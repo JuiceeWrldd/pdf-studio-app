@@ -2,7 +2,7 @@
 // Primero se prueba con qpdf (reconstruye la estructura interna del archivo) y,
 // si no puede, con el lector tolerante de pdf-lib. No siempre es posible.
 
-import { PDFDocument } from 'pdf-lib';
+import { rewriteWithPdfLib } from '../../lib/repair-in-memory';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { downloadBytes, formatSize, outputName } from '../../lib/download';
 import { FriendlyError } from '../../lib/errors';
@@ -121,18 +121,14 @@ export function mountRepair(root: HTMLElement): () => void {
         }
       }
 
-      // 2) Segundo intento con el lector tolerante de pdf-lib.
+      // 2) Segundo intento con el lector tolerante de pdf-lib (y, si hace
+      //    falta, sin la tabla xref dañada; ver lib/repair-in-memory.ts).
       if (!output) {
-        try {
-          const doc = await PDFDocument.load(bytes, { ignoreEncryption: true, throwOnInvalidObject: false, updateMetadata: false });
-          const saved = (await doc.save()) as Uint8Array<ArrayBuffer>;
-          preview = await verify(saved);
-          if (preview) {
-            output = saved;
-            hadProblems = true;
-          }
-        } catch {
-          /* tampoco se pudo */
+        const saved = await rewriteWithPdfLib(bytes);
+        if (saved) preview = await verify(saved);
+        if (saved && preview) {
+          output = saved;
+          hadProblems = true;
         }
       }
       report(0.9);
