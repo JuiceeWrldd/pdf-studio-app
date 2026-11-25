@@ -4,6 +4,7 @@
 // la app, así que se ve sin internet y en la versión de un solo archivo.
 
 import licenses, { type LicenseItem } from 'virtual:licencias';
+import { AUTHOR_LINK_ATTRS, AUTHOR_NAME } from '../lib/author';
 import { h } from './dom';
 
 function item(entry: LicenseItem): HTMLElement {
@@ -44,8 +45,15 @@ export function mountAbout(root: HTMLElement): void {
   root.append(
     h('section', { class: 'panel about' },
       h('h1', { class: 'about-title', text: 'Acerca de PDF Studio' }),
-      h('p', {}, h('strong', { text: `Versión ${licenses.app.version}` })),
-      h('p', { text: 'Herramientas PDF privadas: todo se procesa aquí mismo, en tu equipo. No hay cuentas, ni anuncios, ni nada que se envíe a internet.' }),
+      h('div', { class: 'about-credits' },
+        h('p', { class: 'about-app' },
+          h('strong', { text: licenses.app.name }),
+          h('span', { class: 'about-version', text: ` Versión ${licenses.app.version}` }),
+        ),
+        h('p', { class: 'about-author' }, 'Creada por ', h('a', { text: AUTHOR_NAME, attrs: AUTHOR_LINK_ATTRS })),
+        h('p', { class: 'about-tagline', text: 'Herramientas PDF privadas: tus archivos nunca salen de tu dispositivo.' }),
+      ),
+      h('p', { text: 'Todo se procesa aquí mismo, en tu equipo. No hay cuentas ni anuncios.' }),
       h('p', { text: 'PDF Studio está hecha con estas librerías, fuentes y recursos de código abierto. Gracias a sus autores. La misma lista está en el archivo LICENCIAS-TERCEROS.md del proyecto.' }),
       h('p', { class: 'hint', text: 'Los enlaces abren la página de cada proyecto en internet (solo si los tocas).' }),
     ),

@@ -54,7 +54,7 @@ test('Acerca de y licencias: desde el pie del inicio, completa y sin internet', 
   await context.setOffline(true);
   await page.goto('/#/');
   await page.reload();
-  await page.locator('.home-footer-link').click();
+  await page.locator('.home-footer-link[href="#/acerca"]').click();
   await expect(page.locator('.about-item')).not.toHaveCount(0);
   await context.setOffline(false);
 });

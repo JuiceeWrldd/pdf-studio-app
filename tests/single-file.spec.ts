@@ -135,8 +135,10 @@ test('pdf.js, fotos de documentos y comparar (workers incrustados)', async ({ pa
 test('Acerca de y licencias también en el archivo único', async ({ page }) => {
   const problems = watchConsole(page);
   await page.goto(url);
-  await page.locator('.home-footer-link').click();
+  await expect(page.locator('.home-footer').getByRole('link', { name: 'Hecho por JuiceeWrldd', exact: true })).toHaveAttribute('href', 'https://github.com/JuiceeWrldd');
+  await page.locator('.home-footer-link[href="#/acerca"]').click();
   await expect(page.locator('.about-title')).toHaveText('Acerca de PDF Studio');
+  await expect(page.locator('.about-credits')).toContainText('Creada por JuiceeWrldd');
   const names = await page.locator('.about-name strong').allTextContents();
   expect(names).toEqual(expect.arrayContaining(['pdf.js', 'qpdf-wasm', 'Liberation Sans', 'PT Serif', 'Courier Prime']));
   expect(problems).toEqual([]);

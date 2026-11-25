@@ -2,6 +2,7 @@
 
 import { createElement, Search, SearchX, type IconNode } from 'lucide';
 import { sections, tools, type Tool } from '../tools/registry';
+import { AUTHOR_LINK_ATTRS, AUTHOR_NAME } from '../lib/author';
 import { h } from './dom';
 
 /** Ícono de Lucide dentro de un recuadro con el color de la sección. */
@@ -119,6 +120,8 @@ export function renderHome(root: HTMLElement): void {
     empty,
     h('footer', { class: 'home-footer' },
       h('a', { class: 'home-footer-link', text: 'Acerca de y licencias', attrs: { href: '#/acerca' } }),
+      h('span', { class: 'home-footer-sep', text: '·', attrs: { 'aria-hidden': 'true' } }),
+      h('a', { class: 'home-footer-link home-footer-author', text: `Hecho por ${AUTHOR_NAME}`, attrs: AUTHOR_LINK_ATTRS }),
     ),
   );
 }

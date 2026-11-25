@@ -1824,7 +1824,9 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
 .receive-list { margin: 0; padding-left: 20px; color: var(--muted); overflow-wrap: anywhere; }
 
 /* ============ Acerca de y licencias (versión 1.4) ============ */
-.home-footer { margin-top: 40px; padding: 18px 0 6px; border-top: 1px solid var(--border); text-align: center; }
+.home-footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 2px; margin-top: 40px; padding: 18px 0 6px; border-top: 1px solid var(--border); text-align: center; }
+.home-footer-sep { color: var(--muted); }
+@media (max-width: 420px) { .home-footer { flex-direction: column; } .home-footer-sep { display: none; } }
 .home-footer-link { display: inline-block; padding: 10px 12px; min-height: 44px; color: var(--muted); font-size: 0.9rem; }
 .home-footer-link:hover { color: var(--text); }
 .about { display: flex; flex-direction: column; gap: 8px; }
@@ -1847,3 +1849,7 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
 .about-text { max-height: 360px; overflow: auto; margin: 6px 0; padding: 10px 12px; font-size: 0.78rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-2, var(--bg)); border: 1px solid var(--border); border-radius: 10px; }
 @media (max-width: 560px) { .about-list { grid-template-columns: 1fr; } }
 .about-item a { color: var(--primary); }
+.about-credits { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.about-app { font-size: 1.1rem; }
+.about-author a { color: var(--primary); }
+.about-tagline { color: var(--muted); }

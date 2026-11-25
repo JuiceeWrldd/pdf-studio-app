@@ -2,7 +2,7 @@
 
 Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
 
-> **Versión 1.4.** Las 21 herramientas están listas (y en "Acerca de y licencias", al pie del inicio, están las librerías y fuentes que usa), se pueden **encadenar** ("Usar en otra herramienta", desde la 1.2) y sus resultados se pueden **compartir** (en el celular, PDF Studio también recibe archivos desde el menú Compartir); en la 1.1 llegó **Copia de cédula**. Además: modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
+> **Versión 1.4.2.** Las 21 herramientas están listas (y en "Acerca de y licencias", al pie del inicio, están las librerías y fuentes que usa), se pueden **encadenar** ("Usar en otra herramienta", desde la 1.2) y sus resultados se pueden **compartir** (en el celular, PDF Studio también recibe archivos desde el menú Compartir); en la 1.1 llegó **Copia de cédula**. Además: modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
 
 ## Cómo instalar y ejecutar
 
@@ -292,6 +292,10 @@ Las pruebas automáticas (`npm test`) revisan todo esto en cada herramienta: fal
 ## Fotos HEIC (iPhone)
 
 Desde la versión 1.4, PDF Studio **no abre fotos HEIC** (el formato de las fotos del iPhone): el conversor pesaba unos 3 MB. Si eliges o compartes una, aparece: «Las fotos HEIC (formato de iPhone) no se pueden abrir aquí. Conviértela a JPG o envíala por WhatsApp, que la convierte sola». En el iPhone, al elegir una foto con "Seleccionar archivos", Safari normalmente ya la entrega como JPG.
+
+## Créditos
+
+PDF Studio fue creada por **JuiceeWrldd** ([github.com/JuiceeWrldd](https://github.com/JuiceeWrldd)). En la app, el crédito está al pie del inicio («Hecho por JuiceeWrldd») y arriba de la pantalla "Acerca de y licencias". Es solo un enlace de texto que abre el perfil en una pestaña nueva si lo tocas: la app no carga nada de GitHub (ni la foto del perfil ni íconos) y no cambia nada de la privacidad.
 
 ## Acerca de y licencias
 
