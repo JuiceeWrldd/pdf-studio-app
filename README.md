@@ -260,7 +260,7 @@ Junto al botón de descargar hay un botón **Compartir**. Abre el menú Comparti
 
 - No hay servidor: la app son solo archivos que se ejecutan en tu navegador.
 - Una política de seguridad (CSP) en `index.html` hace que el navegador bloquee cualquier conexión hacia afuera.
-- Todo viene dentro de la app: las librerías (pdf-lib, pdf.js, qpdf, JSZip, SortableJS), las fuentes y los íconos. Nada se descarga de internet al usarla. La lista completa, con sus licencias, está en la app ("Acerca de y licencias", al pie del inicio) y en `LICENCIAS-TERCEROS.md`.
+- Todo viene dentro de la app: las librerías (pdf-lib, pdf.js, qpdf, JSZip, SortableJS), las fuentes (Liberation Sans 2.1.5, PT Serif y Courier Prime, todas con licencia SIL Open Font License) y los íconos. Nada se descarga de internet al usarla. La lista completa, con sus licencias, está en la app ("Acerca de y licencias", al pie del inicio) y en `LICENCIAS-TERCEROS.md`.
 - No se guardan tus datos en el navegador: ni localStorage, ni IndexedDB, ni cookies. Las imágenes que insertas en el editor se borran al salir. Lo único que se guarda es la propia app (sus archivos), para que abra sin conexión.
 - Los PDF que generas salen sin autor ni título, con fechas nuevas y con "PDF Studio" como programa creador.
 - Si **recortas una imagen** en el editor, el PDF guarda solo la parte que se ve; lo recortado no queda escondido dentro del archivo.
@@ -295,7 +295,7 @@ Desde la versión 1.4, PDF Studio **no abre fotos HEIC** (el formato de las foto
 
 ## Acerca de y licencias
 
-Al pie de la pantalla de inicio está el enlace **Acerca de y licencias**: la versión de la app y cada librería, fuente y recurso que va dentro, con su versión, autor, licencia y enlace, y los textos completos de las licencias (SIL Open Font License 1.1, Apache 2.0 y la GPL v2 con excepción de Liberation Sans). Funciona sin internet y en la versión de un solo archivo. La misma lista está en [`LICENCIAS-TERCEROS.md`](LICENCIAS-TERCEROS.md), que se genera solo al compilar (`scripts/licenses.mjs`; también `npm run licencias`).
+Al pie de la pantalla de inicio está el enlace **Acerca de y licencias**: la versión de la app y cada librería, fuente y recurso que va dentro, con su versión, autor, licencia y enlace, y los textos completos de las licencias (SIL Open Font License 1.1, que es la de las tres fuentes, y Apache 2.0). Funciona sin internet y en la versión de un solo archivo. La misma lista está en [`LICENCIAS-TERCEROS.md`](LICENCIAS-TERCEROS.md), que se genera solo al compilar (`scripts/licenses.mjs`; también `npm run licencias`).
 
 ## Limitaciones conocidas
 

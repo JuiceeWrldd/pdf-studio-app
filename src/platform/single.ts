@@ -39,6 +39,16 @@ function decode(base64: string): Uint8Array {
   return bytes;
 }
 
+/**
+ * Una de las fuentes estándar de pdf.js, desde los datos incrustados en el HTML.
+ * La fuente "Sencilla" (Liberation Sans) usa esa misma copia: no va dos veces.
+ */
+export function standardFontUrl(name: string): string {
+  const data = (embedded as Record<string, Record<string, string>>).standardFontDataUrl?.[name];
+  if (!data) throw new Error(`Falta la fuente ${name}`);
+  return `data:font/ttf;base64,${data}`;
+}
+
 /** Entrega a pdf.js sus recursos desde los datos incrustados en el HTML. */
 class EmbeddedDataFactory {
   async fetch({ kind, filename }: { kind: string; filename: string }): Promise<Uint8Array> {

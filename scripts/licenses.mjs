@@ -241,11 +241,12 @@ function collectFonts() {
       fullText: 'OFL-1.1',
     },
     {
-      file: 'node_modules/pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf', pkg: '',
-      license: 'GPL-2.0 con excepción para fuentes', url: 'https://github.com/liberationfonts/liberation-fonts',
-      use: 'Fuente "Sencilla" para escribir en los PDF (viene con pdf.js, que también la usa para mostrar PDF).',
-      notice: () => 'La versión 1.x de Liberation Sans, que es la que trae pdf.js, se distribuye con la licencia GNU GPL v2 con una excepción para fuentes: incrustar la fuente en un documento no hace que el documento quede bajo la GPL. (Las versiones 2.x de Liberation pasaron a la licencia SIL Open Font License.) El texto completo, tal como lo trae pdf.js, está al final ("Liberation Sans: GPL v2 con excepción").',
-      fullText: 'GPL-2.0-Liberation',
+      file: 'vendor/liberation-sans-2.1.5/LiberationSans-Regular.ttf', pkg: '',
+      license: 'OFL-1.1', url: 'https://github.com/liberationfonts/liberation-fonts',
+      use: 'Fuente "Sencilla" para escribir en los PDF. También la usa pdf.js para mostrar los PDF que no traen sus fuentes (reemplaza a la versión 1.07 que viene con pdf.js).',
+      notice: () => read('vendor/liberation-sans-2.1.5/LICENSE').split(/\n(?=SIL OPEN FONT LICENSE Version 1\.1)/)[0].replace(/-{5,}/g, '').trim() + '\n\nEl texto completo de la licencia SIL Open Font License 1.1 está al final.',
+      fullText: 'OFL-1.1',
+      author: 'Steve Matteson (diseño original, Ascender); Red Hat, Inc.; Google (Arimo)',
     },
   ];
   return fonts.map((font) => {
@@ -253,7 +254,7 @@ function collectFonts() {
     const packageVersion = font.pkg ? JSON.parse(read(`node_modules/${font.pkg}/package.json`)).version : '';
     return {
       id: info.family, title: info.family, version: info.version + (packageVersion ? ` (paquete ${font.pkg} ${packageVersion})` : ''),
-      author: [info.designer, info.manufacturer].filter((v, i, all) => v && all.indexOf(v) === i).join(' — ') || info.copyright,
+      author: font.author ?? ([info.designer, info.manufacturer].filter((v, i, all) => v && all.indexOf(v) === i).join(' — ') || info.copyright),
       license: font.license, url: font.url, role: font.use, note: info.copyright, parent: '',
       notice: font.notice(), fullText: font.fullText,
     };
@@ -263,9 +264,8 @@ function collectFonts() {
 function fullTexts() {
   const ofl = read('node_modules/@expo-google-fonts/pt-serif/LICENSE_FONT').split(/\n(?=SIL OPEN FONT LICENSE Version 1\.1)/)[1].trim();
   return [
-    { id: 'OFL-1.1', title: 'SIL Open Font License 1.1 (PT Serif y Courier Prime)', text: ofl },
+    { id: 'OFL-1.1', title: 'SIL Open Font License 1.1 (PT Serif, Courier Prime y Liberation Sans)', text: ofl },
     { id: 'Apache-2.0', title: 'Apache License 2.0 (pdf.js y qpdf)', text: read('node_modules/pdfjs-dist/LICENSE') },
-    { id: 'GPL-2.0-Liberation', title: 'Liberation Sans: GPL v2 con excepción para fuentes', text: read('public/pdfjs/standard_fonts/LICENSE_LIBERATION') },
   ];
 }
 

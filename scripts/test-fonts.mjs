@@ -23,7 +23,7 @@ const { SUBSET_BY_FAMILY } = await import(pathToFileURL(join(root, 'src/lib/font
 
 const NM = join(root, 'node_modules');
 const FONTS = [
-  { family: 'sans', name: 'Liberation Sans (Sencilla)', regular: 'pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf', bold: 'pdfjs-dist/standard_fonts/LiberationSans-Bold.ttf' },
+  { family: 'sans', name: 'Liberation Sans 2.1.5 (Sencilla)', regular: '../vendor/liberation-sans-2.1.5/LiberationSans-Regular.ttf', bold: '../vendor/liberation-sans-2.1.5/LiberationSans-Bold.ttf' },
   { family: 'serif', name: 'PT Serif (Clásica)', regular: '@expo-google-fonts/pt-serif/400Regular/PTSerif_400Regular.ttf', bold: '@expo-google-fonts/pt-serif/700Bold/PTSerif_700Bold.ttf' },
   { family: 'mono', name: 'Courier Prime (Máquina de escribir)', regular: '@expo-google-fonts/courier-prime/400Regular/CourierPrime_400Regular.ttf', bold: '@expo-google-fonts/courier-prime/700Bold/CourierPrime_700Bold.ttf' },
 ];

@@ -30,6 +30,14 @@ function assetUrl(folder: string): string {
   return new URL(`pdfjs/${folder}/`, document.baseURI).href;
 }
 
+/**
+ * Dirección de una de las fuentes estándar de pdf.js (public/pdfjs/standard_fonts/).
+ * La fuente "Sencilla" (Liberation Sans) usa esa misma copia: no va dos veces en la app.
+ */
+export function standardFontUrl(name: string): string {
+  return assetUrl('standard_fonts') + name;
+}
+
 /** Opciones de pdf.js para leer sus recursos (mapas de caracteres, fuentes, WebAssembly). */
 export function pdfjsResourceOptions(): Record<string, unknown> {
   return {

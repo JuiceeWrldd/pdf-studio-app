@@ -15,8 +15,7 @@ import courierUrl from '@expo-google-fonts/courier-prime/400Regular/CourierPrime
 import serifUrl from '@expo-google-fonts/pt-serif/400Regular/PTSerif_400Regular.ttf?url';
 import serifBoldUrl from '@expo-google-fonts/pt-serif/700Bold/PTSerif_700Bold.ttf?url';
 import { degrees, PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
-import sansBoldUrl from 'pdfjs-dist/standard_fonts/LiberationSans-Bold.ttf?url';
-import sansUrl from 'pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf?url';
+import { standardFontUrl } from 'app-platform';
 import { FriendlyError } from './errors';
 import { SUBSET_BY_FAMILY } from './font-subset';
 
@@ -24,7 +23,8 @@ export type FontFamily = 'sans' | 'serif' | 'mono';
 
 /** Fuentes disponibles. `css` es el nombre con el que se registran en la página. */
 export const FONT_FAMILIES: { id: FontFamily; label: string; css: string; regular: string; bold: string }[] = [
-  { id: 'sans', label: 'Sencilla', css: 'PDF Studio Sans', regular: sansUrl, bold: sansBoldUrl }, // Liberation Sans
+  // Liberation Sans 2.1.5 (SIL OFL): la misma copia que usa pdf.js (ver scripts/copy-pdfjs-assets.mjs).
+  { id: 'sans', label: 'Sencilla', css: 'PDF Studio Sans', regular: standardFontUrl('LiberationSans-Regular.ttf'), bold: standardFontUrl('LiberationSans-Bold.ttf') },
   { id: 'serif', label: 'Clásica', css: 'PDF Studio Serif', regular: serifUrl, bold: serifBoldUrl }, // PT Serif
   { id: 'mono', label: 'Máquina de escribir', css: 'PDF Studio Mono', regular: courierUrl, bold: courierBoldUrl }, // Courier Prime
 ];

@@ -28,7 +28,9 @@ test('Acerca de y licencias: desde el pie del inicio, completa y sin internet', 
     await expect(card.locator('dd a')).toHaveAttribute('href', /^https:\/\//);
   }
   const cardOf = (name: string) => page.locator('.about-item').filter({ has: page.locator('.about-name strong', { hasText: name }) }).filter({ has: page.locator('.about-name strong').getByText(name, { exact: true }) });
-  await expect(cardOf('Liberation Sans')).toContainText('GPL-2.0 con excepción para fuentes');
+  await expect(cardOf('Liberation Sans')).toContainText('OFL-1.1');
+  await expect(cardOf('Liberation Sans')).toContainText('2.1.5');
+  await expect(page.locator('.about')).not.toContainText('GPL v2 con excepción');
   await expect(cardOf('PT Serif')).toContainText('OFL-1.1');
   await expect(cardOf('Courier Prime')).toContainText('OFL-1.1');
   await expect(cardOf('pdf.js')).toContainText('Apache-2.0');
@@ -64,4 +66,7 @@ test('LICENCIAS-TERCEROS.md tiene lo mismo que la app', async () => {
   expect(md).toContain('Apache License');
   expect(md).toContain('TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION');
   expect(md).not.toMatch(/heic/i);
+  // Liberation Sans 2.1.5, con licencia OFL (ya no la 1.07 con GPL).
+  expect(md).toContain('| Liberation Sans | 2.1.5 |');
+  expect(md).not.toContain('GNU GENERAL PUBLIC LICENSE');
 });
