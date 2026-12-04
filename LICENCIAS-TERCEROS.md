@@ -1,6 +1,6 @@
 # Licencias de terceros
 
-PDF Studio 1.4.4 incluye estas librerías, fuentes y recursos de código abierto. Gracias a sus autores.
+PDF Studio 1.4.5 incluye estas librerías, fuentes y recursos de código abierto. Gracias a sus autores.
 
 > Este archivo se genera solo al compilar (`scripts/licenses.mjs`), a partir de los paquetes instalados. No lo edites a mano: los cambios se perderían. La misma lista está en la app, en "Acerca de y licencias" (al pie del inicio).
 

@@ -1855,5 +1855,6 @@ button.page-card:disabled { cursor: default; opacity: 0.7; }
 .about-item a { color: var(--primary); }
 .about-credits { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .about-app { font-size: 1.1rem; }
-.about-author a { color: var(--primary); }
+.about-author a, .about-repo a { color: var(--primary); }
+.about-repo { overflow-wrap: anywhere; }
 .about-tagline { color: var(--muted); }

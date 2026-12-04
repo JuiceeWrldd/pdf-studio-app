@@ -4,7 +4,7 @@
 // la app, así que se ve sin internet y en la versión de un solo archivo.
 
 import licenses, { type LicenseItem } from 'virtual:licencias';
-import { AUTHOR_LINK_ATTRS, AUTHOR_NAME } from '../lib/author';
+import { AUTHOR_LINK_ATTRS, AUTHOR_NAME, REPO_LINK_ATTRS, REPO_URL } from '../lib/author';
 import { h } from './dom';
 
 function item(entry: LicenseItem): HTMLElement {
@@ -51,6 +51,10 @@ export function mountAbout(root: HTMLElement): void {
           h('span', { class: 'about-version', text: ` Versión ${licenses.app.version}` }),
         ),
         h('p', { class: 'about-author' }, 'Creada por ', h('a', { text: AUTHOR_NAME, attrs: AUTHOR_LINK_ATTRS })),
+        h('p', { class: 'about-repo' },
+          'Código fuente: ', h('a', { text: REPO_URL.replace(/^https:\/\//, ''), attrs: REPO_LINK_ATTRS }),
+          ' · Licencia MIT',
+        ),
         h('p', { class: 'about-tagline', text: 'Herramientas PDF privadas: tus archivos nunca salen de tu dispositivo.' }),
       ),
       h('p', { text: 'Todo se procesa aquí mismo, en tu equipo. No hay cuentas ni anuncios.' }),

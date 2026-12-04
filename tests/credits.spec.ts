@@ -1,19 +1,20 @@
 // Créditos: «Hecho por JuiceeWrldd» al pie del inicio y «Creada por
-// JuiceeWrldd» arriba de "Acerca de y licencias". Solo son enlaces de texto al
-// perfil de GitHub: la app no carga nada de GitHub y la CSP no cambia.
+// JuiceeWrldd» arriba de "Acerca de y licencias", con el enlace al repositorio.
+// Solo son enlaces de texto a GitHub: la app no carga nada de GitHub y la CSP no cambia.
 // (Como todas las pruebas, falla si hay una petición a una dirección externa.)
 
 import { readFileSync } from 'node:fs';
 import { expect, test } from './helpers';
 
 const PROFILE = 'https://github.com/JuiceeWrldd';
+const REPO = 'https://github.com/JuiceeWrldd/pdf-studio-app';
 
 /** La CSP que la app tenía antes de los créditos (igual en index.html y firebase.json). */
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
-async function expectProfileLink(link: import('@playwright/test').Locator): Promise<void> {
+async function expectProfileLink(link: import('@playwright/test').Locator, href = PROFILE): Promise<void> {
   await expect(link).toBeVisible();
-  await expect(link).toHaveAttribute('href', PROFILE);
+  await expect(link).toHaveAttribute('href', href);
   await expect(link).toHaveAttribute('target', '_blank');
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
 }
@@ -35,6 +36,9 @@ test('Créditos al pie del inicio y en Acerca de, sin cargar nada de GitHub', as
   await expect(credits).toContainText('Creada por JuiceeWrldd');
   await expect(credits).toContainText('Herramientas PDF privadas: tus archivos nunca salen de tu dispositivo');
   await expectProfileLink(credits.getByRole('link', { name: 'JuiceeWrldd', exact: true }));
+  // Y el enlace al código fuente (repositorio público), con su licencia.
+  await expectProfileLink(credits.getByRole('link', { name: 'github.com/JuiceeWrldd/pdf-studio-app', exact: true }), REPO);
+  await expect(credits).toContainText('Licencia MIT');
   // Los créditos van arriba de todo, antes de las listas de licencias.
   const order = await page.evaluate(() => {
     const creditsBox = document.querySelector('.about-credits')!;

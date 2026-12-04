@@ -1,8 +1,76 @@
 # PDF Studio
 
-Herramientas PDF **100 % privadas y locales**. Todo ocurre dentro de tu navegador: ningún archivo sale de tu computador.
+**Herramientas PDF que funcionan por completo en el navegador: tus documentos nunca se suben a un servidor.**
 
-> **Versión 1.4.4.** Las 21 herramientas están listas (y en "Acerca de y licencias", al pie del inicio, están las librerías y fuentes que usa), se pueden **encadenar** ("Usar en otra herramienta", desde la 1.2) y sus resultados se pueden **compartir** (en el celular, PDF Studio también recibe archivos desde el menú Compartir); en la 1.1 llegó **Copia de cédula**. Además: modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
+👉 **App publicada:** [pdf-studio-app-c2f59.web.app](https://pdf-studio-app-c2f59.web.app) · Licencia [MIT](LICENSE) · [Documento de especificación y bitácora del proyecto](docs/INSTRUCCIONES_PDF_Studio.md)
+
+## Qué es y qué problema resuelve
+
+Para unir, firmar, comprimir o sacar la copia de una cédula, lo habitual es usar un sitio web que **sube el documento a sus servidores**. Con contratos, extractos bancarios, historias clínicas o documentos de identidad, eso significa entregar datos personales a un tercero sin saber qué hace con ellos.
+
+PDF Studio hace ese mismo trabajo **dentro del navegador**: los archivos se leen en la memoria del equipo, se procesan ahí y el resultado se descarga directamente. No hay servidor de procesamiento, cuentas, anuncios ni analítica, y la app sigue funcionando sin internet. Está pensada para personas sin conocimientos técnicos: la interfaz está en español, tiene botones grandes y funciona en el computador y en el celular.
+
+## Capturas
+
+| Inicio (modo claro) | Inicio (modo oscuro) |
+|---|---|
+| ![Pantalla de inicio en modo claro](docs/capturas/inicio-claro.png) | ![Pantalla de inicio en modo oscuro](docs/capturas/inicio-oscuro.png) |
+
+| Editar PDF | Copia de cédula en el celular |
+|---|---|
+| ![Editor de PDF con un texto agregado sobre un contrato de prueba](docs/capturas/editor.png) | <img src="docs/capturas/copia-cedula-celular.png" alt="Copia de cédula en el celular: hoja lista para imprimir con marca de agua" width="300"> |
+
+Las capturas usan documentos inventados de prueba y se generan con `npm run capturas`.
+
+## Funciones
+
+- **21 herramientas:** unir, separar, organizar y comparar PDF; comprimir y reparar; imágenes a PDF, PDF a imágenes, PDF a texto (.txt o Markdown); escanear con la cámara y mejorar fotos de documentos (perspectiva y filtros tipo escáner); editar (texto, imágenes, formas, dibujo, resaltador), marca de agua, numerar páginas, firmar, recortar; rellenar y crear formularios; proteger con contraseña y tapar datos con borrado real.
+- **Copia de cédula:** frente y reverso desde la cámara o desde archivo, recortados solos y puestos a tamaño real en una hoja Carta, Oficio o A4, con marca de agua para el trámite.
+- **PDF protegidos y dañados:** abre PDF con contraseña y ofrece reparar en memoria los que tienen la estructura dañada.
+- **Encadenar y compartir:** el resultado de una herramienta pasa a otra sin descargarlo; en Android, la app instalada recibe archivos desde el menú Compartir.
+- **Modo oscuro, app instalable (PWA) que funciona sin conexión** y una versión de **un solo archivo HTML** que se abre con doble clic.
+
+## Tecnologías
+
+- **TypeScript** y **Vite**, sin framework de interfaz; cada herramienta se carga por partes al abrirla.
+- **pdf.js** para mostrar páginas y leer el texto; **pdf-lib** (con fontkit) para crear y modificar PDF.
+- **qpdf compilado a WebAssembly** para cifrar, descifrar, reparar y comprimir, en un Web Worker.
+- **Web Workers** para el trabajo pesado (fotos de documentos, comparación de textos, qpdf).
+- **PWA** con un service worker propio, para instalarla y usarla sin conexión.
+- **Playwright**: 78 pruebas de punta a punta sobre la versión compilada y la de un solo archivo, en Microsoft Edge.
+- **Firebase Hosting**, solo para servir los archivos estáticos (sin SDK de Firebase ni otros servicios).
+
+## Arquitectura de privacidad
+
+La privacidad no depende de una promesa: está impuesta por el navegador y comprobada por las pruebas.
+
+- **Política de seguridad de contenido (CSP).** La misma política va en `index.html` y en los encabezados de `firebase.json`:
+  `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob: data:; form-action 'none'; object-src 'none'; base-uri 'none'; …`
+  El navegador bloquea cualquier conexión, script, fuente o envío de formulario hacia otro dominio. La única excepción es `'wasm-unsafe-eval'`, necesaria para ejecutar el WebAssembly local de pdf.js y qpdf.
+- **Sin red.** No hay servidor de procesamiento ni API. Las librerías, las fuentes (con licencia OFL), los íconos y el WebAssembly van dentro de la app; nada se descarga de CDN ni de terceros. No hay analítica ni rastreo.
+- **Sin almacenamiento.** La app no usa localStorage, sessionStorage, IndexedDB ni cookies. Los documentos, las fotos de la cámara, las firmas y las contraseñas solo existen en memoria mientras se usa la herramienta; incluso la elección de modo claro u oscuro dura solo lo que dura la pestaña.
+- **Service worker que solo guarda la app.** Al compilar se genera la lista exacta de archivos de la app (código, fuentes, íconos y recursos de pdf.js); el service worker solo guarda y responde esas direcciones y deja pasar cualquier otra petición sin guardarla. Nunca ve ni guarda un documento.
+- **Archivos limpios.** Los PDF que genera salen sin autor ni título heredados; "Tapar datos" convierte las páginas tapadas en imagen para que lo que había debajo deje de existir, y recortar una imagen en el editor guarda solo la parte visible.
+
+**Cómo se verifica (en `tests/`):**
+- Todas las pruebas usan un *fixture* automático que **falla la prueba si la página hace una sola petición** a una dirección distinta de `localhost`.
+- `pwa-offline.spec.ts` comprueba que la caché solo contiene archivos de la app, que localStorage, sessionStorage, IndexedDB y cookies están vacíos y que todo funciona sin conexión.
+- `credits.spec.ts` comprueba que la CSP es idéntica en `index.html` y `firebase.json`.
+- `single-file.spec.ts` abre la versión de un solo archivo con `file://`, sin servidor.
+
+## Cómo se construyó
+
+PDF Studio se desarrolló con asistencia de **Claude Code** (Anthropic). Yo definí los requisitos y la arquitectura de privacidad, revisé cada etapa, probé la app y tomé las decisiones; Claude Code escribió la mayor parte del código. El trabajo se hizo por etapas, cada una verificada antes de seguir con la siguiente; el proceso completo, con las decisiones técnicas y lo que se comprobó en cada paso, está en el [documento de especificación y bitácora del proyecto](docs/INSTRUCCIONES_PDF_Studio.md). Por eso los commits llevan la línea `Co-Authored-By: Claude`.
+
+## Licencia
+
+El código de PDF Studio se publica con la [licencia MIT](LICENSE). Las librerías y fuentes de terceros que van dentro de la app conservan sus propias licencias (MIT, Apache 2.0, SIL Open Font License y otras), listadas en [`LICENCIAS-TERCEROS.md`](LICENCIAS-TERCEROS.md) y en la pantalla "Acerca de y licencias" de la app.
+
+---
+
+# Manual de uso
+
+> **Versión 1.4.5.** Las 21 herramientas están listas (y en "Acerca de y licencias", al pie del inicio, están las librerías y fuentes que usa), se pueden **encadenar** ("Usar en otra herramienta", desde la 1.2) y sus resultados se pueden **compartir** (en el celular, PDF Studio también recibe archivos desde el menú Compartir); en la 1.1 llegó **Copia de cédula**. Además: modo oscuro, app instalable que funciona sin conexión y una versión de un solo archivo HTML que se abre con doble clic.
 
 ## Cómo instalar y ejecutar
 
@@ -302,7 +370,7 @@ Desde la versión 1.4, PDF Studio **no abre fotos HEIC** (el formato de las foto
 
 ## Créditos
 
-PDF Studio fue creada por **JuiceeWrldd** ([github.com/JuiceeWrldd](https://github.com/JuiceeWrldd)). En la app, el crédito está al pie del inicio («Hecho por JuiceeWrldd») y arriba de la pantalla "Acerca de y licencias". Es solo un enlace de texto que abre el perfil en una pestaña nueva si lo tocas: la app no carga nada de GitHub (ni la foto del perfil ni íconos) y no cambia nada de la privacidad.
+PDF Studio fue creada por **JuiceeWrldd** ([github.com/JuiceeWrldd](https://github.com/JuiceeWrldd)). En la app, el crédito está al pie del inicio («Hecho por JuiceeWrldd») y arriba de la pantalla "Acerca de y licencias", donde también está el enlace al código fuente ([github.com/JuiceeWrldd/pdf-studio-app](https://github.com/JuiceeWrldd/pdf-studio-app)) y la licencia MIT. Son solo enlaces de texto que abren GitHub en una pestaña nueva si los tocas: la app no carga nada de GitHub (ni la foto del perfil ni íconos) y no cambia nada de la privacidad.
 
 ## Acerca de y licencias
 
@@ -356,7 +424,8 @@ Al pie de la pantalla de inicio está el enlace **Acerca de y licencias**: la ve
 - `src/lib/handoff.ts`: el archivo que pasa de una herramienta a otra, solo en memoria.
 - `src/platform/`: lo que cambia entre la versión normal (`web.ts`) y la de un solo archivo (`single.ts`): cómo se crean los workers y de dónde lee pdf.js sus recursos. `vite.config.ts` elige uno u otro.
 - `pwa/sw.template.js`: el service worker; al compilar se le agrega la lista de archivos de la app y cuáles son esenciales. `public/manifest.webmanifest` y `public/icons/` (creados con `npm run icons`).
-- `scripts/`: archivos de prueba, prueba de fuentes, íconos, el armado del archivo único (`build-single-file.mjs`), un servidor local con los encabezados de Firebase (`serve-with-headers.mjs`) y las mediciones de descarga y memoria (`measure-load.mjs`, `measure-memory.mjs`).
+- `docs/`: el documento de especificación y bitácora (`INSTRUCCIONES_PDF_Studio.md`) y las capturas del README (`capturas/`, creadas con `npm run capturas`: necesita `npm run build`, `npm run test-files` y `npm run start` abiertos).
+- `scripts/`: archivos de prueba, prueba de fuentes, íconos, capturas (`make-screenshots.mjs`), el armado del archivo único (`build-single-file.mjs`), un servidor local con los encabezados de Firebase (`serve-with-headers.mjs`) y las mediciones de descarga y memoria (`measure-load.mjs`, `measure-memory.mjs`).
 - `tests/`: pruebas automáticas con Playwright.
 
 ### Decisiones importantes
@@ -383,5 +452,5 @@ Al pie de la pantalla de inicio está el enlace **Acerca de y licencias**: la ve
 ### Pruebas
 - `npm run test:fonts`: genera un PDF con cada fuente y peso, lo dibuja con pdf.js y compara **letra por letra** contra el archivo de la fuente. Falla si alguna letra no aparece o sale como un recuadro.
 - `npm run test-files`: PDF de varias páginas, rotadas, con contraseña (`prueba123`), protegido contra cambios, dañados, grande (300 páginas), fotos (horizontal, con EXIF girada, grande, PNG transparente), un PDF con formulario, fotos de documentos (hoja torcida sobre una mesa, hoja con sombra, y la hoja original para comparar), dos versiones de un contrato para comparar y un PDF escaneado sin texto.
-- Cada etapa se ha verificado comparando con números el editor contra el PDF resultante (posiciones de texto, esquinas de imágenes, trazos, recortes y campos, en páginas normales y rotadas), casi siempre con descargas reales. El detalle y lo que falta probar están en `INSTRUCCIONES_PDF_Studio.md` (secciones 7 y 11).
+- Cada etapa se ha verificado comparando con números el editor contra el PDF resultante (posiciones de texto, esquinas de imágenes, trazos, recortes y campos, en páginas normales y rotadas), casi siempre con descargas reales. El detalle y lo que falta probar están en [`docs/INSTRUCCIONES_PDF_Studio.md`](docs/INSTRUCCIONES_PDF_Studio.md) (secciones 7 y 11).
 - `npm test` (Playwright, con el Edge instalado; no descarga navegadores): una prueba por herramienta sobre la versión compilada, con el archivo descargado revisado (páginas, metadatos, texto, fuentes, campos, cifrado); PDF con contraseña; PDF con la tabla xref dañada ("Reparar y continuar", también en Unir PDF, Reparar PDF y el archivo único); foto HEIC (mensaje para convertirla); la app instalable sin conexión, que el inicio no descargue herramientas ni piezas grandes y la caché solo con archivos de la app; que las miniaturas de un PDF de 300 páginas se liberen al alejarse; y el archivo único abierto con `file://` (qpdf, fuentes, pdf.js, los demás workers y "Acerca de y licencias"). **Todas fallan si hay una petición a una dirección externa.** "Escanear con cámara" se prueba con la cámara simulada del navegador.

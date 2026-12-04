@@ -1,9 +1,14 @@
 {
   "name": "pdf-studio",
   "private": true,
-  "version": "1.4.4",
+  "version": "1.4.5",
   "description": "Herramientas PDF 100 % privadas y locales: todo ocurre en el navegador.",
   "author": "JuiceeWrldd (https://github.com/JuiceeWrldd)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JuiceeWrldd/pdf-studio-app.git"
+  },
   "type": "module",
   "scripts": {
     "assets": "node scripts/copy-pdfjs-assets.mjs",
@@ -19,6 +24,7 @@
     "test": "npm run build && npm run build:single && playwright test",
     "test:fonts": "node scripts/test-fonts.mjs",
     "licencias": "node scripts/licenses.mjs",
+    "capturas": "node scripts/make-screenshots.mjs",
     "test-files": "node scripts/make-test-pdfs.mjs && node scripts/make-encrypted-test-pdfs.mjs && node scripts/make-test-images.mjs && node scripts/make-extra-test-files.mjs && node scripts/make-scan-test-photos.mjs && node scripts/make-text-test-pdfs.mjs && node scripts/make-id-test-photos.mjs"
   },
   "dependencies": {
